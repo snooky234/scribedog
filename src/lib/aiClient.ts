@@ -1419,6 +1419,13 @@ export type AiChatRequest = {
   // results. The open document deliberately does NOT — not seeing it unless
   // the user says so is the point of the switch.
   toolsDisabled?: boolean;
+  // Keeps the reading tools and drops every tool that changes something (see
+  // WRITE_TOOL_NAMES): the assistant is set to read only (Assistant.toolAccess
+  // "read"). Unlike toolsDisabled this one does need the second line of
+  // defence — the reading tools stay, so a hallucinated name can still be
+  // resolved onto a writing one — which is why the tools refuse it where they
+  // run as well (setAgentCapabilities' `write`).
+  readOnly?: boolean;
 };
 
 // Name of the tool the model calls to flag that its own reply text (not an
@@ -1881,6 +1888,31 @@ const REMINDER_TOOL_SPECS = [
 ] as const;
 
 /**
+ * Every tool that changes something: a proposal for the open note, a staged
+ * change to another one, a folder, an image size, a reminder, or the user's
+ * open review. A read-only assistant is offered none of them, and they refuse
+ * to run for it (see the `write` capability in src/lib/chat/vaultFileTools.ts).
+ *
+ * The flag tool belongs here too, although it changes nothing itself: the
+ * button it buys the user asks this same assistant to apply the change, which
+ * it then has no tool for.
+ */
+export const WRITE_TOOL_NAMES: readonly string[] = [
+  ...EDITING_TOOL_NAMES,
+  ...STAGING_TOOL_NAMES,
+  ...REMINDER_WRITE_TOOL_NAMES,
+  "create_folder",
+  "set_image_width",
+  "accept_proposals",
+  "discard_proposals",
+  FLAG_SUGGESTION_TOOL_NAME
+];
+
+export function isWriteToolName(name: string): boolean {
+  return WRITE_TOOL_NAMES.includes(name);
+}
+
+/**
  * The tools of the model-driven plan mode (agentPlanning === "model"). The
  * store owns the list either way — these only let the model write it.
  */
@@ -2074,7 +2106,13 @@ function requestTools<T extends { name: string } | { function: { name: string } 
     composed.push(...reminder);
   }
 
-  return offeredTools(composed, request.toolNames);
+  // Filtered off the composed set rather than off each group, so a writing
+  // tool added to any group later is dropped for a read-only assistant too.
+  const readable = request.readOnly
+    ? composed.filter((tool) => !isWriteToolName(toolName(tool)))
+    : composed;
+
+  return offeredTools(readable, request.toolNames);
 }
 
 // Ollama's tool_calls arguments already arrive as an object; OpenAI-compatible
@@ -2281,6 +2319,55 @@ const CHAT_ONLY_INSTRUCTION =
   "only, and that they can attach the file to the chat or switch to another assistant. Then answer " +
   "whatever part of the request you can without it.";
 
+// Takes the place of AGENT_INSTRUCTION for a read-only assistant
+// (Assistant.toolAccess "read"). AGENT_INSTRUCTION is a rule set about
+// proposing changes, and kept in front of a model that has no tool for it, it
+// produces exactly the transcript this mode exists to avoid: "I have proposed
+// the change" with nothing behind it.
+const READ_ONLY_AGENT_INSTRUCTION =
+  "You can read the user's document with tools, but you cannot change anything: this assistant is set to " +
+  "read only. You have no tool that proposes, writes, renames, moves or deletes text or notes, sets a " +
+  "reminder or resizes an image, and you must never claim or imply that you did.\n" +
+  "O1. Read before you answer. Call get_document (and get_selection when the user refers to \"this\", " +
+  "\"here\" or the selection) before you say anything about the text. When the user's message already " +
+  "carries their selected passage, that passage IS the current wording.\n" +
+  "O2. When the user asks for a change, give it to them in your reply: the new wording written out, or " +
+  "clear, concrete suggestions they can carry over themselves. Say in one short sentence that this " +
+  "assistant is set to read only, and that another assistant can apply the change for them.\n" +
+  "O3. When the request is about an image in the document, call get_image with the path from the " +
+  "![alt](path) markdown and describe what you actually see.\n" +
+  "O4. Speak TO the user, never about them, and answer in the language the user wrote in.";
+
+// The file-tool rules for a read-only assistant: the reading half of
+// FILE_INSTRUCTION, with nothing about staging that cannot happen.
+const READ_ONLY_FILE_INSTRUCTION =
+  "You can also read the other notes in this vault.\n" +
+  "F1. Never guess a path. Call list_files (or search_files) first and use a path exactly as it came " +
+  "back. A path you invented names a file that does not exist, and the tool will tell you so.\n" +
+  "F2. For the document the user has OPEN, use get_document; the file tools do not read that one.\n" +
+  "F3. Use get_outline to see how a long note is structured before reading it, and search_files to find " +
+  "the passages a question is about instead of reading file after file.";
+
+// The read-only counterpart of NO_FILE_ACCESS_INSTRUCTION: here the missing
+// reach is reading, the switch that would grant it is the same.
+const READ_ONLY_NO_FILE_ACCESS_INSTRUCTION =
+  "You can only read the note that is open in the editor. Reading any OTHER note is switched off in the " +
+  "AI settings — you have no tool for it, and no way to turn it on yourself. When the user asks about " +
+  "another note, say in one sentence that the agent's file access is switched off and that they can " +
+  "enable it in the AI settings under the agent options, or attach the note to the chat.";
+
+const READ_ONLY_NO_DOCUMENT_INSTRUCTION =
+  "IMPORTANT — no note is open in the editor right now.\n" +
+  "N1. get_document and get_selection have nothing to read and will refuse. Do not call them.\n" +
+  "N2. Searching and reading the user's other notes still works as usual, when you have those tools.\n" +
+  "N3. Only when the request genuinely is about the open document — \"what does this say\", \"check " +
+  "this\" — say in one sentence that no note is open and ask them to open one.";
+
+const READ_ONLY_REMINDER_INSTRUCTION =
+  "You can look up the user's reminders with list_reminders (for \"what is due\", \"what is coming up\"), " +
+  "but not set, change or remove one: this assistant is set to read only. When the user asks for that, " +
+  "tell them in one sentence that they can do it with the bell in the editor or with another assistant.";
+
 // Added when agentPlanning is "model": the model keeps the task list itself.
 const PLAN_INSTRUCTION =
   "For a goal that genuinely takes several steps you keep your own task list.\n" +
@@ -2378,27 +2465,51 @@ function buildChatSystemPrompt(
         `conversation refers to it:\n\n${request.documentContext.trim()}`
       : "";
 
-  const agentSection = agentToolsLive ? AGENT_INSTRUCTION : "";
+  // A read-only assistant gets the reading half of every rule set below: the
+  // writing rules would describe tools it is not offered.
+  const readOnly = Boolean(request.readOnly);
+  const agentSection = agentToolsLive ? (readOnly ? READ_ONLY_AGENT_INSTRUCTION : AGENT_INSTRUCTION) : "";
   const chatOnlySection = request.toolsDisabled ? CHAT_ONLY_INSTRUCTION : "";
   const vaultSection = agentToolsLive && request.vaultSearchEnabled ? VAULT_INSTRUCTION : "";
-  const fileSection = agentToolsLive && request.fileAccessEnabled ? FILE_INSTRUCTION : "";
+  const fileSection =
+    agentToolsLive && request.fileAccessEnabled
+      ? readOnly
+        ? READ_ONLY_FILE_INSTRUCTION
+        : FILE_INSTRUCTION
+      : "";
   const planSection = agentToolsLive && request.planToolsEnabled ? PLAN_INSTRUCTION : "";
   // Both of these describe what the agent *cannot* do in this turn, and both
   // are only worth saying in the agent path — without tools there is no call
   // that could fail. documentOpen left undefined means "unknown", which the
   // old behaviour covers: say nothing.
-  const noFileAccessSection = agentToolsLive && !request.fileAccessEnabled ? NO_FILE_ACCESS_INSTRUCTION : "";
-  const noDocumentSection = agentToolsLive && request.documentOpen === false ? NO_DOCUMENT_INSTRUCTION : "";
-  const reminderSection = agentToolsLive
-    ? [
+  const noFileAccessSection =
+    agentToolsLive && !request.fileAccessEnabled
+      ? readOnly
+        ? READ_ONLY_NO_FILE_ACCESS_INSTRUCTION
+        : NO_FILE_ACCESS_INSTRUCTION
+      : "";
+  const noDocumentSection =
+    agentToolsLive && request.documentOpen === false
+      ? readOnly
+        ? READ_ONLY_NO_DOCUMENT_INSTRUCTION
+        : NO_DOCUMENT_INSTRUCTION
+      : "";
+  // The marker rule is about rewriting a line that carries one, which a
+  // read-only assistant never does.
+  const reminderSection = !agentToolsLive
+    ? ""
+    : readOnly
+    ? request.remindersEnabled
+      ? READ_ONLY_REMINDER_INSTRUCTION
+      : REMINDERS_OFF_INSTRUCTION
+    : [
         REMINDER_MARKER_INSTRUCTION,
         request.remindersEnabled
           ? `${REMINDER_INSTRUCTION}\n${
               request.fileAccessEnabled ? REMINDER_FILE_INSTRUCTION : REMINDER_NO_FILE_ACCESS_INSTRUCTION
             }`
           : REMINDERS_OFF_INSTRUCTION
-      ].join("\n\n")
-    : "";
+      ].join("\n\n");
 
   return [
     baseInstruction,

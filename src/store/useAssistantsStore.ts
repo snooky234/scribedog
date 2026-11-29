@@ -6,6 +6,15 @@ const ASSISTANTS_STORAGE_KEY = "scribedog-assistants";
 
 export const DEFAULT_ASSISTANT_ID = "default";
 
+/**
+ * What an assistant may do with the user's notes. "full" is everything the AI
+ * settings allow, "read" keeps the reading tools and drops every tool that
+ * changes something, "none" drops the tools altogether (a plain conversation).
+ */
+export type AssistantToolAccess = "full" | "read" | "none";
+
+const TOOL_ACCESS_VALUES: readonly AssistantToolAccess[] = ["full", "read", "none"];
+
 export type Assistant = {
   id: string;
   emoji: string;
@@ -14,18 +23,22 @@ export type Assistant = {
   name: string;
   description: string;
   instruction: string;
-  // Turns this assistant into a plain conversation partner: no agent tools are
-  // offered at all, so it can neither read the open note nor reach any other
-  // file in the vault. The instruction text is not the place for this — a small
-  // model routinely ignores "do not look at the document" and calls
-  // get_document anyway, and a prompt was never a boundary in the first place.
+  // How far this assistant reaches into the user's notes (see
+  // AssistantToolAccess). "none" turns it into a plain conversation partner: no
+  // agent tools are offered at all, so it can neither read the open note nor
+  // reach any other file. "read" lets it read the open note and (with file
+  // access on) the rest of the vault, but offers no tool that proposes, writes,
+  // renames, deletes or sets a reminder, and those tools refuse at run time as
+  // well. The instruction text is not the place for either — a small model
+  // routinely ignores "do not change anything", and a prompt was never a
+  // boundary in the first place.
   //
   // It only ever takes capabilities away; the global switches in AI settings
-  // still gate everything an assistant without it may do (see useChatStore).
-  // What the *user* hands over is untouched: attached files and the selected
-  // passage are folded into the request as ordinary context, not fetched
-  // through a tool (see src/lib/chat/attachedFiles.ts).
-  chatOnly: boolean;
+  // still gate everything an assistant may do (see useChatStore). What the
+  // *user* hands over is untouched: attached files and the selected passage
+  // are folded into the request as ordinary context, not fetched through a
+  // tool (see src/lib/chat/attachedFiles.ts).
+  toolAccess: AssistantToolAccess;
 };
 
 type AssistantsState = {
@@ -44,7 +57,7 @@ function createDefaultAssistant(): Assistant {
     name: "",
     description: "",
     instruction: DEFAULT_CHAT_ASSISTANT_INSTRUCTION,
-    chatOnly: false
+    toolAccess: "full"
   };
 }
 
@@ -63,7 +76,20 @@ function migrateDefaultAssistantInstruction(assistant: Assistant): Assistant {
   return assistant;
 }
 
-function normalizeAssistant(raw: Partial<Assistant> | null): Assistant | null {
+// Opt-in by the exact value, like agentFileAccess: an assistant stored before
+// the field existed, or one whose value is unparseable, keeps the tools it has
+// always had rather than silently losing them. The one exception is the
+// boolean this field replaced: an assistant saved with chatOnly: true was a
+// chat-only one and stays that way.
+function normalizeToolAccess(raw: { toolAccess?: unknown; chatOnly?: unknown }): AssistantToolAccess {
+  if (TOOL_ACCESS_VALUES.includes(raw.toolAccess as AssistantToolAccess)) {
+    return raw.toolAccess as AssistantToolAccess;
+  }
+
+  return raw.chatOnly === true ? "none" : "full";
+}
+
+function normalizeAssistant(raw: (Partial<Assistant> & { chatOnly?: unknown }) | null): Assistant | null {
   if (!raw || typeof raw.id !== "string" || !raw.id) {
     return null;
   }
@@ -74,10 +100,7 @@ function normalizeAssistant(raw: Partial<Assistant> | null): Assistant | null {
     name: typeof raw.name === "string" ? raw.name : "",
     description: typeof raw.description === "string" ? raw.description : "",
     instruction: typeof raw.instruction === "string" ? raw.instruction : "",
-    // Opt-in by the exact value, like agentFileAccess: an assistant stored
-    // before this switch existed, or one whose field is unparseable, keeps the
-    // tools it has always had rather than silently losing them.
-    chatOnly: raw.chatOnly === true
+    toolAccess: normalizeToolAccess(raw)
   };
 }
 

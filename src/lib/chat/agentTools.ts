@@ -9,11 +9,12 @@ import {
   EDITING_TOOL_NAMES,
   FLAG_SUGGESTION_TOOL_NAME,
   REMINDER_TOOL_NAMES,
+  isWriteToolName,
   type VaultSourceRef
 } from "@/lib/aiClient";
 import { normalizeImageSrc, resolveDocumentImagePath } from "@/lib/chat/imageAttachments";
 import { decodeEscapedLineBreaks, normalizeEscapedCheckboxes } from "@/lib/editor/markdownNormalize";
-import { executeFileTool } from "@/lib/chat/vaultFileTools";
+import { agentCapabilities, executeFileTool, readOnlyResult } from "@/lib/chat/vaultFileTools";
 import { explainMermaidError, mermaidNoteFor, repairMermaidArgs } from "@/lib/diagrams/mermaidDiagnostics";
 import { mermaidSyntaxNote } from "@/lib/diagrams/mermaidToolCheck";
 import { isSemanticSearchActive, readNote, searchVault } from "@/lib/ragSearch";
@@ -189,7 +190,15 @@ function blockedByOpenReview(): string | null {
  * prevent, and here the fallback (the "apply" button) is a fine second best.
  */
 export function proposeComposedText(text: string): boolean {
-  if (!bridge || !bridge.hasDocument() || !text.trim() || blockedByOpenReview()) {
+  // A read-only assistant's text stays in the chat: the store does not ask for
+  // it, and this refuses it as well, like every other way into the document.
+  if (
+    !agentCapabilities().write ||
+    !bridge ||
+    !bridge.hasDocument() ||
+    !text.trim() ||
+    blockedByOpenReview()
+  ) {
     return false;
   }
 
@@ -774,6 +783,15 @@ const WRITING_TOOL_NAMES = new Set([
 ]);
 
 async function runTool(name: string, args: Record<string, unknown>): Promise<ToolResult> {
+  // A read-only assistant is never offered a writing tool, but a name resolved
+  // through canonicalToolName or recovered from the answer text never went
+  // through that offer. One gate in front of every tool, the open note's
+  // proposals and reminders included; executeFileTool checks it again for its
+  // own callers.
+  if (!agentCapabilities().write && isWriteToolName(name)) {
+    return readOnlyResult();
+  }
+
   // The vault agent's file tools work on files other than the open one, so
   // they run before the editor check — the whole point of them is that they
   // work with no document open at all. They are also deliberately outside the

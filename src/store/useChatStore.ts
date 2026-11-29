@@ -700,12 +700,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // base toggle: these are settings in a dialog, not something the user flips
     // while an answer is coming in.
     //
-    // A chat-only assistant (Assistant.chatOnly) narrows them to nothing. It
-    // only ever subtracts: agentFileAccess stays the user's consent gate for
-    // the vault, and an assistant cannot hand itself an access the settings
+    // A chat-only assistant (Assistant.toolAccess "none") narrows them to
+    // nothing, a read-only one ("read") to the tools that change nothing. Both
+    // only ever subtract: agentFileAccess stays the user's consent gate for the
+    // vault, and an assistant cannot hand itself an access the settings
     // withhold — which is what keeps an imported or shared persona from being
     // a way around that gate.
-    const toolsDisabled = assistant.chatOnly;
+    const toolsDisabled = assistant.toolAccess === "none";
+    const readOnly = assistant.toolAccess === "read";
     const fileAccessEnabled = aiSettings.agentFileAccess && !toolsDisabled;
     // The same switches, enforced a second time where the tools run: a tool
     // name resolved through an alias must not slip past the consent gate that
@@ -714,9 +716,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
     setAgentCapabilities({
       fileAccess: fileAccessEnabled,
       allowDelete: aiSettings.agentAllowDelete,
-      reminders: remindersEnabled
+      reminders: remindersEnabled,
+      write: !toolsDisabled && !readOnly
     });
-    const planToolsEnabled = aiSettings.agentPlanning === "model" && !toolsDisabled;
+    // A plan is a list of work to carry out, and a read-only turn carries out
+    // nothing: it reads and answers. The planner would also plan steps that
+    // change notes, each of which then ends as a failed step.
+    const planToolsEnabled = aiSettings.agentPlanning === "model" && !toolsDisabled && !readOnly;
     const maxIterations = aiSettings.agentMaxIterations;
     const maxPlanSteps = aiSettings.agentMaxPlanSteps;
     const modelKey = visionKey(aiSettings);
@@ -932,7 +938,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
               multiEditEnabled: aiSettings.agentMultiEdit,
               planToolsEnabled,
               remindersEnabled,
-              toolsDisabled
+              toolsDisabled,
+              readOnly
             },
             {
               onText: (chunk) => {
@@ -987,7 +994,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
             // message whose text it flagged. Redundant next to a proposal it made
             // in the same turn, which rule 9 tells it not to do — but a model that
             // does both anyway must not produce two ways to apply one change.
+            // Never for a read-only assistant: the tool refuses there, and the
+            // button would ask that same assistant to change the note.
             ...(step.toolCalls.some((call) => call.name === FLAG_SUGGESTION_TOOL_NAME) &&
+            !readOnly &&
             !turnProposedEdit &&
             !step.toolCalls.some(
               (call) =>
@@ -1118,10 +1128,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       let plan: PlanStep[] | null = null;
 
       // A chat-only assistant plans nothing either: a plan is a list of work to
-      // be carried out with tools, and this turn has none.
+      // be carried out with tools, and this turn has none. Nor does a read-only
+      // one (see planToolsEnabled).
       if (
         aiSettings.agentPlanning === "auto" &&
         !toolsDisabled &&
+        !readOnly &&
         !action &&
         !noPlanModels.has(modelKey)
       ) {
@@ -1258,10 +1270,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // …and never for a chat-only assistant: the whole point of that switch is
       // that this assistant does not reach into the open note, and this branch
       // ends in exactly that — either a proposal written into the document or a
-      // button offering one.
+      // button offering one. A read-only assistant is set not to change the
+      // note, and the button would ask it to do exactly that.
       if (
         unflaggedReply.value &&
         !toolsDisabled &&
+        !readOnly &&
         !abortController.signal.aborted &&
         useAppStore.getState().selectedFilePath
       ) {

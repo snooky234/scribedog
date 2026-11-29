@@ -9,7 +9,7 @@ const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
 
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: fetchMock }));
 
-const { streamAiChatStep } = await import("./aiClient");
+const { streamAiChatStep, WRITE_TOOL_NAMES } = await import("./aiClient");
 
 /**
  * A streaming Response whose body arrives in exactly these pieces.
@@ -508,7 +508,7 @@ describe("streamAiChatStep — reasoning-effort/tool conflict", () => {
   });
 });
 
-// A chat-only assistant (Assistant.chatOnly): the switch has to reach the wire,
+// A chat-only assistant (Assistant.toolAccess "none"): the switch has to reach the wire,
 // not just the system prompt. The point of it is that a small model cannot call
 // a tool it was never handed — a rule telling it not to is what already failed.
 describe("streamAiChatStep — chat-only assistant", () => {
@@ -592,5 +592,93 @@ describe("streamAiChatStep — chat-only assistant", () => {
     expect(names).toContain("get_document");
     expect(names).toContain("write_file");
     expect(body.messages[0].content).not.toContain("You have no tools");
+  });
+});
+
+// A read-only assistant (Assistant.toolAccess "read"): the reading tools stay,
+// every tool that changes something is gone from the wire, and the rules the
+// model gets are the reading ones.
+describe("streamAiChatStep — read-only assistant", () => {
+  const READ_ONLY: AiChatRequest = {
+    ...REQUEST,
+    readOnly: true,
+    vaultSearchEnabled: true,
+    fileAccessEnabled: true,
+    remindersEnabled: true
+  };
+
+  const OPENAI_HI = 'data: {"choices":[{"delta":{"content":"hi"}}]}\n';
+
+  const toolNamesOf = (body: Record<string, unknown>, settings: AiSettings): string[] =>
+    (body.tools as ({ name: string } | { function: { name: string } })[]).map((tool) =>
+      settings.provider === "anthropic"
+        ? (tool as { name: string }).name
+        : (tool as { function: { name: string } }).function.name
+    );
+
+  it("offers the reading tools and none that change anything, on every provider", async () => {
+    for (const settings of [OPENAI, OLLAMA, ANTHROPIC]) {
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValueOnce(
+        streamResponse([
+          settings.provider === "anthropic"
+            ? 'event: content_block_delta\ndata: {"delta":{"type":"text_delta","text":"hi"}}\n\n'
+            : settings.provider === "ollama"
+              ? '{"message":{"content":"hi"},"done":true}\n'
+              : OPENAI_HI
+        ])
+      );
+
+      await streamAiChatStep(settings, READ_ONLY, recorder().handlers);
+
+      const names = toolNamesOf(requestBodyOf(0), settings);
+
+      for (const reading of [
+        "get_document",
+        "get_selection",
+        "get_image",
+        "search_vault",
+        "read_note",
+        "list_files",
+        "read_file",
+        "search_files",
+        "get_outline",
+        "list_reminders"
+      ]) {
+        expect(names).toContain(reading);
+      }
+
+      for (const writing of WRITE_TOOL_NAMES) {
+        expect(names).not.toContain(writing);
+      }
+    }
+  });
+
+  it("replaces the proposing rules with the reading ones", async () => {
+    fetchMock.mockResolvedValueOnce(streamResponse([OPENAI_HI]));
+
+    await streamAiChatStep(OPENAI, READ_ONLY, recorder().handlers);
+
+    const system = requestBodyOf(0).messages[0].content as string;
+
+    expect(system).toContain("set to read only");
+    expect(system).toContain("You can also read the other notes");
+    expect(system).not.toContain("replace_passage");
+    expect(system).not.toContain("insert_at_cursor");
+    expect(system).not.toContain("write_file");
+    expect(system).not.toContain("set_reminder");
+    expect(system).not.toContain("keep the marker unchanged");
+  });
+
+  it("names the file access switch when reading other notes is off", async () => {
+    fetchMock.mockResolvedValueOnce(streamResponse([OPENAI_HI]));
+
+    await streamAiChatStep(OPENAI, { ...READ_ONLY, fileAccessEnabled: false }, recorder().handlers);
+
+    const body = requestBodyOf(0);
+    const names = toolNamesOf(body, OPENAI);
+
+    expect(names).not.toContain("read_file");
+    expect(body.messages[0].content).toContain("Reading any OTHER note is switched off");
   });
 });

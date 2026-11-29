@@ -10,8 +10,15 @@ import { DEFAULT_CHAT_ASSISTANT_INSTRUCTION } from "@/lib/aiClient";
 import {
   DEFAULT_ASSISTANT_ID,
   useAssistantsStore,
-  type Assistant
+  type Assistant,
+  type AssistantToolAccess
 } from "@/store/useAssistantsStore";
+
+const TOOL_ACCESS_HINT_KEYS: Record<AssistantToolAccess, string> = {
+  full: "assistants.toolAccessFullHint",
+  read: "assistants.toolAccessReadHint",
+  none: "assistants.toolAccessNoneHint"
+};
 
 type AssistantEditDialogProps = {
   open: boolean;
@@ -69,7 +76,7 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [instruction, setInstruction] = useState("");
-  const [chatOnly, setChatOnly] = useState(false);
+  const [toolAccess, setToolAccess] = useState<AssistantToolAccess>("full");
 
   useEffect(() => {
     if (!open) {
@@ -92,7 +99,7 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
         : ""
     );
     setInstruction(assistant?.instruction ?? "");
-    setChatOnly(assistant?.chatOnly ?? false);
+    setToolAccess(assistant?.toolAccess ?? "full");
   }, [open, assistant, t]);
 
   useEffect(() => {
@@ -132,7 +139,7 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
       // description empty so the localized text stays language-aware.
       description: isEditingDefault ? "" : description.trim(),
       instruction: instruction.trim(),
-      chatOnly
+      toolAccess
     };
 
     if (assistant) {
@@ -212,23 +219,23 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
             </label>
 
             {/* A capability, not a wording: the instruction above is a request
-                the model may ignore, this one removes the tools. Its hint names
-                the model class the way the agent switches in the AI settings do
-                — the symptom is what lets the user recognize their own case. */}
+                the model may ignore, this one removes the tools. One select
+                rather than two switches, because "no tools" and "read only"
+                switched on together would mean nothing. */}
             <div className="assistants__capabilities">
               <SettingRow
-                layout="switch"
                 full
-                label={t("assistants.chatOnlyLabel")}
-                hint={
-                  chatOnly ? t("assistants.chatOnlyHintOn") : t("assistants.chatOnlyHintOff")
-                }
+                label={t("assistants.toolAccessLabel")}
+                hint={t(TOOL_ACCESS_HINT_KEYS[toolAccess])}
               >
-                <input
-                  type="checkbox"
-                  checked={chatOnly}
-                  onChange={(event) => setChatOnly(event.target.checked)}
-                />
+                <select
+                  value={toolAccess}
+                  onChange={(event) => setToolAccess(event.target.value as AssistantToolAccess)}
+                >
+                  <option value="full">{t("assistants.toolAccessFull")}</option>
+                  <option value="read">{t("assistants.toolAccessRead")}</option>
+                  <option value="none">{t("assistants.toolAccessNone")}</option>
+                </select>
               </SettingRow>
             </div>
           </div>

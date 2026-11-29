@@ -123,6 +123,29 @@ formal", "Summarize technically". You stop retyping the same instructions.
 <img src="images/scribe-dog-ai-assistant-settings.png" alt="ScribeDog Assistants settings tab" width="450">
 <img src="images/scribe-dog-ai-assistant-settings2.png" alt="ScribeDog edit assistant dialog" width="450">
 
+### Access to notes
+
+Each assistant has its own **Access to notes** setting. It decides which
+tools the assistant gets, not just what its instruction asks for, so a model
+cannot talk its way past it.
+
+| Setting | Reads the open note | Reads other notes | Changes anything |
+| --- | --- | --- | --- |
+| **Read and change** | yes | with file access on | yes, always as a proposal you review |
+| **Read only** | yes | with file access on | no, suggestions come as text in the chat |
+| **No access (chat only)** | no | no | no |
+
+**Read only** suits a proofreader or research assistant that should look
+through your notes and quote them without ever touching them. It also helps
+with mid-sized models that read reliably but make a mess when they edit.
+**No access** is for small models that call tools when they should simply
+answer. What you attach to the chat or select in the editor still reaches the
+assistant in every setting.
+
+> **Note:** An assistant can only take access away. When the agent's file
+> access is off in the AI settings, no assistant can read other notes, whatever
+> it is set to.
+
 ## Related
 
 - [Knowledge base](knowledge-base.md): let the chat answer from all your

@@ -8,6 +8,7 @@ import {
   registerEditorToolBridge,
   type EditorToolBridge
 } from "./agentTools";
+import { setAgentCapabilities } from "./vaultFileTools";
 
 // Everything a weak local model tends to send instead of the documented
 // argument shape ends up in resizeImage's parsing — that is what these tests
@@ -65,8 +66,57 @@ beforeEach(() => {
   acceptPendingProposals.mockReturnValue(0);
   discardPendingProposals.mockClear();
   discardPendingProposals.mockReturnValue(0);
+  setAgentCapabilities({ fileAccess: false, allowDelete: false, reminders: true, write: true });
   registerBridge();
   beginChatTurn();
+});
+
+// A read-only assistant (Assistant.toolAccess "read") is never offered a
+// writing tool, but a name resolved through an alias or recovered from the
+// answer text never went through that offer — so the tools refuse it
+// themselves, and the reading ones keep working.
+describe("read-only assistant", () => {
+  beforeEach(() => {
+    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: true, write: false });
+  });
+
+  it.each([
+    ["replace_passage", { old_text: "Hello", new_text: "Hi" }],
+    ["insert_at_cursor", { text: "More" }],
+    ["replace_selection", { new_text: "Hi" }],
+    ["set_image_width", { path: "images/photo.png", width: 300 }],
+    ["accept_proposals", {}],
+    ["discard_proposals", {}],
+    ["flag_pending_suggestion", {}],
+    ["set_reminder", { text: "Hello", due: "2026-12-01 09:00" }],
+    ["remove_reminder", { text: "Hello" }],
+    ["write_file", { path: "Neu.md", content: "Text" }],
+    ["edit_file", { path: "Alt.md", old_text: "a", new_text: "b" }],
+    ["rename_file", { path: "Alt.md", new_path: "Neu.md" }],
+    ["delete_file", { path: "Alt.md" }],
+    ["create_folder", { path: "Projekte" }]
+  ])("refuses %s without touching the editor", async (name, args) => {
+    const result = await executeTool(name, args);
+
+    expect(result.content).toMatch(/^Error: this assistant is set to read only/);
+    expect(result.retryable).toBeUndefined();
+    expect(proposePassageReplacement).not.toHaveBeenCalled();
+    expect(proposeInsertion).not.toHaveBeenCalled();
+    expect(setImageWidth).not.toHaveBeenCalled();
+    expect(acceptPendingProposals).not.toHaveBeenCalled();
+    expect(discardPendingProposals).not.toHaveBeenCalled();
+  });
+
+  it("still reads the open document", async () => {
+    const result = await executeTool("get_document", {});
+
+    expect(result.content).toBe("Hello");
+  });
+
+  it("does not put composed text into the document after the turn", () => {
+    expect(proposeComposedText("Ein neuer Absatz")).toBe(false);
+    expect(proposeInsertion).not.toHaveBeenCalled();
+  });
 });
 
 describe("set_image_width", () => {

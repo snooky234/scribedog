@@ -19,11 +19,11 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-// chatOnly is a capability, not a preference: it decides whether the assistant
-// is handed any tools at all (see toolsDisabled in src/lib/aiClient.ts). What
-// matters here is that it never turns itself on by accident.
-describe("useAssistantsStore — chatOnly", () => {
-  it("leaves an assistant stored before the switch existed with its tools", async () => {
+// toolAccess is a capability, not a preference: it decides which tools the
+// assistant is handed (see toolsDisabled and readOnly in src/lib/aiClient.ts).
+// What matters here is that it never narrows or widens itself by accident.
+describe("useAssistantsStore — toolAccess", () => {
+  it("leaves an assistant stored before the setting existed with its tools", async () => {
     store([
       { id: "default", emoji: "🐾", name: "", description: "", instruction: "Be helpful." },
       { id: "a1", emoji: "😀", name: "Chattie", description: "", instruction: "Just chat." }
@@ -32,41 +32,59 @@ describe("useAssistantsStore — chatOnly", () => {
     const { useAssistantsStore } = await loadStore();
     const assistants = useAssistantsStore.getState().assistants;
 
-    expect(assistants.map((entry) => entry.chatOnly)).toEqual([false, false]);
+    expect(assistants.map((entry) => entry.toolAccess)).toEqual(["full", "full"]);
   });
 
-  it("is off for a newly created assistant", async () => {
+  it("is full for the default and a newly created assistant", async () => {
     const { useAssistantsStore, DEFAULT_ASSISTANT_ID } = await loadStore();
 
     expect(
-      useAssistantsStore.getState().assistants.find((entry) => entry.id === DEFAULT_ASSISTANT_ID)?.chatOnly
-    ).toBe(false);
+      useAssistantsStore.getState().assistants.find((entry) => entry.id === DEFAULT_ASSISTANT_ID)?.toolAccess
+    ).toBe("full");
 
     const created = useAssistantsStore
       .getState()
-      .addAssistant({ emoji: "", name: "Plain", description: "", instruction: "", chatOnly: false });
+      .addAssistant({ emoji: "", name: "Plain", description: "", instruction: "", toolAccess: "full" });
 
-    expect(created.chatOnly).toBe(false);
+    expect(created.toolAccess).toBe("full");
   });
 
-  // Only the exact boolean counts, like agentFileAccess: a truthy leftover from
-  // a hand-edited file or an older format must not hand an assistant a state
-  // the user never chose.
-  it("only accepts a literal true", async () => {
+  // The boolean this setting replaced: a chat-only assistant stays chat-only,
+  // and only the exact value true counts, like agentFileAccess — a truthy
+  // leftover from a hand-edited file must not take tools away.
+  it("carries an old chatOnly switch over", async () => {
     store([
       { id: "default", emoji: "", name: "", description: "", instruction: "", chatOnly: true },
       { id: "a1", emoji: "", name: "Yes", description: "", instruction: "", chatOnly: "yes" },
       { id: "a2", emoji: "", name: "One", description: "", instruction: "", chatOnly: 1 },
-      { id: "a3", emoji: "", name: "Missing", description: "", instruction: "" }
+      { id: "a3", emoji: "", name: "Off", description: "", instruction: "", chatOnly: false }
     ]);
 
     const { useAssistantsStore } = await loadStore();
 
-    expect(useAssistantsStore.getState().assistants.map((entry) => entry.chatOnly)).toEqual([
-      true,
-      false,
-      false,
-      false
+    expect(useAssistantsStore.getState().assistants.map((entry) => entry.toolAccess)).toEqual([
+      "none",
+      "full",
+      "full",
+      "full"
+    ]);
+  });
+
+  it("accepts only the known values and lets them win over chatOnly", async () => {
+    store([
+      { id: "default", emoji: "", name: "", description: "", instruction: "", toolAccess: "read" },
+      { id: "a1", emoji: "", name: "Both", description: "", instruction: "", toolAccess: "read", chatOnly: true },
+      { id: "a2", emoji: "", name: "Odd", description: "", instruction: "", toolAccess: "write" },
+      { id: "a3", emoji: "", name: "None", description: "", instruction: "", toolAccess: "none" }
+    ]);
+
+    const { useAssistantsStore } = await loadStore();
+
+    expect(useAssistantsStore.getState().assistants.map((entry) => entry.toolAccess)).toEqual([
+      "read",
+      "read",
+      "full",
+      "none"
     ]);
   });
 
@@ -75,18 +93,18 @@ describe("useAssistantsStore — chatOnly", () => {
 
     const created = useAssistantsStore
       .getState()
-      .addAssistant({ emoji: "", name: "Chattie", description: "", instruction: "", chatOnly: true });
+      .addAssistant({ emoji: "", name: "Reader", description: "", instruction: "", toolAccess: "read" });
 
-    expect(created.chatOnly).toBe(true);
+    expect(created.toolAccess).toBe("read");
 
     const reloaded = await loadStore();
 
     expect(
-      reloaded.useAssistantsStore.getState().assistants.find((entry) => entry.id === created.id)?.chatOnly
-    ).toBe(true);
+      reloaded.useAssistantsStore.getState().assistants.find((entry) => entry.id === created.id)?.toolAccess
+    ).toBe("read");
   });
 
-  it("can be switched off again", async () => {
+  it("can be changed again", async () => {
     store([
       { id: "default", emoji: "", name: "", description: "", instruction: "" },
       { id: "a1", emoji: "", name: "Chattie", description: "", instruction: "", chatOnly: true }
@@ -94,10 +112,13 @@ describe("useAssistantsStore — chatOnly", () => {
 
     const { useAssistantsStore } = await loadStore();
 
-    useAssistantsStore.getState().updateAssistant("a1", { chatOnly: false });
+    useAssistantsStore.getState().updateAssistant("a1", { toolAccess: "full" });
 
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+    const entry = stored.assistants.find((item: { id: string }) => item.id === "a1");
 
-    expect(stored.assistants.find((entry: { id: string }) => entry.id === "a1").chatOnly).toBe(false);
+    expect(entry.toolAccess).toBe("full");
+    // The old field is gone, so it cannot win over the new one on a reload.
+    expect(entry.chatOnly).toBeUndefined();
   });
 });

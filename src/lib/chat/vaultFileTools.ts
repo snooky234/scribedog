@@ -1,5 +1,7 @@
 import { join } from "@/platform/paths";
 
+import { isWriteToolName } from "@/lib/aiClient";
+
 import { decodeEscapedLineBreaks } from "@/lib/editor/markdownNormalize";
 import { getRelativeDisplayPath, readMarkdownFile } from "@/lib/fileSystem";
 import { getFolderNoteFolderPath, isFolderNotePath } from "@/lib/folderNotes";
@@ -75,8 +77,12 @@ export function setAgentTurnContext(sessionId: string, messageIndex: number): vo
  * (see canonicalToolName in agentTools.ts) would otherwise write to the vault
  * with the consent switch off. Closed by default, so a caller that forgets to
  * set them gets no file access rather than all of it.
+ *
+ * `write` is the read-only assistant's switch (Assistant.toolAccess "read"):
+ * off, every tool in WRITE_TOOL_NAMES refuses, here for the file tools and in
+ * agentTools.ts' runTool for the rest. Also closed by default.
  */
-let capabilities = { fileAccess: false, allowDelete: false, reminders: false };
+let capabilities = { fileAccess: false, allowDelete: false, reminders: false, write: false };
 
 export type AgentCapabilities = typeof capabilities;
 
@@ -95,6 +101,20 @@ function disabledResult(what: string): FileToolResult {
       `Error: ${what} is switched off in this app's AI settings, so you have no tool for it and cannot ` +
       "turn it on. Do not try another way round it. Tell the user in one sentence that the setting is off " +
       "and where to enable it (AI settings, agent options), and offer what you can do without it."
+  };
+}
+
+/**
+ * What a writing tool answers for a read-only assistant. Not retryable: no
+ * other tool can do it either, and the model has to say so rather than look
+ * for a way round it.
+ */
+export function readOnlyResult(): FileToolResult {
+  return {
+    content:
+      "Error: this assistant is set to read only, so it cannot change anything — not the open note, not " +
+      "any other note, no reminders. Do not try another tool for it. Give the user the change as text in " +
+      "your reply instead, and say in one sentence that another assistant can apply it for them."
   };
 }
 
@@ -958,6 +978,10 @@ export async function stageReminderEdit(
     return disabledResult("working on notes other than the open one");
   }
 
+  if (!capabilities.write) {
+    return readOnlyResult();
+  }
+
   const context = vaultContext();
 
   if (!context) {
@@ -1016,6 +1040,10 @@ export async function executeFileTool(
 
   if (name === "delete_file" && !capabilities.allowDelete) {
     return disabledResult("deleting notes");
+  }
+
+  if (!capabilities.write && isWriteToolName(name)) {
+    return readOnlyResult();
   }
 
   switch (name) {
