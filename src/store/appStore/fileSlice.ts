@@ -14,6 +14,7 @@ import {
 } from "@/lib/fileSystem";
 import { readVersionContent } from "@/lib/fileVersions";
 import { getFolderNotePath, isFolderNotePath } from "@/lib/folderNotes";
+import { forgetView, moveView } from "@/lib/editor/viewMemory";
 import { merge3 } from "@/lib/merge3";
 
 import { saveWithMerge } from "./conditionalSave";
@@ -933,6 +934,8 @@ export const createFileSlice: AppSlice<FileSlice> = (set, get) => ({
         usePlacemarksStore.getState().movePath(currentState.folderPath, filePath, newFilePath);
       }
 
+      moveView(filePath, newFilePath);
+
       const nextWorkingSet = remapWorkingSetPaths(currentState.workingSet, (path) =>
         path === filePath ? newFilePath : path
       );
@@ -1035,6 +1038,8 @@ ${openDocument.content}`
           nextEmptyFolderPaths = [...nextEmptyFolderPaths, parentDirectory];
         }
       }
+
+      forgetView(filePath);
 
       const nextWorkingSet = removeWorkingSetEntry(currentState.workingSet, filePath);
 

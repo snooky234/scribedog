@@ -44,6 +44,7 @@ import { useAiEditorActions } from "@/components/editor/useAiEditorActions";
 import { useEditorDictation } from "@/components/editor/useEditorDictation";
 import { useEditorReminders } from "@/components/editor/useEditorReminders";
 import { usePlacemarkRequests } from "@/components/editor/usePlacemarkRequests";
+import { useViewMemory } from "@/components/editor/useViewMemory";
 import { useFileLinkSuggestion } from "@/components/editor/useFileLinkSuggestion";
 import { useContextMenuState } from "@/components/fileTree/useContextMenuState";
 import {
@@ -2045,6 +2046,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
 
   const reminders = useEditorReminders(editor, filePath);
   const placemarkRequests = usePlacemarkRequests(editor);
+  useViewMemory(editor, filePath);
   // The keyboard handler is created once with the editor; it reaches the
   // current callback through this ref.
   const openReminderDialogRef = useRef(reminders.openReminderDialog);
