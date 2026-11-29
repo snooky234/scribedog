@@ -3,6 +3,12 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.27.2] - 2026-11-29
+
+### Highlights
+- Give an assistant read-only access: it can still read your notes but is offered no tools that propose, write, rename, delete or set reminders
+- Reopen a note where you left it, also after a restart
+
 ## [0.27.1] - 2026-11-23
 
 ### Bug Fixes
