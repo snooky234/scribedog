@@ -1,14 +1,16 @@
 import { useEffect } from "react";
-import { TextSelection } from "@tiptap/pm/state";
+import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { Editor as TipTapEditor } from "@tiptap/react";
 
 import { applyFoldKeys, foldKeys, headingFoldKey } from "@/lib/editor/headingFold";
+import { applyTableWidthKeys, tableWidthKey, tableWidthKeys } from "@/lib/editor/tableWidthOverride";
 import {
   clampSelection,
   recallView,
   rememberFolded,
   rememberScroll,
-  rememberSelection
+  rememberSelection,
+  rememberTableWidths
 } from "@/lib/editor/viewMemory";
 import { useRemindersStore } from "@/store/useRemindersStore";
 import { useSearchStore } from "@/store/useSearchStore";
@@ -93,6 +95,11 @@ export function useViewMemory(editor: TipTapEditor | null, filePath: string | nu
         applyFoldKeys(editor.view, state.folded);
       }
 
+      // Also before the place is measured: a table's width changes its height.
+      if (state?.tableWidths) {
+        applyTableWidthKeys(editor.view, state.tableWidths);
+      }
+
       if (!state || searchTarget?.filePath === filePath || reminderTarget?.filePath === filePath) {
         return;
       }
@@ -153,13 +160,31 @@ export function useViewMemory(editor: TipTapEditor | null, filePath: string | nu
 
     // Folding is a view state of its own; it changes without a selection
     // change (the chevron keeps the caret where it is).
+    // So is a table's own width (tableWidthOverride.ts). Its key is the
+    // header row's text, which an edit can change without moving the table,
+    // so the keys are compared after every change while any table has one.
     let folds = headingFoldKey.getState(editor.state);
-    const onTransaction = () => {
+    let tableWidths = tableWidthKey.getState(editor.state);
+    let tableWidthsStored = JSON.stringify(tableWidthKeys(editor.state));
+    const onTransaction = ({ transaction }: { transaction: Transaction }) => {
       const next = headingFoldKey.getState(editor.state);
 
       if (next !== folds) {
         folds = next;
         rememberFolded(filePath, foldKeys(editor.state));
+      }
+
+      const nextTableWidths = tableWidthKey.getState(editor.state);
+
+      if (nextTableWidths !== tableWidths || (transaction.docChanged && nextTableWidths?.length)) {
+        tableWidths = nextTableWidths;
+        const keys = tableWidthKeys(editor.state);
+        const serialized = JSON.stringify(keys);
+
+        if (serialized !== tableWidthsStored) {
+          tableWidthsStored = serialized;
+          rememberTableWidths(filePath, keys);
+        }
       }
     };
 

@@ -213,7 +213,7 @@
     "accentColorHint": "Com um modelo ou tema próprio ativo, a cor pertence-lhe e “Repor” restaura a sua cor original. Aplica-se a todas as pastas e é mantida após reinícios. «Repor» restaura a cor predefinida.",
     "tableWidth": "Largura da tabela",
     "tableWidthShort": "Que largura uma tabela ocupa no documento.",
-    "tableWidthHint": "A largura das colunas segue sempre o conteúdo, por isso uma coluna curta mantém-se estreita. Esta opção só decide se a tabela chega à margem do texto ou se tem apenas a largura de que o seu conteúdo precisa. Uma tabela mais larga do que a página pode ser deslocada lateralmente. As colunas cuja largura ajustaste mantêm-na.",
+    "tableWidthHint": "A largura das colunas segue sempre o conteúdo, por isso uma coluna curta mantém-se estreita. Esta opção só decide se a tabela chega à margem do texto ou se tem apenas a largura de que o seu conteúdo precisa. Uma tabela mais larga do que a página pode ser deslocada lateralmente. As colunas cuja largura ajustaste mantêm-na. Podes definir uma tabela específica de outra forma no menu da tabela. Isso só altera a visualização neste dispositivo, o ficheiro e a exportação ficam iguais.",
     "tableWidthFull": "Largura total",
     "tableWidthContent": "Ajustar ao conteúdo",
     "plainTableHeader": "Primeira linha da tabela sem aspeto de cabeçalho",
@@ -964,7 +964,6 @@
   },
   "detailsPanel": {
     "title": "Detalhes",
-    "refresh": "Atualizar",
     "close": "Fechar painel",
     "resizeLabel": "Ajustar a largura do painel de detalhes",
     "outgoing": "Links de saída ({{count}})",
@@ -1042,6 +1041,10 @@
     "moveRowDown": "Mover linha para baixo",
     "deleteRow": "Excluir linha",
     "deleteTable": "Excluir tabela",
+    "widthGroup": "Largura da tabela",
+    "widthDefault": "Largura conforme as definições ({{value}})",
+    "widthFull": "Largura total",
+    "widthContent": "Ajustar ao conteúdo",
     "gripRow": "Arraste para mover a linha, toque para selecioná-la",
     "gripColumn": "Arraste para mover a coluna, toque para selecioná-la",
     "gripTable": "Arraste para mover a tabela, toque para selecioná-la"

@@ -213,7 +213,7 @@
     "accentColorHint": "Con una plantilla o un tema propio activo, el color le pertenece y «Restablecer» recupera su propio color. Se aplica a todas las carpetas y se conserva tras reiniciar. «Restablecer» recupera el color predeterminado.",
     "tableWidth": "Ancho de la tabla",
     "tableWidthShort": "Qué ancho ocupa una tabla en el documento.",
-    "tableWidthHint": "El ancho de las columnas siempre sigue al contenido, así que una columna corta se mantiene estrecha. Esta opción solo decide si la tabla llega al margen del texto o si es únicamente tan ancha como necesita su contenido. Una tabla más ancha que la página se puede desplazar lateralmente. Las columnas cuyo ancho hayas ajustado tú conservan ese ancho.",
+    "tableWidthHint": "El ancho de las columnas siempre sigue al contenido, así que una columna corta se mantiene estrecha. Esta opción solo decide si la tabla llega al margen del texto o si es únicamente tan ancha como necesita su contenido. Una tabla más ancha que la página se puede desplazar lateralmente. Las columnas cuyo ancho hayas ajustado tú conservan ese ancho. Puedes ajustar una tabla concreta de otra forma en el menú de la tabla. Eso solo cambia la vista en este dispositivo, el archivo y la exportación no cambian.",
     "tableWidthFull": "Ancho completo",
     "tableWidthContent": "Ajustar al contenido",
     "plainTableHeader": "Primera fila de la tabla sin aspecto de encabezado",
@@ -964,7 +964,6 @@
   },
   "detailsPanel": {
     "title": "Detalles",
-    "refresh": "Actualizar",
     "close": "Cerrar panel",
     "resizeLabel": "Ajustar el ancho del panel de detalles",
     "outgoing": "Enlaces salientes ({{count}})",
@@ -1042,6 +1041,10 @@
     "moveRowDown": "Bajar fila",
     "deleteRow": "Eliminar fila",
     "deleteTable": "Eliminar tabla",
+    "widthGroup": "Ancho de la tabla",
+    "widthDefault": "Ancho según los ajustes ({{value}})",
+    "widthFull": "Ancho completo",
+    "widthContent": "Ajustar al contenido",
     "gripRow": "Arrastra para mover la fila, toca para seleccionarla",
     "gripColumn": "Arrastra para mover la columna, toca para seleccionarla",
     "gripTable": "Arrastra para mover la tabla, toca para seleccionarla"

@@ -361,6 +361,20 @@
   max-width: none !important;
 }
 
+/* A table's own width from the table menu (lib/editor/tableWidthOverride.ts),
+   which wins over the app-wide setting in both directions. The class sits on
+   the node view's wrapper while the editor is editable and on the table
+   itself while it is locked (no node view then). */
+.editor-view__surface :is(.table-width--full table, table.table-width--full) {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+.editor-view__surface :is(.table-width--content table, table.table-width--content) {
+  width: max-content !important;
+  max-width: none !important;
+}
+
 .editor-view__surface table td,
 .editor-view__surface table th {
   position: relative;

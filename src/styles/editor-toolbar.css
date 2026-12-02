@@ -261,6 +261,11 @@
   background: transparent;
 }
 
+/* The check mark of the chosen option in a group of choices. */
+.editor-popover__check {
+  margin-left: auto;
+}
+
 .editor-popover__item--danger {
   color: var(--error-fg);
 }

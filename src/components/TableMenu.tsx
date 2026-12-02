@@ -6,12 +6,16 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Check,
   Columns3,
+  FoldHorizontal,
   PanelBottomClose,
   PanelTopClose,
   Rows3,
+  Settings2,
   TableProperties,
-  Trash2
+  Trash2,
+  UnfoldHorizontal
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -20,6 +24,7 @@ import type { Editor } from "@tiptap/react";
 import { Button } from "@/components/ui/button";
 import { useLayoutMode } from "@/hooks/useLayoutMode";
 import { tableLineStep, type TableAxis } from "@/lib/editor/tableMove";
+import { currentTablePos, setTableWidthOverride, tableWidthAt } from "@/lib/editor/tableWidthOverride";
 import { useDismissablePopover } from "@/lib/useDismissablePopover";
 import {
   anchorForTrigger,
@@ -27,6 +32,7 @@ import {
   usePopoverOverflowAlign,
   type PopoverAnchor
 } from "@/lib/usePopoverOverflowAlign";
+import { useEditorSettingsStore, type TableWidth } from "@/store/useEditorSettingsStore";
 
 type TableMenuProps = {
   editor: Editor;
@@ -37,14 +43,17 @@ type MenuItemProps = {
   label: string;
   disabled?: boolean;
   danger?: boolean;
+  /** Set for one option of a group of choices: shows a check mark when true. */
+  checked?: boolean;
   onSelect: () => void;
 };
 
-function MenuItem({ icon, label, disabled, danger, onSelect }: MenuItemProps) {
+function MenuItem({ icon, label, disabled, danger, checked, onSelect }: MenuItemProps) {
   return (
     <button
       type="button"
-      role="menuitem"
+      role={checked === undefined ? "menuitem" : "menuitemradio"}
+      aria-checked={checked}
       disabled={disabled}
       className={
         danger
@@ -55,6 +64,7 @@ function MenuItem({ icon, label, disabled, danger, onSelect }: MenuItemProps) {
     >
       {icon}
       {label}
+      {checked ? <Check className="editor-popover__check" aria-hidden="true" /> : null}
     </button>
   );
 }
@@ -81,6 +91,19 @@ export function TableMenu({ editor }: TableMenuProps) {
   usePopoverOverflowAlign(anchor, popoverRef, setAlign, setValign);
 
   const isInHeaderRow = editor.isActive("tableHeader");
+  const globalTableWidth = useEditorSettingsStore((state) => state.tableWidth);
+  const tablePos = currentTablePos(editor.state);
+  const ownTableWidth = tablePos === null ? null : tableWidthAt(editor.state, tablePos);
+
+  // A view state only (tableWidthOverride.ts): the file is not touched.
+  const runWidth = (width: TableWidth | null) =>
+    run(() => {
+      if (tablePos !== null) {
+        setTableWidthOverride(editor.view, tablePos, width);
+      }
+
+      editor.commands.focus();
+    });
 
   const run = (command: () => void) => {
     command();
@@ -205,6 +228,34 @@ export function TableMenu({ editor }: TableMenuProps) {
                 disabled={isInHeaderRow || !editor.can().deleteRow()}
                 onSelect={() => run(() => editor.chain().focus().deleteRow().run())}
               />
+
+              <div className="editor-popover__separator" role="separator" />
+
+              <div role="group" aria-label={t("tableMenu.widthGroup")}>
+                <MenuItem
+                  icon={<Settings2 aria-hidden="true" />}
+                  label={t("tableMenu.widthDefault", {
+                    value: t(globalTableWidth === "content" ? "tableMenu.widthContent" : "tableMenu.widthFull")
+                  })}
+                  checked={ownTableWidth === null}
+                  disabled={tablePos === null}
+                  onSelect={() => runWidth(null)}
+                />
+                <MenuItem
+                  icon={<UnfoldHorizontal aria-hidden="true" />}
+                  label={t("tableMenu.widthFull")}
+                  checked={ownTableWidth === "full"}
+                  disabled={tablePos === null}
+                  onSelect={() => runWidth("full")}
+                />
+                <MenuItem
+                  icon={<FoldHorizontal aria-hidden="true" />}
+                  label={t("tableMenu.widthContent")}
+                  checked={ownTableWidth === "content"}
+                  disabled={tablePos === null}
+                  onSelect={() => runWidth("content")}
+                />
+              </div>
 
               <div className="editor-popover__separator" role="separator" />
 

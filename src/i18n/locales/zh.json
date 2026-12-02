@@ -213,7 +213,7 @@
     "accentColorHint": "启用模板或自定义主题时，颜色属于该主题，“重置”会恢复其自身的颜色。适用于所有文件夹，并在重启后保留。“重置”可恢复默认颜色。",
     "tableWidth": "表格宽度",
     "tableWidthShort": "表格在文档中占多宽。",
-    "tableWidthHint": "列宽始终随内容而定，因此内容少的列会保持较窄。此选项只决定表格是延伸到文字边缘，还是只占内容所需的宽度。比页面更宽的表格可以横向滚动。你自己拖动过宽度的列会保持该宽度。",
+    "tableWidthHint": "列宽始终随内容而定，因此内容少的列会保持较窄。此选项只决定表格是延伸到文字边缘，还是只占内容所需的宽度。比页面更宽的表格可以横向滚动。你自己拖动过宽度的列会保持该宽度。可以在表格菜单中为单个表格单独设置。这只改变此设备上的显示，文件和导出保持不变。",
     "tableWidthFull": "整宽",
     "tableWidthContent": "适应内容",
     "plainTableHeader": "表格首行不使用表头样式",
@@ -963,7 +963,6 @@
   },
   "detailsPanel": {
     "title": "详情",
-    "refresh": "刷新",
     "close": "关闭面板",
     "resizeLabel": "调整详情面板宽度",
     "outgoing": "出链 ({{count}})",
@@ -1041,6 +1040,10 @@
     "moveRowDown": "下移行",
     "deleteRow": "删除行",
     "deleteTable": "删除表格",
+    "widthGroup": "表格宽度",
+    "widthDefault": "按设置的宽度（{{value}}）",
+    "widthFull": "整宽",
+    "widthContent": "适应内容",
     "gripRow": "拖动以移动该行，点按以选中",
     "gripColumn": "拖动以移动该列，点按以选中",
     "gripTable": "拖动以移动表格，点按以选中"

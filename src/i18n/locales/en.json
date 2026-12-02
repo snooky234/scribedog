@@ -213,7 +213,7 @@
     "accentColorHint": "With a template or a custom theme active, the colour belongs to it, and \"Reset\" restores its own colour. Applies across all folders and persists across restarts. Reset restores the default color.",
     "tableWidth": "Table width",
     "tableWidthShort": "How wide a table sits in the document.",
-    "tableWidthHint": "Column widths always follow the content, so a short column stays narrow. This setting only decides whether the table reaches the text margin or is just as wide as its content needs. A table wider than the page can be scrolled sideways. Columns whose width you dragged yourself keep it.",
+    "tableWidthHint": "Column widths always follow the content, so a short column stays narrow. This setting only decides whether the table reaches the text margin or is just as wide as its content needs. A table wider than the page can be scrolled sideways. Columns whose width you dragged yourself keep it. You can set a single table differently in the table menu. That only changes the view on this device, the file and the export stay unchanged.",
     "tableWidthFull": "Full width",
     "tableWidthContent": "Fit to content",
     "plainTableHeader": "First table row without header look",
@@ -964,7 +964,6 @@
   },
   "detailsPanel": {
     "title": "Details",
-    "refresh": "Refresh",
     "close": "Close panel",
     "resizeLabel": "Adjust details panel width",
     "outgoing": "Outgoing links ({{count}})",
@@ -1042,6 +1041,10 @@
     "moveRowDown": "Move row down",
     "deleteRow": "Delete row",
     "deleteTable": "Delete table",
+    "widthGroup": "Table width",
+    "widthDefault": "Width as set ({{value}})",
+    "widthFull": "Full width",
+    "widthContent": "Fit to content",
     "gripRow": "Drag to move the row, tap to select it",
     "gripColumn": "Drag to move the column, tap to select it",
     "gripTable": "Drag to move the table, tap to select it"

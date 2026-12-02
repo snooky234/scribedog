@@ -10,6 +10,8 @@
 // absolute paths the app store uses, remote roots included, so notes of
 // different vaults never share an entry.
 
+import type { TableWidth } from "@/lib/fonts";
+
 export type ViewState = {
   scrollTop: number;
   /** Selection as ProseMirror positions; clamped against the document on restore. */
@@ -17,10 +19,15 @@ export type ViewState = {
   head: number;
   /** Folded headings (headingFold.ts foldKeys); absent when none are folded. */
   folded?: string[];
+  /** Tables with a width of their own (tableWidthOverride.ts keys); absent when none. */
+  tableWidths?: [string, TableWidth][];
 };
 
 /** More than any note has headings worth folding; guards against a hand-edited store. */
 const FOLDED_LIMIT = 500;
+
+/** The same guard for tables with a width of their own. */
+const TABLE_WIDTHS_LIMIT = 500;
 
 /** Across all vaults; the note least recently looked at drops out beyond it. */
 export const VIEW_MEMORY_LIMIT = 200;
@@ -44,6 +51,15 @@ function getStorage(): Storage | null {
   } catch {
     return null;
   }
+}
+
+function isTableWidthEntry(value: unknown): value is [string, TableWidth] {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    typeof value[0] === "string" &&
+    (value[1] === "full" || value[1] === "content")
+  );
 }
 
 function isPosition(value: unknown): value is number {
@@ -87,6 +103,14 @@ export function parseViewMemory(raw: string | null): Map<string, ViewState> {
 
       if (folded.length > 0) {
         next.folded = folded;
+      }
+
+      const tableWidths = Array.isArray(state.tableWidths)
+        ? state.tableWidths.filter(isTableWidthEntry).slice(0, TABLE_WIDTHS_LIMIT)
+        : [];
+
+      if (tableWidths.length > 0) {
+        next.tableWidths = tableWidths;
       }
 
       result.delete(entry[0]);
@@ -179,6 +203,18 @@ export function rememberFolded(filePath: string, folded: string[]): void {
 
   if (folded.length > 0) {
     next.folded = folded.slice(0, FOLDED_LIMIT);
+  }
+
+  rememberView(filePath, next);
+}
+
+/** Only the tables' own widths changed. */
+export function rememberTableWidths(filePath: string, tableWidths: [string, TableWidth][]): void {
+  const next: ViewState = { ...previousOrStart(filePath) };
+  delete next.tableWidths;
+
+  if (tableWidths.length > 0) {
+    next.tableWidths = tableWidths.slice(0, TABLE_WIDTHS_LIMIT);
   }
 
   rememberView(filePath, next);

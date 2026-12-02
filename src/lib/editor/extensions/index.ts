@@ -17,6 +17,7 @@ import { OutlineHighlight } from "@/lib/editor/outlineHighlight";
 import { PageLines } from "@/lib/editor/pageLines";
 import { Placemarks } from "@/lib/editor/placemarkPlugin";
 import { TableGrips } from "@/lib/editor/tableGrips";
+import { TableWidthOverrides } from "@/lib/editor/tableWidthOverride";
 import { SearchHighlight } from "@/lib/searchHighlight";
 import { VoiceInsertWidget } from "@/lib/voiceInsertWidget";
 
@@ -129,6 +130,9 @@ export function buildEditorExtensions(): Extensions {
     HeadingNumbering,
     // Folding a heading's section, a view state only (headingFold.ts).
     HeadingFold,
+    // A table's own width over the app-wide setting, a view state only
+    // (tableWidthOverride.ts).
+    TableWidthOverrides,
     TableGrips,
     InactiveSelection,
     PageLines,

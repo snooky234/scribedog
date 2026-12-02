@@ -12,6 +12,7 @@ import {
   rememberFolded,
   rememberScroll,
   rememberSelection,
+  rememberTableWidths,
   rememberView,
   resetViewMemory
 } from "./viewMemory";
@@ -68,6 +69,25 @@ describe("viewMemory", () => {
 
     rememberFolded("/v/a.md", []);
     expect(recallView("/v/a.md")).toEqual({ scrollTop: 100, anchor: 3, head: 3 });
+  });
+
+  it("keeps the tables' own widths next to the folds, and drops an empty list", () => {
+    rememberFolded("/v/a.md", ["2:Notes#0"]);
+    rememberTableWidths("/v/a.md", [["Name|Wert#0", "content"]]);
+    rememberScroll("/v/a.md", 100);
+    flushViewMemory();
+    resetViewMemory();
+
+    expect(recallView("/v/a.md")).toEqual({
+      scrollTop: 100,
+      anchor: 0,
+      head: 0,
+      folded: ["2:Notes#0"],
+      tableWidths: [["Name|Wert#0", "content"]]
+    });
+
+    rememberTableWidths("/v/a.md", []);
+    expect(recallView("/v/a.md")?.tableWidths).toBeUndefined();
   });
 
   it("keeps the folded headings across a restart", () => {
@@ -173,6 +193,31 @@ describe("parseViewMemory", () => {
     const parsed = parseViewMemory(raw);
 
     expect(parsed.get("/v/a.md")?.folded).toEqual(["1:A#0"]);
+    expect(parsed.get("/v/b.md")).toEqual({ scrollTop: 0, anchor: 0, head: 0 });
+  });
+
+  it("reads the table widths strictly, keeping only known widths", () => {
+    const raw = JSON.stringify({
+      version: 1,
+      entries: [
+        [
+          "/v/a.md",
+          {
+            scrollTop: 0,
+            anchor: 0,
+            head: 0,
+            tableWidths: [["A#0", "full"], ["B#0", "wide"], ["C#0"], "D#0", [4, "content"], ["E#0", "content"]]
+          }
+        ],
+        ["/v/b.md", { scrollTop: 0, anchor: 0, head: 0, tableWidths: { "A#0": "full" } }]
+      ]
+    });
+    const parsed = parseViewMemory(raw);
+
+    expect(parsed.get("/v/a.md")?.tableWidths).toEqual([
+      ["A#0", "full"],
+      ["E#0", "content"]
+    ]);
     expect(parsed.get("/v/b.md")).toEqual({ scrollTop: 0, anchor: 0, head: 0 });
   });
 

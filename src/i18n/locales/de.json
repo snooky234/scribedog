@@ -213,7 +213,7 @@
     "accentColorHint": "Ist eine Vorlage oder ein eigenes Theme aktiv, gehört die Farbe dazu, und „Zurücksetzen“ stellt dessen eigene Farbe wieder her. Gilt ordnerübergreifend für die ganze Anwendung und bleibt über Neustarts hinweg erhalten. „Zurücksetzen“ stellt die Standardfarbe wieder her.",
     "tableWidth": "Tabellenbreite",
     "tableWidthShort": "Wie breit eine Tabelle im Dokument steht.",
-    "tableWidthHint": "Die Spaltenbreiten richten sich immer nach dem Inhalt, eine kurze Spalte bleibt also schmal. Diese Einstellung entscheidet nur, ob die Tabelle bis zum Textrand reicht oder nur so breit ist, wie ihr Inhalt es braucht. Eine Tabelle, die breiter ist als die Seite, lässt sich seitlich schieben. Spalten, deren Breite du selbst gezogen hast, behalten sie.",
+    "tableWidthHint": "Die Spaltenbreiten richten sich immer nach dem Inhalt, eine kurze Spalte bleibt also schmal. Diese Einstellung entscheidet nur, ob die Tabelle bis zum Textrand reicht oder nur so breit ist, wie ihr Inhalt es braucht. Eine Tabelle, die breiter ist als die Seite, lässt sich seitlich schieben. Spalten, deren Breite du selbst gezogen hast, behalten sie. Eine einzelne Tabelle kannst du im Tabellenmenü anders einstellen. Das gilt nur für die Ansicht auf diesem Gerät, die Datei und der Export bleiben unverändert.",
     "tableWidthFull": "Volle Breite",
     "tableWidthContent": "An Inhalt anpassen",
     "plainTableHeader": "Erste Tabellenzeile ohne Kopfzeilen-Optik",
@@ -964,7 +964,6 @@
   },
   "detailsPanel": {
     "title": "Details",
-    "refresh": "Aktualisieren",
     "close": "Panel schließen",
     "resizeLabel": "Breite des Details-Panels anpassen",
     "outgoing": "Ausgehende Links ({{count}})",
@@ -1042,6 +1041,10 @@
     "moveRowDown": "Zeile nach unten verschieben",
     "deleteRow": "Zeile löschen",
     "deleteTable": "Tabelle löschen",
+    "widthGroup": "Tabellenbreite",
+    "widthDefault": "Breite wie eingestellt ({{value}})",
+    "widthFull": "Volle Breite",
+    "widthContent": "An Inhalt anpassen",
     "gripRow": "Ziehen verschiebt die Zeile, Tippen wählt sie aus",
     "gripColumn": "Ziehen verschiebt die Spalte, Tippen wählt sie aus",
     "gripTable": "Ziehen verschiebt die Tabelle, Tippen wählt sie aus"

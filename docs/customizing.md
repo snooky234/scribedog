@@ -80,6 +80,32 @@ The setting only changes how the table is shown. It applies to every table, in
 the editor and in all exports and in print, and it leaves the file as it is.
 Other apps that open your note still show that row as the header.
 
+### Table width
+
+Column widths always follow their content, so a short column stays narrow.
+**Table width** under **Settings, Appearance** decides what happens to the
+rest of the line:
+
+| Setting | Result |
+|---|---|
+| **Full width** | The table reaches the right text margin. This is the default. |
+| **Fit to content** | The table is only as wide as its content needs and stays left-aligned. |
+
+A table wider than the page can be scrolled sideways. Columns whose width you
+dragged yourself keep it. The setting applies to every table in the editor,
+in all exports and in print.
+
+A single table can differ from that. Put the cursor in it, open the table
+menu and pick **Full width** or **Fit to content**. **Width as set** puts it
+back to the app-wide setting.
+
+> [!NOTE]
+> A table's own width is a view setting, like a folded heading. ScribeDog
+> remembers it on this device and leaves the file untouched, so it does not
+> show up on another device, in other apps or in exports. ScribeDog
+> recognises the table by its header row: if you rename a header cell, the
+> table falls back to the app-wide setting.
+
 ## Fonts
 
 **Settings, Fonts** sets the font and the text size of your notes. Both apply
