@@ -19,9 +19,11 @@ type DetailsLinksSectionProps = {
   filePath: string | null;
   /** Live markdown of the open document — outgoing links update while typing. */
   markdown: string;
+  /**
+   * The store's file list. Every folder-watcher refresh sets a new array, so
+   * this also reruns the backlink scan when another note changes on disk.
+   */
   vaultFilePaths: string[];
-  /** Bumped by the panel's refresh button to rescan the vault. */
-  refreshId: number;
   onRequestFileOpen?: (filePath: string) => void;
 };
 
@@ -36,7 +38,6 @@ export function DetailsLinksSection({
   filePath,
   markdown,
   vaultFilePaths,
-  refreshId,
   onRequestFileOpen
 }: DetailsLinksSectionProps) {
   const { t } = useTranslation();
@@ -88,7 +89,7 @@ export function DetailsLinksSection({
     return () => {
       isActive = false;
     };
-  }, [filePath, vaultFilePaths, refreshId]);
+  }, [filePath, vaultFilePaths]);
 
   const relativeLabel = (targetPath: string) =>
     describeNotePath(folderPath ? getRelativeDisplayPath(folderPath, targetPath) : targetPath, (folder) =>

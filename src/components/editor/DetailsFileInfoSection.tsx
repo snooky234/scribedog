@@ -10,8 +10,6 @@ type DetailsFileInfoSectionProps = {
   filePath: string | null;
   /** Live markdown — word count and reading time update while typing. */
   markdown: string;
-  /** Bumped by the panel's refresh button to re-read the timestamps. */
-  refreshId: number;
 };
 
 /** Stands in for a value the filesystem does not report. */
@@ -20,16 +18,13 @@ const UNKNOWN_VALUE = "—";
 /**
  * Size and age of the open note: word count and reading time from the document
  * in the editor, created/modified from the file on disk. The timestamps are
- * re-read whenever the dirty flag flips, so saving updates the shown date
- * without a manual refresh.
+ * re-read whenever the dirty flag flips (saving) and whenever the folder
+ * watcher reports a new modification time (a change made outside the app).
  */
-export function DetailsFileInfoSection({
-  filePath,
-  markdown,
-  refreshId
-}: DetailsFileInfoSectionProps) {
+export function DetailsFileInfoSection({ filePath, markdown }: DetailsFileInfoSectionProps) {
   const { t, i18n } = useTranslation();
   const isDirty = useAppStore((state) => state.isDirty);
+  const listedMtimeMs = useAppStore((state) => (filePath ? state.fileMtimeMs[filePath] : undefined));
   const [timestamps, setTimestamps] = useState<FileTimestamps | null>(null);
 
   const wordCount = useMemo(() => countWords(markdown), [markdown]);
@@ -59,7 +54,7 @@ export function DetailsFileInfoSection({
     return () => {
       isActive = false;
     };
-  }, [filePath, isDirty, refreshId]);
+  }, [filePath, isDirty, listedMtimeMs]);
 
   const formatTimestamp = (value: number | null | undefined) =>
     typeof value === "number" ? dateFormat.format(new Date(value)) : UNKNOWN_VALUE;

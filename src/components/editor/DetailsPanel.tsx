@@ -1,6 +1,5 @@
-import { useState } from "react";
 import type { Editor as TipTapEditor } from "@tiptap/react";
-import { RefreshCw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -37,8 +36,8 @@ type DetailsPanelProps = {
 /**
  * Side panel with everything about the open note that is not the text itself:
  * its outline, its file info, then its links and backlinks. Sections read the
- * live document, so only the parts backed by disk (the vault scan, the
- * timestamps) need the refresh button — hence the single refreshId they watch.
+ * live document; the parts backed by disk (the vault scan, the timestamps)
+ * follow the folder watcher through the store, so no manual refresh is needed.
  */
 export function DetailsPanel({
   editor,
@@ -56,7 +55,6 @@ export function DetailsPanel({
   width
 }: DetailsPanelProps) {
   const { t } = useTranslation();
-  const [refreshId, setRefreshId] = useState(0);
   const outline = useDocumentOutline(editor);
 
   return (
@@ -67,16 +65,6 @@ export function DetailsPanel({
     >
       <div className="details-sidebar__header">
         <h3 className="details-sidebar__title">{t("detailsPanel.title")}</h3>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label={t("detailsPanel.refresh")}
-          title={t("detailsPanel.refresh")}
-          onClick={() => setRefreshId((current) => current + 1)}
-        >
-          <RefreshCw />
-        </Button>
         <Button
           type="button"
           size="icon-sm"
@@ -103,13 +91,12 @@ export function DetailsPanel({
           onFocusRequestHandled={onPlacemarkFocusRequestHandled}
           onRequestEditorFocus={onRequestEditorFocus}
         />
-        <DetailsFileInfoSection filePath={filePath} markdown={markdown} refreshId={refreshId} />
+        <DetailsFileInfoSection filePath={filePath} markdown={markdown} />
         <DetailsLinksSection
           folderPath={folderPath}
           filePath={filePath}
           markdown={markdown}
           vaultFilePaths={vaultFilePaths}
-          refreshId={refreshId}
           onRequestFileOpen={onRequestFileOpen}
         />
       </ScrollArea>
