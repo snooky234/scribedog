@@ -1,5 +1,5 @@
-import { Extension, mergeAttributes, Node } from "@tiptap/core";
-import { Fragment, type Node as ProseMirrorNode, type ResolvedPos } from "@tiptap/pm/model";
+import { type CommandProps, Extension, mergeAttributes, Node } from "@tiptap/core";
+import { Fragment, type Node as ProseMirrorNode, type NodeType, type ResolvedPos } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type MarkdownIt from "markdown-it";
@@ -7,6 +7,8 @@ import type StateBlock from "markdown-it/lib/rules_block/state_block.mjs";
 import type Token from "markdown-it/lib/token.mjs";
 
 import i18n from "@/i18n";
+
+import { LIST_ITEM_LEAD_GROUP } from "./listItem";
 
 // An expandable section: HTML's <details>/<summary>. The element itself is an
 // open standard (HTML5) and CommonMark allows raw HTML, so GitHub, GitLab,
@@ -30,6 +32,19 @@ import i18n from "@/i18n";
 // line), but only as far as nothing gets lost: any other attribute, a tag
 // inside the summary or a missing </details> leaves the lines alone, and they
 // stay visible text exactly as before (the editor runs with `html: false`).
+//
+// A section can also be a list item's lead block. That is the collapsible
+// bullet: the item's text is the summary, its sub-items are the content.
+//
+//   - <details>
+//     <summary>Item text</summary>
+//
+//     - Sub-item
+//
+//     </details>
+//
+// CommonMark starts an HTML block right after the list marker, so GitHub and
+// the others show the item itself as the expandable line.
 //
 // The `open` attribute is the state a reader sees first and is part of the
 // document. Expanding and collapsing in the editor is a view state of its own
@@ -267,7 +282,7 @@ function looseListsPlugin(): Plugin {
 // ---------------------------------------------------------------------------
 // View state: which sections are collapsed in the editor.
 
-type DetailsMeta = { toggle: number } | { expand: number };
+type DetailsMeta = { toggle: number } | { expand: number } | { collapse: number };
 
 export const detailsViewKey = new PluginKey<DecorationSet>("detailsView");
 
@@ -362,6 +377,8 @@ function detailsViewPlugin(): Plugin<DecorationSet> {
           overrides.set(meta.toggle, !isCollapsed(next, meta.toggle));
         } else if (meta && "expand" in meta) {
           overrides.set(meta.expand, false);
+        } else if (meta && "collapse" in meta) {
+          overrides.set(meta.collapse, true);
         }
 
         if (tr.selectionSet && !(meta && "toggle" in meta)) {
@@ -438,6 +455,52 @@ const CHEVRON_SVG =
 
 const TABLE_CELL_TYPES = new Set(["tableCell", "tableHeader"]);
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
+const LIST_ITEM_TYPES = new Set(["listItem", "taskItem"]);
+
+/**
+ * The content of a list item turned into a collapsible bullet, for a caret in
+ * the item's lead paragraph: the paragraph's text becomes the summary, every
+ * other block of the item (its sub-items) the content. The summary is plain
+ * text, so formatting is dropped and a line break becomes a space. Null where
+ * that would lose more than formatting: a task item (its checkbox needs a
+ * paragraph) or a reminder on the paragraph. `caret` is the offset of the
+ * caret inside the summary.
+ */
+function collapsibleListItem(
+  $from: ResolvedPos,
+  summaryType: NodeType,
+  detailsType: NodeType
+): { content: Fragment; caret: number } | null {
+  if ($from.depth < 2 || $from.parent.type.name !== "paragraph" || $from.index(-1) !== 0) {
+    return null;
+  }
+
+  const item = $from.node(-1);
+
+  if (item.type.name !== "listItem" || $from.parent.attrs.reminder) {
+    return null;
+  }
+
+  const paragraph = $from.parent;
+  const before = paragraph.textBetween(0, $from.parentOffset, null, " ");
+  const text = paragraph.textBetween(0, paragraph.content.size, null, " ");
+  const schema = detailsType.schema;
+  const summary = summaryType.create(null, text ? schema.text(text) : null);
+  const rest: ProseMirrorNode[] = [];
+  item.forEach((child, _offset, index) => {
+    if (index > 0) {
+      rest.push(child);
+    }
+  });
+  const body = rest.length > 0 ? rest : [schema.nodes.paragraph.create()];
+  const details = detailsType.create({ open: false }, Fragment.from([summary, ...body]));
+
+  if (!item.type.validContent(Fragment.from(details))) {
+    return null;
+  }
+
+  return { content: Fragment.from(details), caret: Math.min(before.length, text.length) };
+}
 
 function insideTable($pos: ResolvedPos): boolean {
   for (let depth = $pos.depth; depth > 0; depth--) {
@@ -488,7 +551,8 @@ export const DetailsSummary = Node.create({
 
 export const Details = Node.create({
   name: "details",
-  group: "block",
+  // As a list item's lead block it is the collapsible bullet (see the top).
+  group: `block ${LIST_ITEM_LEAD_GROUP}`,
   content: "detailsSummary block+",
   defining: true,
 
@@ -599,11 +663,32 @@ export const Details = Node.create({
             tr.scrollIntoView();
           };
 
+          // The caret in the text of a list item: the item itself becomes
+          // collapsible (collapsibleListItem below).
+          if (tr.selection.empty) {
+            const converted = collapsibleListItem($from, summaryType, this.type);
+
+            if (converted) {
+              if (dispatch) {
+                const itemPos = $from.before(-1);
+                const item = $from.node(-1);
+                tr.replaceWith(itemPos + 1, itemPos + item.content.size + 1, converted.content);
+                tr.setSelection(TextSelection.create(tr.doc, itemPos + 3 + converted.caret));
+                tr.setMeta(detailsViewKey, { expand: itemPos + 1 } satisfies DetailsMeta);
+                tr.scrollIntoView();
+              }
+
+              return true;
+            }
+          }
+
           // Wraps the selected blocks; the summary starts empty and gets the
-          // caret.
+          // caret. Not the lead paragraph of a list item: wrapping it would
+          // give a bullet with an empty title (selected text there moves the
+          // item, below).
           const range = $from.blockRange($to);
 
-          if (range) {
+          if (range && !(LIST_ITEM_TYPES.has(range.parent.type.name) && range.startIndex === 0)) {
             const content = Fragment.from(summaryType.create()).append(
               tr.doc.slice(range.start, range.end).content
             );
@@ -660,8 +745,9 @@ export const Details = Node.create({
             }
           }
 
-          // The first paragraph of a list item cannot be wrapped (the item
-          // needs it as its lead block): an empty section goes right below it.
+          // The first paragraph of a list item that cannot become the
+          // summary (a task item, a reminder on it): an empty section goes
+          // right below it.
           if (!$from.parent.isTextblock || $from.depth < 1) {
             return false;
           }
@@ -702,8 +788,12 @@ export const Details = Node.create({
           const blocks: ProseMirrorNode[] = [];
           const title = node.child(0).textContent.trim();
 
-          if (title) {
-            blocks.push(state.schema.nodes.paragraph.create(null, state.schema.text(title)));
+          // A bullet's title becomes its text again; without one the item
+          // still needs a paragraph to start with.
+          const isItemLead = $from.node(depth - 1).type.name === "listItem" && $from.index(depth - 1) === 0;
+
+          if (title || isItemLead) {
+            blocks.push(state.schema.nodes.paragraph.create(null, title ? state.schema.text(title) : null));
           }
 
           node.forEach((child, _offset, index) => {
@@ -763,6 +853,10 @@ export const Details = Node.create({
       Enter: ({ editor }) => {
         const { state } = editor;
         const $from = inSummary(state);
+
+        if ($from && enterInBulletSummary(state, $from, (tr) => editor.view.dispatch(tr))) {
+          return true;
+        }
 
         if ($from) {
           const contentStart = $from.after();
@@ -841,6 +935,216 @@ export const Details = Node.create({
     };
   }
 });
+
+/**
+ * The list toggles for the caret in a section's title (lists.ts tries this
+ * first). A section that is not a list item's lead yet becomes a collapsible
+ * item of `listType`, joined with a list of that type right before or after
+ * it; a collapsible item of that list type becomes a section on its own again
+ * (liftSectionOutOfList). False everywhere else, so the stock toggle runs,
+ * and for a section inside a table (a list item there has to be written on
+ * one line).
+ */
+export function sectionToListItem(
+  { state, tr, dispatch }: Pick<CommandProps, "state" | "tr" | "dispatch">,
+  listType: "bulletList" | "orderedList"
+): boolean {
+  const { selection } = tr;
+  const { $from } = selection;
+  const listNodeType = state.schema.nodes[listType];
+  const itemType = state.schema.nodes.listItem;
+
+  if (
+    !listNodeType ||
+    !itemType ||
+    !selection.empty ||
+    $from.parent.type.name !== "detailsSummary" ||
+    $from.depth < 2 ||
+    insideTable($from)
+  ) {
+    return false;
+  }
+
+  const details = $from.node(-1);
+  const detailsPos = $from.before(-1);
+  const parent = $from.node(-2);
+  const index = $from.index(-2);
+
+  if (parent.type.name === "listItem" && index === 0) {
+    if ($from.depth < 4) {
+      return false;
+    }
+
+    const list = $from.node(-3);
+
+    if (list.type === listNodeType) {
+      return liftSectionOutOfList(state, tr, $from, dispatch);
+    }
+
+    // The other kind of list (the stock toggle cannot find the item from a
+    // caret in the title): the whole list switches, as it would from text.
+    if (list.type.name !== "bulletList" && list.type.name !== "orderedList") {
+      return false;
+    }
+
+    if (dispatch) {
+      tr.setNodeMarkup($from.before(-3), listNodeType);
+    }
+
+    return true;
+  }
+
+  const item = itemType.create(null, details);
+  const before = index > 0 ? parent.child(index - 1) : null;
+  const after = index + 1 < parent.childCount ? parent.child(index + 1) : null;
+  const joinBefore = before?.type === listNodeType ? before : null;
+  const joinAfter = after?.type === listNodeType ? after : null;
+  const items: ProseMirrorNode[] = [];
+  joinBefore?.forEach((child) => items.push(child));
+  items.push(item);
+  joinAfter?.forEach((child) => items.push(child));
+  const list = listNodeType.create(joinBefore?.attrs ?? joinAfter?.attrs ?? null, items);
+  const from = index - (joinBefore ? 1 : 0);
+  const to = index + 1 + (joinAfter ? 1 : 0);
+
+  if (!parent.canReplaceWith(from, to, listNodeType) || !itemType.validContent(Fragment.from(details))) {
+    return false;
+  }
+
+  if (dispatch) {
+    const start = detailsPos - (joinBefore?.nodeSize ?? 0);
+    const end = detailsPos + details.nodeSize + (joinAfter?.nodeSize ?? 0);
+    // List, then the items before this one, then the item itself.
+    const newDetailsPos = start + 1 + (joinBefore?.content.size ?? 0) + 1;
+    const set = detailsViewKey.getState(state);
+    // The section moves, so its view state would fall back to the stored
+    // start state; it keeps what the reader sees now instead.
+    const collapsed = set ? isCollapsed(set, detailsPos) : !details.attrs.open;
+
+    tr.replaceWith(start, end, list);
+    tr.setSelection(TextSelection.create(tr.doc, newDetailsPos + 2 + $from.parentOffset));
+
+    tr.setMeta(
+      detailsViewKey,
+      (collapsed ? { collapse: newDetailsPos } : { expand: newDetailsPos }) satisfies DetailsMeta
+    );
+
+    tr.scrollIntoView();
+  }
+
+  return true;
+}
+
+/**
+ * A collapsible item back to a section where its list was: the list is split
+ * around the item, and the item's other blocks follow the section.
+ */
+function liftSectionOutOfList(
+  state: EditorState,
+  tr: Transaction,
+  $from: ResolvedPos,
+  dispatch: CommandProps["dispatch"]
+): boolean {
+  const item = $from.node(-2);
+  const list = $from.node(-3);
+  const listPos = $from.before(-3);
+  const container = $from.node(-4);
+  const at = $from.index(-4);
+  const itemIndex = $from.index(-3);
+  const items: ProseMirrorNode[] = [];
+  list.forEach((child) => items.push(child));
+
+  const firstNumber = typeof list.attrs.start === "number" ? list.attrs.start : null;
+  const part = (from: number, to: number) =>
+    from < to
+      ? list.type.create(
+          firstNumber === null || from === 0 ? list.attrs : { ...list.attrs, start: firstNumber + from },
+          items.slice(from, to)
+        )
+      : null;
+  const blocks: ProseMirrorNode[] = [];
+  item.forEach((child) => blocks.push(child));
+  const before = part(0, itemIndex);
+  const after = part(itemIndex + 1, items.length);
+  const replacement = Fragment.from([before, ...blocks, after].filter((node) => node !== null));
+
+  if (!container.canReplace(at, at + 1, replacement)) {
+    return false;
+  }
+
+  if (dispatch) {
+    const detailsPos = listPos + (before?.nodeSize ?? 0);
+    const set = detailsViewKey.getState(state);
+    const collapsed = set ? isCollapsed(set, $from.before(-1)) : !$from.node(-1).attrs.open;
+    tr.replaceWith(listPos, listPos + list.nodeSize, replacement);
+    tr.setSelection(TextSelection.create(tr.doc, detailsPos + 2 + $from.parentOffset));
+    tr.setMeta(
+      detailsViewKey,
+      (collapsed ? { collapse: detailsPos } : { expand: detailsPos }) satisfies DetailsMeta
+    );
+    tr.scrollIntoView();
+  }
+
+  return true;
+}
+
+/**
+ * Enter in the summary of a collapsible bullet works like Enter in an outline:
+ * collapsed, a new item follows the bullet in its own list; expanded and with
+ * sub-items, a new first sub-item starts. Other cases (no sub-items yet) fall
+ * back to the summary's usual new line at the top of the content.
+ */
+function enterInBulletSummary(
+  state: EditorState,
+  $summary: ResolvedPos,
+  dispatch: (tr: Transaction) => void
+): boolean {
+  if ($summary.depth < 3) {
+    return false;
+  }
+
+  const detailsPos = $summary.before(-1);
+  const item = $summary.node(-2);
+
+  if (item.type.name !== "listItem" || $summary.index(-2) !== 0) {
+    return false;
+  }
+
+  const set = detailsViewKey.getState(state);
+
+  if (set && isCollapsed(set, detailsPos)) {
+    const after = $summary.after(-2);
+    const sibling = item.type.createAndFill();
+
+    if (!sibling) {
+      return false;
+    }
+
+    const tr = state.tr.insert(after, sibling);
+    tr.setSelection(TextSelection.create(tr.doc, after + 2));
+    dispatch(tr.scrollIntoView());
+    return true;
+  }
+
+  const details = $summary.node(-1);
+  const first = details.childCount > 1 ? details.child(1) : null;
+
+  if (!first || !LIST_TYPES.has(first.type.name)) {
+    return false;
+  }
+
+  const listPos = $summary.after();
+  const newItem = first.child(0).type.createAndFill();
+
+  if (!newItem) {
+    return false;
+  }
+
+  const tr = state.tr.insert(listPos + 1, newItem);
+  tr.setSelection(TextSelection.create(tr.doc, listPos + 3));
+  dispatch(tr.scrollIntoView());
+  return true;
+}
 
 /**
  * Enter on an empty last line of a section's content leaves the section: the

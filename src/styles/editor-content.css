@@ -1259,6 +1259,22 @@
   display: none;
 }
 
+/* A collapsible bullet: the section is the list item's lead block, so its
+   summary is the item's text and sits on the marker's line, not a bold
+   heading with space around it. */
+.editor-view__surface li > .details-block:first-child {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.editor-view__surface li > .details-block:first-child > .details-block__body > .details-block__summary {
+  font-weight: inherit;
+}
+
+.editor-view__surface li > .details-block:first-child > .details-block__body > .details-block__summary + * {
+  margin-top: 0.3em;
+}
+
 .editor-view__surface .details-block__summary--empty::before {
   content: attr(data-placeholder);
   color: rgba(var(--muted-rgb), 0.7);

@@ -240,6 +240,20 @@ describe("expandable sections", () => {
     expect(html).toContain("</details>");
   });
 
+  it("reads a collapsible bullet as a section inside its list item", () => {
+    const [list] = parseMarkdownToBlocks("- <details>\n  <summary>Item</summary>\n\n  - sub\n\n  </details>\n- next\n");
+
+    if (list.kind !== "list") {
+      throw new Error("expected a list");
+    }
+
+    expect(list.items).toHaveLength(2);
+    expect(list.items[0].children[0]).toMatchObject({ kind: "details", summary: "Item", open: false });
+
+    const html = renderHtmlBody([list], new Map());
+    expect(html).toMatch(/<li>\s*<details>\s*<summary>Item<\/summary>/);
+  });
+
   it("leaves a section without a closing tag as text", () => {
     const blocks = parseMarkdownToBlocks("<details>\n<summary>Title</summary>\n\ntext\n");
 

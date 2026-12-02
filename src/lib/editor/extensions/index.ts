@@ -27,6 +27,7 @@ import { Highlight } from "./highlight";
 import { EditorImage } from "./image";
 import { ListBackspace } from "./listBackspace";
 import { ListItem } from "./listItem";
+import { BulletList, OrderedList } from "./lists";
 import { PageBreak } from "./pageBreak";
 import { Heading, Paragraph, Reminders } from "./reminder";
 import { HardBreak, Table, TableCell, TableHeader, TableRow } from "./table";
@@ -53,6 +54,10 @@ function buildContentExtensions(): Extensions {
       link: false,
       // Replaced below: an item may start with an image (listItem.ts).
       listItem: false,
+      // Replaced below: toggled in a section's title, they turn the section
+      // into a collapsible item (lists.ts).
+      bulletList: false,
+      orderedList: false,
       paragraph: false,
       text: false,
       underline: false
@@ -64,6 +69,8 @@ function buildContentExtensions(): Extensions {
     Paragraph,
     Heading,
     CodeBlock,
+    BulletList,
+    OrderedList,
     ListItem,
     ListBackspace,
     HardBreak,

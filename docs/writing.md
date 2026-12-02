@@ -120,8 +120,6 @@ and closes the section.
 
 Sections work in lists too. Select some list items and they move into a
 section at their place in the list; a numbered list keeps counting after it.
-Without a selection, the cursor in a list item adds an empty section below
-that item, indented with it.
 
 | Action | How |
 | --- | --- |
@@ -135,6 +133,45 @@ Opening and closing a section in the editor does not change the note. What a
 reader sees first is a separate setting, **Expanded when opened**, and only
 that one is saved. Search, the outline and the arrow keys open a closed
 section by themselves when they lead into it.
+
+### Collapsible list items
+
+With the cursor in a bullet or numbered item and nothing selected, the item
+itself becomes collapsible: its text turns into the title and its sub-items
+fold away under it, like in an outliner. The arrow sits right after the bullet
+or number. In a closed item, `Enter` starts the next item; in an open one it
+starts a new first sub-item. Remove expandable section turns it back into a
+normal item and keeps the sub-items.
+
+An existing section can become a list item too. Put the cursor in its title
+and press `Ctrl+.` or the **Bullet list** button (the numbered list works the
+same way). The section joins a list right above or below it. The same key in
+the title of a collapsible item turns it back into a section on its own. In
+the content of a section, the list buttons work as usual.
+
+The title is plain text, so bold, links and other formatting in the item's
+text are dropped. A task item and an item with a reminder stay as they are
+and get an empty section below them instead.
+
+In the file it is the same `<details>` element, written right after the list
+marker. GitHub and the other tools show the item as a line that opens and
+closes:
+
+```markdown
+- <details>
+  <summary>Plans for next year</summary>
+
+  - Move to the new office
+  - Hire two people
+
+  </details>
+
+- Next item
+```
+
+A list with such an item is saved with a blank line between its items, since
+Markdown needs the blank lines inside the item and then treats the whole list
+that way.
 
 ### How it is saved
 
