@@ -246,6 +246,32 @@ Hunspell or enchant dictionaries you have installed.
 
 For AI spelling and grammar help, see [AI writing](ai-writing.md).
 
+## Folding headings
+
+Any heading can fold its section away: everything below it up to the next
+heading of the same or a higher level. Folding an `H2` also hides the `H3`
+headings inside it.
+
+| Action | How |
+| --- | --- |
+| Fold or unfold one section | Click the arrow left of the heading (it shows when you point at the heading), or `Ctrl+Shift+.` with the cursor anywhere in the section |
+| Unfold a folded section | Click the arrow or the `…` after its title |
+| Fold or unfold all sections | Heading button in the toolbar > Fold all sections / Unfold all sections |
+
+`Ctrl+Shift+.` works on expandable sections too: it always folds the
+innermost section around the cursor. Fold all and Unfold all have no key by
+default; you can give them one in the shortcut settings.
+
+Folding only changes what you see in the editor. The note stays exactly as it
+is, nothing goes into the undo history, and every other Markdown tool shows
+the section open. ScribeDog remembers which sections you folded in each note,
+also after a restart. Search, the outline and the arrow keys unfold a section
+by themselves when they lead into it.
+
+> [!NOTE]
+> A heading inside a list item or a table cell does not fold. There it styles
+> one item or cell rather than starting a section.
+
 ## Automatic heading numbering
 
 Off by default. Switch it on per folder under **Settings, Open folder**. The

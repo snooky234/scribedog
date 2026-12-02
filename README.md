@@ -60,7 +60,9 @@ formatted text, Markdown or plain text. If you do not want the header look on
 the first row of a table, [one setting](docs/customizing.md#tables) turns it
 off. [Expandable sections](docs/writing.md#expandable-sections) fold away
 details, also as collapsible list items, and are saved as standard HTML
-`<details>`, so they open and close on GitHub too.
+`<details>`, so they open and close on GitHub too. Any heading can
+[fold its section](docs/writing.md#folding-headings) away while you write,
+without touching the file.
 
 <img src="docs/images/scribe-dog-light-theme.png" alt="ScribeDog main window with file tree, editor and chat" width="700">
 

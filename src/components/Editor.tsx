@@ -44,6 +44,7 @@ import { useAiEditorActions } from "@/components/editor/useAiEditorActions";
 import { useEditorDictation } from "@/components/editor/useEditorDictation";
 import { useEditorReminders } from "@/components/editor/useEditorReminders";
 import { usePlacemarkRequests } from "@/components/editor/usePlacemarkRequests";
+import { setAllHeadingsFolded, toggleFoldAtSelection } from "@/lib/editor/headingFold";
 import { useViewMemory } from "@/components/editor/useViewMemory";
 import { useFileLinkSuggestion } from "@/components/editor/useFileLinkSuggestion";
 import { useContextMenuState } from "@/components/fileTree/useContextMenuState";
@@ -1918,6 +1919,17 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
           case "togglePlacemark":
             event.preventDefault();
             togglePlacemarkAt(view, view.state.selection.from);
+            return true;
+          case "toggleFold":
+            // Nothing to fold around the caret: the key does nothing rather
+            // than reaching the webview.
+            event.preventDefault();
+            toggleFoldAtSelection(view);
+            return true;
+          case "foldAllHeadings":
+          case "unfoldAllHeadings":
+            event.preventDefault();
+            setAllHeadingsFolded(view, action === "foldAllHeadings");
             return true;
           case "nextPlacemark":
           case "previousPlacemark": {

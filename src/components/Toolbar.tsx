@@ -5,6 +5,8 @@ import {
   Brain,
   Check,
   ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Code,
   Code2,
   CheckSquare,
@@ -87,6 +89,7 @@ import { ZoomControl } from "@/components/ZoomControl";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "@/lib/editor/extensions/callout";
 import { isHighlighterModeActive } from "@/lib/editor/extensions/highlight";
 import { findReminderBlock } from "@/lib/editor/extensions/reminder";
+import { setAllHeadingsFolded } from "@/lib/editor/headingFold";
 import { checkSpellcheckDictionary } from "@/lib/spellcheckDictionary";
 import { useAiModelsStore } from "@/store/useAiModelsStore";
 import { useAiSettingsStore } from "@/store/useAiSettingsStore";
@@ -471,6 +474,8 @@ const HEADING_ICONS: Record<HeadingLevel, ComponentType<{ className?: string }>>
 function HeadingMenu({ editor }: { editor: Editor }) {
   const { t } = useTranslation();
   const activeLevel = HEADING_LEVELS.find((level) => editor.isActive("heading", { level })) ?? null;
+  const foldAllShortcut = useShortcutLabel("foldAllHeadings");
+  const unfoldAllShortcut = useShortcutLabel("unfoldAllHeadings");
   const TriggerIcon = activeLevel ? HEADING_ICONS[activeLevel] : Heading;
 
   return (
@@ -517,6 +522,27 @@ function HeadingMenu({ editor }: { editor: Editor }) {
                 </MenuItem>
               );
             })}
+            <div className="editor-toolbar__menu-separator" role="separator" />
+            <MenuItem
+              onClick={() => {
+                setAllHeadingsFolded(editor.view, true);
+                editor.commands.focus();
+              }}
+            >
+              <ChevronsDownUp className="size-4" />
+              {t("toolbar.headingFoldAll")}
+              {foldAllShortcut ? <MenuShortcut>{foldAllShortcut}</MenuShortcut> : null}
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setAllHeadingsFolded(editor.view, false);
+                editor.commands.focus();
+              }}
+            >
+              <ChevronsUpDown className="size-4" />
+              {t("toolbar.headingUnfoldAll")}
+              {unfoldAllShortcut ? <MenuShortcut>{unfoldAllShortcut}</MenuShortcut> : null}
+            </MenuItem>
           </MenuPopup>
         </MenuPositioner>
       </MenuPortal>

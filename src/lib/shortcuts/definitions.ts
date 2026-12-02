@@ -62,7 +62,10 @@ export type ShortcutActionId =
   | "moveTableColumnRight"
   | "togglePlacemark"
   | "nextPlacemark"
-  | "previousPlacemark";
+  | "previousPlacemark"
+  | "toggleFold"
+  | "foldAllHeadings"
+  | "unfoldAllHeadings";
 
 export type ShortcutDefinition = {
   id: ShortcutActionId;
@@ -482,6 +485,30 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
     category: "app",
     descriptionKey: "shortcutsDialog.items.previousPlacemark",
     defaultBinding: combo({ alt: true }, "PageUp", "", "PgUp")
+  },
+  {
+    id: "toggleFold",
+    scope: "editor",
+    category: "format",
+    descriptionKey: "shortcutsDialog.items.toggleFold",
+    // Next to Ctrl+, and Ctrl+Shift+, (checkbox, tick it off) and Ctrl+.
+    // (bullet list). Free in the app and in the browsers the server edition
+    // runs in.
+    defaultBinding: combo(CTRL_SHIFT, "Period", "", ".")
+  },
+  {
+    id: "foldAllHeadings",
+    scope: "editor",
+    category: "format",
+    descriptionKey: "shortcutsDialog.items.foldAllHeadings",
+    defaultBinding: null
+  },
+  {
+    id: "unfoldAllHeadings",
+    scope: "editor",
+    category: "format",
+    descriptionKey: "shortcutsDialog.items.unfoldAllHeadings",
+    defaultBinding: null
   }
 ];
 

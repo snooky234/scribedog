@@ -2,7 +2,14 @@ import { useEffect } from "react";
 import { TextSelection } from "@tiptap/pm/state";
 import type { Editor as TipTapEditor } from "@tiptap/react";
 
-import { clampSelection, recallView, rememberScroll, rememberSelection } from "@/lib/editor/viewMemory";
+import { applyFoldKeys, foldKeys, headingFoldKey } from "@/lib/editor/headingFold";
+import {
+  clampSelection,
+  recallView,
+  rememberFolded,
+  rememberScroll,
+  rememberSelection
+} from "@/lib/editor/viewMemory";
 import { useRemindersStore } from "@/store/useRemindersStore";
 import { useSearchStore } from "@/store/useSearchStore";
 
@@ -80,6 +87,12 @@ export function useViewMemory(editor: TipTapEditor | null, filePath: string | nu
       const reminderTarget = useRemindersStore.getState().revealRequest;
       const state = recallView(filePath);
 
+      // Folds first, also when a jump wins below: the place is measured in
+      // the folded layout, and a jump into a folded section opens it.
+      if (state?.folded) {
+        applyFoldKeys(editor.view, state.folded);
+      }
+
       if (!state || searchTarget?.filePath === filePath || reminderTarget?.filePath === filePath) {
         return;
       }
@@ -138,7 +151,20 @@ export function useViewMemory(editor: TipTapEditor | null, filePath: string | nu
       rememberSelection(filePath, anchor, head);
     };
 
+    // Folding is a view state of its own; it changes without a selection
+    // change (the chevron keeps the caret where it is).
+    let folds = headingFoldKey.getState(editor.state);
+    const onTransaction = () => {
+      const next = headingFoldKey.getState(editor.state);
+
+      if (next !== folds) {
+        folds = next;
+        rememberFolded(filePath, foldKeys(editor.state));
+      }
+    };
+
     editor.on("selectionUpdate", onSelectionUpdate);
+    editor.on("transaction", onTransaction);
     attach(0);
 
     return () => {
@@ -152,6 +178,7 @@ export function useViewMemory(editor: TipTapEditor | null, filePath: string | nu
       endRestore();
       scroller?.removeEventListener("scroll", onScroll);
       editor.off("selectionUpdate", onSelectionUpdate);
+      editor.off("transaction", onTransaction);
     };
   }, [editor, filePath]);
 }

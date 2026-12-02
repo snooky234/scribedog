@@ -9,6 +9,7 @@ import {
   moveView,
   parseViewMemory,
   recallView,
+  rememberFolded,
   rememberScroll,
   rememberSelection,
   rememberView,
@@ -56,6 +57,25 @@ describe("viewMemory", () => {
     rememberScroll("/v/a.md", 500);
 
     expect(recallView("/v/a.md")).toEqual({ scrollTop: 500, anchor: 12, head: 30 });
+  });
+
+  it("keeps the folded headings through scroll and selection updates, and drops an empty list", () => {
+    rememberFolded("/v/a.md", ["2:Notes#0"]);
+    rememberScroll("/v/a.md", 100);
+    rememberSelection("/v/a.md", 3, 3);
+
+    expect(recallView("/v/a.md")).toEqual({ scrollTop: 100, anchor: 3, head: 3, folded: ["2:Notes#0"] });
+
+    rememberFolded("/v/a.md", []);
+    expect(recallView("/v/a.md")).toEqual({ scrollTop: 100, anchor: 3, head: 3 });
+  });
+
+  it("keeps the folded headings across a restart", () => {
+    rememberFolded("/v/a.md", ["1:One#0", "3:Three#2"]);
+    flushViewMemory();
+    resetViewMemory();
+
+    expect(recallView("/v/a.md")?.folded).toEqual(["1:One#0", "3:Three#2"]);
   });
 
   it("drops the least recently used note beyond the limit", () => {
@@ -140,6 +160,20 @@ describe("parseViewMemory", () => {
     );
 
     expect([...parsed.keys()]).toEqual(["/v/ok.md"]);
+  });
+
+  it("reads the folded list leniently, keeping only strings", () => {
+    const raw = JSON.stringify({
+      version: 1,
+      entries: [
+        ["/v/a.md", { scrollTop: 0, anchor: 0, head: 0, folded: ["1:A#0", 4, null] }],
+        ["/v/b.md", { scrollTop: 0, anchor: 0, head: 0, folded: "1:A#0" }]
+      ]
+    });
+    const parsed = parseViewMemory(raw);
+
+    expect(parsed.get("/v/a.md")?.folded).toEqual(["1:A#0"]);
+    expect(parsed.get("/v/b.md")).toEqual({ scrollTop: 0, anchor: 0, head: 0 });
   });
 
   it("keeps only the newest entries when the stored list is longer than the limit", () => {

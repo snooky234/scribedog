@@ -110,6 +110,87 @@
   pointer-events: none;
 }
 
+/* Folding a heading's section (src/lib/editor/headingFold.ts): a chevron in
+   the margin left of the heading, shown while the pointer is on the heading
+   and always on a folded one, and an ellipsis after a folded title. The
+   hidden blocks get their class from a decoration, so folding never changes
+   the document. */
+.editor-view__surface .heading-foldable {
+  position: relative;
+}
+
+.editor-view__surface .heading-fold-toggle {
+  position: absolute;
+  top: 0.15em;
+  top: calc(0.5lh - 0.6rem);
+  /* Inside the surface's own 1.25rem padding, so it never sticks out of the
+     page's rounded edge. */
+  left: -1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.2rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: rgba(var(--muted-rgb), 0.9);
+  font-size: 1rem;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.editor-view__surface .heading-fold-toggle svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  transform: rotate(90deg);
+  transition: transform 120ms ease;
+}
+
+.editor-view__surface .heading-foldable:hover > .heading-fold-toggle,
+.editor-view__surface .heading-fold-toggle:focus-visible,
+.editor-view__surface .heading-folded > .heading-fold-toggle {
+  opacity: 1;
+}
+
+.editor-view__surface .heading-folded > .heading-fold-toggle svg {
+  transform: rotate(0deg);
+}
+
+.editor-view__surface .heading-fold-toggle:hover {
+  background: rgba(var(--muted-rgb), 0.14);
+  color: var(--foreground);
+}
+
+/* No hover on a touch screen: the chevron stays visible, dimmed. */
+@media (hover: none) {
+  .editor-view__surface .heading-fold-toggle {
+    opacity: 0.6;
+  }
+}
+
+.editor-view__surface .heading-fold-ellipsis {
+  margin-left: 0.4em;
+  padding: 0 0.35em;
+  border-radius: 0.3rem;
+  background: rgba(var(--muted-rgb), 0.14);
+  color: rgba(var(--muted-rgb), 0.95);
+  font-weight: 400;
+  cursor: pointer;
+  user-select: none;
+}
+
+.editor-view__surface .heading-fold-ellipsis:hover {
+  background: rgba(var(--muted-rgb), 0.24);
+}
+
+.editor-view__surface .heading-fold-hidden {
+  display: none !important;
+}
+
 .editor-view__surface .heading-unnumbered-marker {
   color: rgba(var(--muted-rgb), 0.7);
   font-weight: 400;

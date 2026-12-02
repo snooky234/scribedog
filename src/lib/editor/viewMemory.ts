@@ -15,7 +15,12 @@ export type ViewState = {
   /** Selection as ProseMirror positions; clamped against the document on restore. */
   anchor: number;
   head: number;
+  /** Folded headings (headingFold.ts foldKeys); absent when none are folded. */
+  folded?: string[];
 };
+
+/** More than any note has headings worth folding; guards against a hand-edited store. */
+const FOLDED_LIMIT = 500;
 
 /** Across all vaults; the note least recently looked at drops out beyond it. */
 export const VIEW_MEMORY_LIMIT = 200;
@@ -75,8 +80,17 @@ export function parseViewMemory(raw: string | null): Map<string, ViewState> {
     const state = entry[1] as Partial<ViewState> | null;
 
     if (state && isPosition(state.scrollTop) && isPosition(state.anchor) && isPosition(state.head)) {
+      const next: ViewState = { scrollTop: state.scrollTop, anchor: state.anchor, head: state.head };
+      const folded = Array.isArray(state.folded)
+        ? state.folded.filter((key): key is string => typeof key === "string").slice(0, FOLDED_LIMIT)
+        : [];
+
+      if (folded.length > 0) {
+        next.folded = folded;
+      }
+
       result.delete(entry[0]);
-      result.set(entry[0], { scrollTop: state.scrollTop, anchor: state.anchor, head: state.head });
+      result.set(entry[0], next);
     }
   }
 
@@ -144,15 +158,30 @@ export function rememberView(filePath: string, state: ViewState): void {
   schedulePersist();
 }
 
+function previousOrStart(filePath: string): ViewState {
+  return getMemory().get(filePath) ?? { scrollTop: 0, anchor: 0, head: 0 };
+}
+
 /** Only the scroll offset changed; a note without an entry starts one at the document start. */
 export function rememberScroll(filePath: string, scrollTop: number): void {
-  const previous = getMemory().get(filePath);
-  rememberView(filePath, { anchor: previous?.anchor ?? 0, head: previous?.head ?? 0, scrollTop });
+  rememberView(filePath, { ...previousOrStart(filePath), scrollTop });
 }
 
 /** Only the selection changed. */
 export function rememberSelection(filePath: string, anchor: number, head: number): void {
-  rememberView(filePath, { scrollTop: getMemory().get(filePath)?.scrollTop ?? 0, anchor, head });
+  rememberView(filePath, { ...previousOrStart(filePath), anchor, head });
+}
+
+/** Only the folded headings changed. */
+export function rememberFolded(filePath: string, folded: string[]): void {
+  const next: ViewState = { ...previousOrStart(filePath) };
+  delete next.folded;
+
+  if (folded.length > 0) {
+    next.folded = folded.slice(0, FOLDED_LIMIT);
+  }
+
+  rememberView(filePath, next);
 }
 
 export function recallView(filePath: string): ViewState | null {
