@@ -3,6 +3,21 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.27.3] - 2026-12-03
+
+### Highlights
+- Collapse list items that have nested content
+- Fold the section under a heading
+- Let a single table override the table width
+
+### Improvements
+- Drop the refresh button from the details panel
+
+### Bug Fixes
+- Keep a heading that starts a list item
+- Keep a note's view state when it or its folder moves
+- Centre the fold chevron on the heading's first line
+
 ## [0.27.2] - 2026-11-29
 
 ### Highlights
