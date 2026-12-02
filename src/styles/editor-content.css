@@ -121,7 +121,10 @@
 
 .editor-view__surface .heading-fold-toggle {
   position: absolute;
-  top: 0.15em;
+  /* Centred on the heading's first line. `lh` is the line height of the
+     element it is used on, so the button takes the heading's font size and
+     line height; its own box is sized in rem and stays the same for every
+     level. */
   top: calc(0.5lh - 0.6rem);
   /* Inside the surface's own 1.25rem padding, so it never sticks out of the
      page's rounded edge. */
@@ -136,7 +139,8 @@
   border-radius: 0.3rem;
   background: transparent;
   color: rgba(var(--muted-rgb), 0.9);
-  font-size: 1rem;
+  font: inherit;
+  line-height: inherit;
   cursor: pointer;
   user-select: none;
   opacity: 0;
