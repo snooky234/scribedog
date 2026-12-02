@@ -11,6 +11,7 @@ import {
   writeMarkdownFile
 } from "@/lib/fileSystem";
 import { isDescendantRelativePath } from "@/lib/fileTree";
+import { moveView } from "@/lib/editor/viewMemory";
 import { FOLDER_NOTE_FILE_NAME, getConversionFolderPath, getFolderNotePath } from "@/lib/folderNotes";
 import { getVaultIcon, setVaultIcon } from "@/lib/vaultIcons";
 import { writeManualOrder, writeSortMode, type SortMode } from "@/lib/vaultMeta";
@@ -174,6 +175,10 @@ export const createTreeSlice: AppSlice<TreeSlice> = (set, get) => ({
         nextEmptyFolderPaths = await Promise.all(
           emptyFolderPaths.map((path) => remapPathUnderRenamedFolder(path, sourcePath, newPath))
         );
+
+        // The place in each moved note (scroll, selection, folds) is keyed by
+        // its path as well.
+        filePaths.forEach((path, index) => moveView(path, nextFilePaths[index]));
 
         const rewrittenDocuments: Record<string, FileDocumentState> = {};
 

@@ -49,6 +49,7 @@ vi.mock("@/lib/vaultMeta", async (importOriginal) => ({
 
 const { writeMarkdownFile, renameMarkdownFile, markdownFolderExists, createMarkdownFolderAtPath } = await import("@/lib/fileSystem");
 const { useAppStore } = await import("@/store/useAppStore");
+const { recallView, rememberView, resetViewMemory } = await import("@/lib/editor/viewMemory");
 
 const VAULT = "/vault";
 const NOTE = "/vault/note.md";
@@ -225,6 +226,48 @@ describe("moveTreeEntry image path rewriting", () => {
     await moveNoteIntoSub();
 
     expect(writeMarkdownFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("moveTreeEntry view memory", () => {
+  beforeEach(() => resetViewMemory());
+
+  it("carries the remembered place of a note moved into another folder", async () => {
+    primeStore(null);
+    rememberView(NOTE, { scrollTop: 420, anchor: 7, head: 7, folded: ["2:Details#0"] });
+
+    expect(await moveNoteIntoSub()).toBe(true);
+    expect(recallView(NOTE)).toBeNull();
+    expect(recallView(MOVED_NOTE)).toEqual({ scrollTop: 420, anchor: 7, head: 7, folded: ["2:Details#0"] });
+  });
+
+  it("carries the places of every note inside a moved folder", async () => {
+    useAppStore.setState({
+      folderPath: VAULT,
+      filePaths: ["/vault/sub/a.md", "/vault/sub/deep/b.md", "/vault/c.md"],
+      emptyFolderPaths: ["/vault/other"],
+      fileDocuments: {},
+      selectedFilePath: null,
+      manualOrder: {},
+      fileError: null
+    });
+    rememberView("/vault/sub/a.md", { scrollTop: 1, anchor: 0, head: 0 });
+    rememberView("/vault/sub/deep/b.md", { scrollTop: 2, anchor: 0, head: 0 });
+    rememberView("/vault/c.md", { scrollTop: 3, anchor: 0, head: 0 });
+
+    expect(
+      await useAppStore.getState().moveTreeEntry({
+        kind: "folder",
+        sourcePath: "/vault/sub",
+        targetParentDirectory: "/vault/other",
+        targetIndex: 0
+      })
+    ).toBe(true);
+
+    expect(recallView("/vault/other/sub/a.md")?.scrollTop).toBe(1);
+    expect(recallView("/vault/other/sub/deep/b.md")?.scrollTop).toBe(2);
+    expect(recallView("/vault/sub/a.md")).toBeNull();
+    expect(recallView("/vault/c.md")?.scrollTop).toBe(3);
   });
 });
 

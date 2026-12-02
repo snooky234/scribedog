@@ -3,6 +3,7 @@ import { dirname, join } from "@/platform/paths";
 import { isRemoteVaultPath } from "@/platform/remote/vaultRoot";
 
 import i18n from "@/i18n";
+import { forgetView, moveView } from "@/lib/editor/viewMemory";
 import {
   addRecentFolderPath,
   allowMarkdownFolderAccess,
@@ -400,6 +401,9 @@ export const createFolderSlice: AppSlice<FolderSlice> = (set, get) => ({
         )
       );
 
+      // The place in each note below the folder is keyed by its path too.
+      currentState.filePaths.forEach((path, index) => moveView(path, nextFilePaths[index]));
+
       const nextDocuments: Record<string, FileDocumentState> = {};
 
       for (const [path, document] of Object.entries(currentState.fileDocuments)) {
@@ -508,6 +512,7 @@ ${fileDocuments[path].content}`
       for (const path of currentState.filePaths) {
         if (isPathInsideFolder(path, folderPath)) {
           delete nextDocuments[path];
+          forgetView(path);
         }
       }
 
