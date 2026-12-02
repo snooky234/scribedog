@@ -240,6 +240,12 @@ describe("expandable sections", () => {
     expect(html).toContain("</details>");
   });
 
+  it("keeps a heading that starts a list item inside the item in the HTML export", () => {
+    const html = renderHtmlBody(parseMarkdownToBlocks("- # Chapter\n  - sub\n- plain\n"), new Map());
+
+    expect(html).toMatch(/<li><h1[^>]*>Chapter<\/h1>\s*<ul>/);
+  });
+
   it("reads a collapsible bullet as a section inside its list item", () => {
     const [list] = parseMarkdownToBlocks("- <details>\n  <summary>Item</summary>\n\n  - sub\n\n  </details>\n- next\n");
 

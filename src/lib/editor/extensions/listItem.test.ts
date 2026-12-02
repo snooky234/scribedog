@@ -127,3 +127,46 @@ describe("image as the first block of a list item", () => {
     expect(e.schema.nodes.taskItem.createAndFill()?.firstChild?.type.name).toBe("paragraph");
   });
 });
+
+describe("heading as the first block of a list item", () => {
+  it.each([
+    "- # Chapter\n  - sub\n- ## Section\n- plain",
+    "1. # One\n2. ### Three"
+  ])("keeps %j as it is in the file", (markdown) => {
+    expect(markdownOf(open(markdown))).toBe(markdown);
+  });
+
+  it("keeps a heading item after a task list in its own list, stable from the first save", () => {
+    const saved = markdownOf(open("- [ ] task\n- # Heading"));
+
+    expect(saved).toBe("- [ ] task\n\n- # Heading");
+    expect(markdownOf(open(saved))).toBe(saved);
+  });
+
+  it("keeps the heading inside its item instead of leaving an empty one", () => {
+    const e = open("- # Chapter\n  - sub\n- next");
+
+    expect(itemContent(e)).toEqual([["heading", "bulletList"], ["paragraph"]]);
+  });
+
+  it("turns the text of a list item into a heading in place", () => {
+    const e = open("- one\n- two");
+
+    e.commands.setTextSelection(10);
+    expect(e.commands.setHeading({ level: 2 })).toBe(true);
+
+    expect(itemContent(e)).toEqual([["paragraph"], ["heading"]]);
+    expect(markdownOf(e)).toBe("- one\n- ## two");
+  });
+
+  it("starts the next item as plain text on Enter after a heading", () => {
+    const e = open("- # Chapter");
+
+    e.commands.setTextSelection(2 + "Chapter".length + 1);
+    e.commands.splitListItem("listItem");
+    e.commands.insertContent("next");
+
+    expect(itemContent(e)).toEqual([["heading"], ["paragraph"]]);
+    expect(markdownOf(e)).toBe("- # Chapter\n- next");
+  });
+});

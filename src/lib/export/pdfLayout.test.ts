@@ -213,3 +213,14 @@ describe("planned pages", () => {
     expect(image.width).toBeCloseTo(400 * ((841.89 - 144 - lineHeight - 4) / 2000), 1);
   });
 });
+
+describe("headings in list items", () => {
+  it("lays out a list whose items start with headings, numbered and bulleted", async () => {
+    const markdown = "- # Chapter\n  - sub\n- ## Section\n\n1. ### Three\n2. plain\n\nafter\n";
+    const { blocks, pdf } = await planned(markdown);
+
+    expect(blocks.map((block) => block.kind)).toEqual(["list", "list", "paragraph"]);
+    expect(blocks[0].kind === "list" && blocks[0].items[0].children[0].kind).toBe("heading");
+    expect(pageCount(pdf)).toBe(1);
+  });
+});

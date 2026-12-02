@@ -134,6 +134,11 @@ export const Paragraph = BaseParagraph.extend({
 });
 
 export const Heading = BaseHeading.extend({
+  // `- # Title` is a list item that starts with a heading in CommonMark. Not
+  // in the lead group, ProseMirror moved the heading out of the list on load
+  // and left an empty item behind, which the next save wrote to the file.
+  group: `block ${LIST_ITEM_LEAD_GROUP}`,
+
   addAttributes() {
     return { ...this.parent?.(), ...reminderAttributes };
   },
