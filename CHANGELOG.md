@@ -16,7 +16,6 @@ All notable changes to ScribeDog are documented here. Format loosely follows
 ### Bug Fixes
 - Keep a heading that starts a list item
 - Keep a note's view state when it or its folder moves
-- Centre the fold chevron on the heading's first line
 
 ## [0.27.2] - 2026-11-29
 
