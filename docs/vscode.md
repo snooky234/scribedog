@@ -258,8 +258,9 @@ ScribeDog does not have that language.
 
 ## Privacy
 
-The extension sends nothing over the network. There is no telemetry, and the
-AI features are not part of it. It reads and writes files only inside the
+The extension collects nothing. There is no telemetry, and the AI features
+are not part of it. The only time it goes online is to load an image a note
+links from the web (`https://...`), as VS Code's own Markdown preview does. It reads and writes files only inside the
 workspace folder of the note you opened.
 
 ## Licenses

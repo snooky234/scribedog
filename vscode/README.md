@@ -85,7 +85,7 @@ The [ScribeDog app](https://github.com/snooky234/scribedog) is the same editor w
 
 ## Privacy
 
-The extension sends nothing over the network. There is no telemetry and no AI connection of its own. A passage you send to a code agent goes to that agent's extension inside VS Code, and from there wherever that agent sends it.
+The extension collects nothing: no telemetry and no AI connection of its own. The only time it goes online is to load an image a note links from the web, as VS Code's own Markdown preview does. A passage you send to a code agent goes to that agent's extension inside VS Code, and from there wherever that agent sends it.
 
 ## License
 
