@@ -1,6 +1,6 @@
 {
   "displayName": "ScribeDog",
-  "description": "ScribeDog 的 VS Code 所见即所得 Markdown 编辑器：表格、提示块、Mermaid、图片和绘图，均保存为纯 Markdown。",
+  "description": "面向规格说明和文档的轻量级所见即所得 Markdown 编辑器：像阅读文档一样阅读和编辑 Markdown，并用一个快捷键把任意段落交给 GitHub Copilot、Claude Code 或 Codex。",
   "editor.displayName": "ScribeDog",
   "virtualWorkspaces": "ScribeDog 通过本地文件系统读取图片和笔记。",
   "command.openInScribeDog": "在 ScribeDog 中打开",

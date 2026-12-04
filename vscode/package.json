@@ -22,7 +22,12 @@
     "wysiwyg",
     "editor",
     "notes",
-    "mermaid"
+    "mermaid",
+    "specs",
+    "documentation",
+    "copilot",
+    "claude-code",
+    "codex"
   ],
   "categories": [
     "Other"

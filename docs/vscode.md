@@ -116,6 +116,22 @@ picker.
 > Code does not pass those drags on to editors like this one. Use the right
 > click entry instead. Files dragged in from your system's file manager work.
 
+## Details panel
+
+Ctrl+Shift+D, or the panel button in the toolbar, opens the details panel
+beside the note:
+
+- **Outline:** the headings of the note. A click jumps there, and the heading
+  you are in is marked.
+- **Placemarks:** spots you want to come back to. Right click a block's bar at
+  the left edge or press Ctrl+Shift+B.
+- **File info:** words, characters, reading time, and when the note was
+  first and last edited.
+- **Outgoing links and backlinks:** the notes this one links to, and the
+  notes of the workspace that link to it.
+
+<img src="images/scribe-dog-vscode-details.png" alt="A spec open in ScribeDog inside VS Code, with the details panel on the right showing the outline, a placemark on the rules table and the links to and from another note" width="800">
+
 ## Search
 
 Ctrl+F opens ScribeDog's find and replace for the open note. Searching all
@@ -176,6 +192,8 @@ press Ctrl+Shift+A). The agent gets the file and the selected lines as context, 
 you type your instruction in its chat, for example "turn this list into a
 table" or "check these steps against the code". With nothing selected, the
 line the cursor is on is sent.
+
+<img src="images/scribe-dog-vscode-code-agent.gif" alt="Three acceptance criteria of a spec are selected in ScribeDog, Ctrl+Shift+A sends them to Claude Code as a reference to lines 26 to 28 of the file, and an instruction is typed into Claude Code's chat" width="800">
 
 The setting **ScribeDog: Code Agent** (`scribedog.codeAgent`) picks the agent:
 

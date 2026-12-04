@@ -1,6 +1,6 @@
 {
   "displayName": "ScribeDog",
-  "description": "The WYSIWYG Markdown editor of ScribeDog for VS Code: tables, callouts, Mermaid, images and drawings, saved as plain Markdown.",
+  "description": "A lightweight WYSIWYG Markdown editor for specs and docs: read and edit Markdown like a document, and hand any passage to GitHub Copilot, Claude Code or Codex with one shortcut.",
   "editor.displayName": "ScribeDog",
   "virtualWorkspaces": "ScribeDog reads images and notes through the local file system.",
   "command.openInScribeDog": "Open in ScribeDog",
