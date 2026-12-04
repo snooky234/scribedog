@@ -8,3 +8,8 @@ server/Dockerfile text eol=lf
 # cargo rewrites this file with LF endings on every build, which otherwise
 # shows up as a false-positive diff against the CRLF checkout on Windows.
 src-tauri/Cargo.toml text eol=lf
+
+# Node scripts of the server run inside the Docker image too, and vitest
+# loads make-certs.mjs in the tests: with CRLF after its "#!" line it
+# fails to parse on a Windows checkout.
+server/scripts/*.mjs text eol=lf
