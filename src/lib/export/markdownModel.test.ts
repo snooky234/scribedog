@@ -10,6 +10,24 @@ import {
   type ExportBlock
 } from "./markdownModel";
 
+// The editor shows a plain line break inside a paragraph as a break and keeps
+// it in the file that way, so the export breaks there too.
+describe("parseMarkdownToBlocks line breaks", () => {
+  it.each(["first line\nsecond line", "first line\\\nsecond line"])("breaks the line in %j", (markdown) => {
+    const [block] = parseMarkdownToBlocks(markdown);
+
+    if (block.kind !== "paragraph") {
+      throw new Error("expected paragraph");
+    }
+
+    expect(block.runs.map((run) => (run.kind === "text" ? run.text : run.kind))).toEqual([
+      "first line",
+      "break",
+      "second line"
+    ]);
+  });
+});
+
 // The editor writes its inline formatting in a few non-CommonMark spellings
 // ("++u++", "==mark=="); the export parser has to read the same ones, or a
 // highlighted phrase exports as literal equals signs.

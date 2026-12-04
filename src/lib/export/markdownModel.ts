@@ -127,9 +127,10 @@ function parseInlineTokens(tokens: Token[]): InlineRun[] {
       case "code_inline":
         runs.push({ kind: "text", text: token.content, ...currentStyle(), code: true });
         break;
+      // The editor shows a plain line break inside a paragraph as a break
+      // (`breaks: true`) and keeps it as one in the file, so the export has
+      // to break there too, or the PDF joins lines the note shows apart.
       case "softbreak":
-        runs.push({ kind: "text", text: " ", ...currentStyle() });
-        break;
       case "hardbreak":
         runs.push({ kind: "break" });
         break;
