@@ -1982,7 +1982,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
             chain()?.toggleBlockquote().run();
             break;
           case "insertPageBreak":
-            if (view.editable) {
+            // Without printing the key is still consumed: StarterKit would
+            // otherwise turn Ctrl+Enter into a hard break.
+            if (view.editable && platform.features.printing) {
               chain()?.setPageBreak().run();
             }
             break;
@@ -1995,7 +1997,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
             handleLinkRequest();
             break;
           case "reminder":
-            openReminderDialogRef.current();
+            if (platform.features.reminders) {
+              openReminderDialogRef.current();
+            }
             break;
           case "insertEmoji":
             if (view.editable) {
@@ -2081,7 +2085,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
   usePageLines({
     editor,
     filePath,
-    enabled: pageLinesEnabled && !isZenMode && stagedPreviewStats === null
+    enabled: pageLinesEnabled && platform.features.printing && !isZenMode && stagedPreviewStats === null
   });
 
   // Same conditions as the page lines: Zen mode is for reading and writing

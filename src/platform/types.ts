@@ -632,6 +632,47 @@ export type PlatformFeatures = {
   systemNotifications: boolean;
   /** An address per open document (see DocLinksApi). */
   docLinks: boolean;
+  /**
+   * Print, the page lines preview and page breaks. Page breaks only mean
+   * something on paper or in a PDF, so they go with printing.
+   */
+  printing: boolean;
+  /** Reminders on blocks: they need the shell's reminder list and its notifications. */
+  reminders: boolean;
+  /** The toolbar's zoom control, built on the window zoom and the app's font size. */
+  viewZoom: boolean;
+  /**
+   * The app saves the open note on its own schedule (the auto-save switch).
+   * False where the host saves the document itself.
+   */
+  autoSave: boolean;
+  /** The engine underlines misspellings, so the spellcheck switch does something. */
+  spellcheck: boolean;
+  /**
+   * The find panel searches and replaces across the vault through the app
+   * store. False where that would write past documents the host holds open.
+   */
+  vaultSearch: boolean;
+  /** The find panel hands a search over to the host (see ExternalSearchApi). */
+  externalSearch: boolean;
+};
+
+/** What the find panel hands over: its query and options. */
+export type ExternalSearchRequest = {
+  query: string;
+  replace: string;
+  caseSensitive: boolean;
+  wholeWord: boolean;
+};
+
+/**
+ * Searching all files through the host's own search instead of the find
+ * panel's vault search: in the VS Code editor that is VS Code's search view,
+ * which knows the open, unsaved documents and replaces through them. Null
+ * where the find panel searches the vault itself.
+ */
+export type ExternalSearchApi = {
+  search(request: ExternalSearchRequest): void;
 };
 
 /** A document as an address names it: the vault it lives in and its path there. */
@@ -669,7 +710,7 @@ export type NotificationsApi = {
 };
 
 export type Platform = {
-  kind: "desktop" | "web";
+  kind: "desktop" | "web" | "vscode";
   features: PlatformFeatures;
 
   vaultStorage: VaultStorage;
@@ -711,4 +752,5 @@ export type Platform = {
   sharedVaults: SharedVaultsApi | null;
   notifications: NotificationsApi | null;
   docLinks: DocLinksApi | null;
+  externalSearch: ExternalSearchApi | null;
 };

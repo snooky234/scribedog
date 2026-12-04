@@ -949,6 +949,8 @@
     "allFilesSummary": "{{matches}} corrispondenze in {{files}} altri file",
     "allFilesSummaryStandalone": "{{matches}} corrispondenze in {{files}} file",
     "allFilesLocked": "Senza file aperti la ricerca riguarda sempre l'intera cartella",
+    "externalSearch": "Cerca in VS Code",
+    "externalSearchTitle": "Cerca in tutti i file Markdown dell'area di lavoro con la vista di ricerca di VS Code (Ctrl+Shift+F)",
     "previousMatch": "Corrispondenza precedente",
     "nextMatch": "Corrispondenza successiva",
     "replaceButton": "Sostituisci…",

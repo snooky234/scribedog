@@ -961,6 +961,8 @@
     "allFilesSummary": "Совпадений: {{matches}} в других файлах: {{files}}",
     "allFilesSummaryStandalone": "Совпадений: {{matches}} в файлах: {{files}}",
     "allFilesLocked": "Когда файл не открыт, поиск всегда идёт по всей папке",
+    "externalSearch": "Искать в VS Code",
+    "externalSearchTitle": "Искать во всех файлах Markdown рабочей области в представлении поиска VS Code (Ctrl+Shift+F)",
     "previousMatch": "Предыдущее совпадение",
     "nextMatch": "Следующее совпадение",
     "replaceButton": "Заменить…",

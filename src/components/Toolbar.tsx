@@ -331,6 +331,7 @@ function EditorOptionsMenu({
   const spellcheckShortcut = useShortcutLabel("toggleSpellcheck");
   const printShortcut = useShortcutLabel("printFile");
   const [missingDictionary, setMissingDictionary] = useState<MissingDictionary | null>(null);
+  const { autoSave, spellcheck, printing } = platform.features;
 
   const handleSpellcheckChange = (checked: boolean) => {
     setSpellcheckEnabled(checked);
@@ -347,6 +348,12 @@ function EditorOptionsMenu({
       }
     });
   };
+
+  // Every entry depends on the shell; where none of them applies (the VS
+  // Code editor) the menu itself goes.
+  if (!autoSave && !spellcheck && !printing && !onDownloadMarkdownRequest) {
+    return null;
+  }
 
   return (
     <>
@@ -370,29 +377,35 @@ function EditorOptionsMenu({
         <MenuPortal>
           <MenuPositioner align="end">
             <MenuPopup>
-              <MenuCheckboxItem
-                checked={autoSaveEnabled}
-                onCheckedChange={(checked) => setAutoSaveEnabled(checked)}
-                title={t("toolbar.autoSaveToggleTitle")}
-                data-testid="auto-save-toggle"
-              >
-                {t("toolbar.autoSaveToggle")}
-                <MenuCheckboxItemIndicator />
-              </MenuCheckboxItem>
-              <MenuCheckboxItem
-                checked={spellcheckEnabled}
-                onCheckedChange={handleSpellcheckChange}
-              >
-                {t("toolbar.spellcheckToggle")}
-                {spellcheckShortcut ? <MenuShortcut>{spellcheckShortcut}</MenuShortcut> : null}
-                <MenuCheckboxItemIndicator />
-              </MenuCheckboxItem>
-              <PageLinesMenuItem />
-              <MenuItem onClick={onPrintRequest}>
-                <Printer className="size-4" />
-                {t("toolbar.printButton")}
-                {printShortcut ? <MenuShortcut>{printShortcut}</MenuShortcut> : null}
-              </MenuItem>
+              {autoSave ? (
+                <MenuCheckboxItem
+                  checked={autoSaveEnabled}
+                  onCheckedChange={(checked) => setAutoSaveEnabled(checked)}
+                  title={t("toolbar.autoSaveToggleTitle")}
+                  data-testid="auto-save-toggle"
+                >
+                  {t("toolbar.autoSaveToggle")}
+                  <MenuCheckboxItemIndicator />
+                </MenuCheckboxItem>
+              ) : null}
+              {spellcheck ? (
+                <MenuCheckboxItem
+                  checked={spellcheckEnabled}
+                  onCheckedChange={handleSpellcheckChange}
+                >
+                  {t("toolbar.spellcheckToggle")}
+                  {spellcheckShortcut ? <MenuShortcut>{spellcheckShortcut}</MenuShortcut> : null}
+                  <MenuCheckboxItemIndicator />
+                </MenuCheckboxItem>
+              ) : null}
+              {printing ? <PageLinesMenuItem /> : null}
+              {printing ? (
+                <MenuItem onClick={onPrintRequest}>
+                  <Printer className="size-4" />
+                  {t("toolbar.printButton")}
+                  {printShortcut ? <MenuShortcut>{printShortcut}</MenuShortcut> : null}
+                </MenuItem>
+              ) : null}
               {onDownloadMarkdownRequest ? (
                 <MenuItem onClick={onDownloadMarkdownRequest}>
                   <FileDown className="size-4" />
@@ -1098,22 +1111,24 @@ export function Toolbar({
         </Button>
         <CalloutMenu editor={editor} />
         <DetailsMenu editor={editor} />
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.pageBreak")}
-          title={`${t("toolbar.pageBreak")} (${t("common.keys.ctrl")}+${t("common.keys.enter")})`}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => {
-            editor.chain().focus().setPageBreak().run();
-          }}
-        >
-          <SeparatorHorizontal />
-        </Button>
-        <ReminderButton editor={editor} onRequest={onReminderRequest} />
+        {platform.features.printing ? (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="outline"
+            aria-label={t("toolbar.pageBreak")}
+            title={`${t("toolbar.pageBreak")} (${t("common.keys.ctrl")}+${t("common.keys.enter")})`}
+            onMouseDown={(event) => {
+              event.preventDefault();
+            }}
+            onClick={() => {
+              editor.chain().focus().setPageBreak().run();
+            }}
+          >
+            <SeparatorHorizontal />
+          </Button>
+        ) : null}
+        {platform.features.reminders ? <ReminderButton editor={editor} onRequest={onReminderRequest} /> : null}
       </div>
 
       {/* View controls: on phone and tablet these live in the document
@@ -1136,7 +1151,7 @@ export function Toolbar({
           <Search />
         </Button>
         <DetailsPanelToggle />
-        <ZoomControl />
+        {platform.features.viewZoom ? <ZoomControl /> : null}
         <Button
           type="button"
           size="icon-sm"

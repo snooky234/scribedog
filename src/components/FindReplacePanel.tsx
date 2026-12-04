@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CaseSensitive, ChevronDown, ChevronUp, Replace, WholeWord, X } from "lucide-react";
+import { CaseSensitive, ChevronDown, ChevronUp, Replace, Search, WholeWord, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { TextSelection } from "@tiptap/pm/state";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ReplaceConfirmDialog";
 import { getRelativeDisplayPath, readMarkdownFile } from "@/lib/fileSystem";
 import { describeNotePath } from "@/lib/folderNotes";
+import { platform } from "@/platform";
 import { updateSearchHighlight } from "@/lib/searchHighlight";
 import {
   applyTextReplacements,
@@ -74,7 +75,9 @@ export function FindReplacePanel({
   const replaceText = useSearchStore((state) => state.replaceText);
   const caseSensitive = useSearchStore((state) => state.caseSensitive);
   const wholeWord = useSearchStore((state) => state.wholeWord);
-  const allFiles = useSearchStore((state) => state.allFiles);
+  // Where the vault search is not offered, a stored "on" from elsewhere
+  // must not make the panel search and replace past the host's documents.
+  const allFiles = useSearchStore((state) => state.allFiles) && platform.features.vaultSearch;
   const pendingTarget = useSearchStore((state) => state.pendingTarget);
   const setQuery = useSearchStore((state) => state.setQuery);
   const setReplaceText = useSearchStore((state) => state.setReplaceText);
@@ -149,7 +152,7 @@ export function FindReplacePanel({
   // to work on, so the vault-wide search is the only meaningful mode and is
   // switched on for the user instead of leaving them with a dead search box.
   useEffect(() => {
-    if (open && isVaultOnly && !allFiles) {
+    if (open && isVaultOnly && !allFiles && platform.features.vaultSearch) {
       setAllFiles(true);
     }
   }, [open, isVaultOnly, allFiles, setAllFiles]);
@@ -623,18 +626,34 @@ export function FindReplacePanel({
           >
             <WholeWord />
           </Toggle>
-          <label
-            className="find-panel__all-files"
-            title={isVaultOnly ? t("findReplace.allFilesLocked") : undefined}
-          >
-            <input
-              type="checkbox"
-              checked={allFiles}
-              disabled={isVaultOnly}
-              onChange={(event) => setAllFiles(event.target.checked)}
-            />
-            {t("findReplace.allFiles")}
-          </label>
+          {platform.features.vaultSearch ? (
+            <label
+              className="find-panel__all-files"
+              title={isVaultOnly ? t("findReplace.allFilesLocked") : undefined}
+            >
+              <input
+                type="checkbox"
+                checked={allFiles}
+                disabled={isVaultOnly}
+                onChange={(event) => setAllFiles(event.target.checked)}
+              />
+              {t("findReplace.allFiles")}
+            </label>
+          ) : null}
+          {platform.externalSearch ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              title={t("findReplace.externalSearchTitle")}
+              onClick={() => {
+                platform.externalSearch?.search({ query, replace: replaceText, caseSensitive, wholeWord });
+              }}
+            >
+              <Search aria-hidden="true" />
+              {t("findReplace.externalSearch")}
+            </Button>
+          ) : null}
         </div>
 
         {allFiles && query ? (

@@ -66,7 +66,14 @@ export const platform: Platform = {
     sharedVaults: true,
     cameraCapture: false,
     systemNotifications: true,
-    docLinks: false
+    docLinks: false,
+    printing: true,
+    reminders: true,
+    viewZoom: true,
+    autoSave: true,
+    spellcheck: true,
+    vaultSearch: true,
+    externalSearch: false
   },
 
   vaultStorage: localVaultStorage,
@@ -278,5 +285,6 @@ export const platform: Platform = {
       }
     }
   },
-  docLinks: null
+  docLinks: null,
+  externalSearch: null
 };

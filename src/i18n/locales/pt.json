@@ -949,6 +949,8 @@
     "allFilesSummary": "{{matches}} ocorrências em {{files}} outros arquivos",
     "allFilesSummaryStandalone": "{{matches}} ocorrências em {{files}} arquivos",
     "allFilesLocked": "Sem nenhum arquivo aberto, a busca abrange sempre a pasta inteira",
+    "externalSearch": "Pesquisar no VS Code",
+    "externalSearchTitle": "Pesquisar em todos os arquivos Markdown do workspace na visualização de pesquisa do VS Code (Ctrl+Shift+F)",
     "previousMatch": "Ocorrência anterior",
     "nextMatch": "Próxima ocorrência",
     "replaceButton": "Substituir…",

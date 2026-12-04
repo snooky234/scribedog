@@ -961,6 +961,8 @@
     "allFilesSummary": "Збігів: {{matches}} в інших файлах: {{files}}",
     "allFilesSummaryStandalone": "Збігів: {{matches}} у файлах: {{files}}",
     "allFilesLocked": "Коли файл не відкрито, пошук завжди охоплює всю теку",
+    "externalSearch": "Шукати у VS Code",
+    "externalSearchTitle": "Шукати в усіх файлах Markdown робочої області в поданні пошуку VS Code (Ctrl+Shift+F)",
     "previousMatch": "Попередній збіг",
     "nextMatch": "Наступний збіг",
     "replaceButton": "Замінити…",

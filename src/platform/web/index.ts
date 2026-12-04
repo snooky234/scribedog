@@ -149,7 +149,14 @@ export const platform: Platform = {
     sharedVaults: true,
     cameraCapture: true,
     systemNotifications: typeof window !== "undefined" && "Notification" in window,
-    docLinks: true
+    docLinks: true,
+    printing: true,
+    reminders: true,
+    viewZoom: true,
+    autoSave: true,
+    spellcheck: true,
+    vaultSearch: true,
+    externalSearch: false
   },
 
   vaultStorage: remoteVaultStorage,
@@ -340,5 +347,6 @@ export const platform: Platform = {
   remoteVaults: null,
   sharedVaults: webSharedVaults,
   notifications: browserNotifications,
-  docLinks: browserDocLinks
+  docLinks: browserDocLinks,
+  externalSearch: null
 };
