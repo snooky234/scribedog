@@ -655,6 +655,8 @@ export type PlatformFeatures = {
   vaultSearch: boolean;
   /** The find panel hands a search over to the host (see ExternalSearchApi). */
   externalSearch: boolean;
+  /** A passage of the open note can be handed to a code agent (see CodeAgentApi). */
+  codeAgent: boolean;
 };
 
 /** What the find panel hands over: its query and options. */
@@ -673,6 +675,19 @@ export type ExternalSearchRequest = {
  */
 export type ExternalSearchApi = {
   search(request: ExternalSearchRequest): void;
+};
+
+/** Lines of the open note's Markdown, 1-based and inclusive. */
+export type NoteLineRange = { start: number; end: number };
+
+/**
+ * Hands a passage of the open note to a code agent as context (in the
+ * VS Code editor: Copilot, Claude Code or Codex, as the user's setting
+ * picks). The lines are counted in what the editor writes; the shell maps
+ * them onto the file. Null where there is no agent to hand it to.
+ */
+export type CodeAgentApi = {
+  send(lines: NoteLineRange): void;
 };
 
 /** A document as an address names it: the vault it lives in and its path there. */
@@ -753,4 +768,5 @@ export type Platform = {
   notifications: NotificationsApi | null;
   docLinks: DocLinksApi | null;
   externalSearch: ExternalSearchApi | null;
+  codeAgent: CodeAgentApi | null;
 };

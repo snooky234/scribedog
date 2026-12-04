@@ -1173,6 +1173,7 @@
     "copyFormatted": "Копіювати текст із форматуванням",
     "copyMarkdown": "Копіювати текст як Markdown",
     "copyPlainText": "Копіювати лише текст",
+    "sendToCodeAgent": "Надіслати агенту коду",
     "pastePlainText": "Вставити лише текст",
     "pasteMarkdown": "Вставити як Markdown",
     "copyFailed": "Не вдалося скопіювати до буфера обміну.",

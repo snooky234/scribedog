@@ -135,14 +135,43 @@ have open with unsaved changes:
 | Search in all files (VS Code) | Ctrl+Shift+F |
 | Details panel | Ctrl+Shift+D |
 | Zen mode | Ctrl+Shift+Y |
+| Send to code agent | Ctrl+Shift+A |
 
 The editor's formatting shortcuts (bold, headings, lists and so on) are the
 same as in the app.
 
-Ctrl+Shift+D and Ctrl+Shift+Y only apply while a ScribeDog editor is active.
+Ctrl+Shift+D, Ctrl+Shift+Y and Ctrl+Shift+A only apply while a ScribeDog editor is active.
 Everywhere else they keep their VS Code meaning (Run and Debug, Debug
 Console). To change them, open *Keyboard Shortcuts* (Ctrl+K Ctrl+S) and search
 for "ScribeDog".
+
+## Sending a passage to a code agent
+
+Select text in a note, right-click and choose **Send to code agent** (or
+press Ctrl+Shift+A). The agent gets the file and the selected lines as context, and
+you type your instruction in its chat, for example "turn this list into a
+table" or "check these steps against the code". With nothing selected, the
+line the cursor is on is sent.
+
+The setting **ScribeDog: Code Agent** (`scribedog.codeAgent`) picks the agent:
+
+| Value | What happens |
+|---|---|
+| `auto` (default) | The first installed of GitHub Copilot, Claude Code and Codex, else the clipboard |
+| `copilot` | VS Code's chat opens with the lines attached |
+| `claude-code` | A reference such as `@docs/setup.md#12-18` goes into the current Claude Code session |
+| `codex` | The lines are added to the current Codex chat |
+| `clipboard` | File, line numbers and text are copied, ready to paste into any chat |
+
+> [!NOTE]
+> Claude Code and Codex read the file from disk, so a note with unsaved
+> changes is saved first. For them the file opens as text for a moment, with
+> the lines selected, because that is what they read the lines from.
+
+The line numbers are those of the Markdown file, also where ScribeDog would
+write a line differently. If an agent is not installed, or a new version no
+longer offers the command ScribeDog uses, the passage goes to the clipboard
+and a message says so.
 
 ## Zen mode
 

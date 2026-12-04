@@ -1161,6 +1161,7 @@
     "copyFormatted": "Copy text with formatting",
     "copyMarkdown": "Copy text as Markdown",
     "copyPlainText": "Copy text only",
+    "sendToCodeAgent": "Send to code agent",
     "pastePlainText": "Paste text only",
     "pasteMarkdown": "Paste as Markdown",
     "copyFailed": "Could not copy to the clipboard.",

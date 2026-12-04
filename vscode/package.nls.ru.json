@@ -16,5 +16,14 @@
   "config.theme.sepia": "Сепия",
   "config.theme.fjord": "Фьорд",
   "config.theme.fireside": "У камина",
-  "config.theme.midnight": "Полночь"
+  "config.theme.midnight": "Полночь",
+  "command.sendToCodeAgent": "Отправить агенту кода",
+  "config.codeAgent": "Агент кода, которому **Отправить агенту кода** (Ctrl+Shift+A или контекстное меню редактора) передаёт выделенные строки как контекст для инструкции, которую вы пишете в его чате. Claude Code и Codex читают файл с диска, поэтому заметка с несохранёнными изменениями сначала сохраняется.",
+  "config.codeAgent.auto.label": "Автоматически",
+  "config.codeAgent.auto": "Первый установленный из GitHub Copilot, Claude Code и Codex, иначе буфер обмена",
+  "config.codeAgent.copilot": "Открывает чат с прикреплёнными строками",
+  "config.codeAgent.claudeCode": "Добавляет ссылку на строки в текущий сеанс",
+  "config.codeAgent.codex": "Добавляет строки в текущий чат",
+  "config.codeAgent.clipboard.label": "Буфер обмена",
+  "config.codeAgent.clipboard": "Копирует файл, номера строк и текст"
 }

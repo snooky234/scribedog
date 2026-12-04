@@ -1160,6 +1160,7 @@
     "copyFormatted": "書式付きでテキストをコピー",
     "copyMarkdown": "Markdownとしてテキストをコピー",
     "copyPlainText": "テキストのみコピー",
+    "sendToCodeAgent": "コードエージェントに送信",
     "pastePlainText": "テキストのみ貼り付け",
     "pasteMarkdown": "Markdown として貼り付け",
     "copyFailed": "クリップボードにコピーできませんでした。",

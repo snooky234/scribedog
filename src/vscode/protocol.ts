@@ -68,6 +68,12 @@ export type WebviewToHost =
   | { type: "openFile"; path: string }
   /** Hands a search over to VS Code's search view (all files of the workspace). */
   | { type: "searchInVsCode"; query: string; replace: string; caseSensitive: boolean; wholeWord: boolean }
+  /**
+   * Hands lines of the document to the code agent the setting picks. The
+   * lines are the document's own (1-based, inclusive); every edit before
+   * them has already been sent.
+   */
+  | { type: "sendToCodeAgent"; startLine: number; endLine: number }
   /** Diagnostics for the output channel "ScribeDog". */
   | { type: "log"; message: string };
 
@@ -90,7 +96,7 @@ export type HostToWebview =
   | { type: "dirty"; isDirty: boolean }
   | { type: "theme"; theme: ThemeKind }
   | { type: "themeSetting"; setting: ThemeSetting }
-  | { type: "command"; name: "toggleZen" | "toggleDetails" | "find" }
+  | { type: "command"; name: "toggleZen" | "toggleDetails" | "find" | "sendToCodeAgent" }
   /** A note was created, deleted or renamed in the workspace. */
   | { type: "filesChanged" }
   /** Files to insert at the caret: URIs or paths, resolved like a drop. */

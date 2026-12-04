@@ -156,7 +156,8 @@ export const platform: Platform = {
     autoSave: true,
     spellcheck: true,
     vaultSearch: true,
-    externalSearch: false
+    externalSearch: false,
+    codeAgent: false
   },
 
   vaultStorage: remoteVaultStorage,
@@ -348,5 +349,6 @@ export const platform: Platform = {
   sharedVaults: webSharedVaults,
   notifications: browserNotifications,
   docLinks: browserDocLinks,
-  externalSearch: null
+  externalSearch: null,
+  codeAgent: null
 };

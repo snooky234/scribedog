@@ -16,5 +16,14 @@
   "config.theme.sepia": "Sepia",
   "config.theme.fjord": "Fjord",
   "config.theme.fireside": "Kaminabend",
-  "config.theme.midnight": "Mitternacht"
+  "config.theme.midnight": "Mitternacht",
+  "command.sendToCodeAgent": "An Code-Agent senden",
+  "config.codeAgent": "Der Code-Agent, an den **An Code-Agent senden** (Ctrl+Shift+A oder das Kontextmenü des Editors) die markierten Zeilen übergibt, als Kontext für eine Anweisung, die du in seinem Chat schreibst. Claude Code und Codex lesen die Datei von der Festplatte, deshalb wird eine Notiz mit ungespeicherten Änderungen vorher gespeichert.",
+  "config.codeAgent.auto.label": "Automatisch",
+  "config.codeAgent.auto": "Der erste installierte von GitHub Copilot, Claude Code und Codex, sonst die Zwischenablage",
+  "config.codeAgent.copilot": "Öffnet den Chat mit den Zeilen als Anhang",
+  "config.codeAgent.claudeCode": "Fügt einen Verweis auf die Zeilen in die laufende Sitzung ein",
+  "config.codeAgent.codex": "Hängt die Zeilen an den laufenden Chat an",
+  "config.codeAgent.clipboard.label": "Zwischenablage",
+  "config.codeAgent.clipboard": "Kopiert Datei, Zeilennummern und Text"
 }

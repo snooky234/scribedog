@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 
 import { getVaultCapabilities, platform, vaultCapabilityHint } from "@/platform";
-import type { ImageSource, PickedImageFile } from "@/platform/types";
+import type { ImageSource, NoteLineRange, PickedImageFile } from "@/platform/types";
 import { readFile, writeFile } from "@/platform/vaultFs";
 import { EditorContent, type Editor as TipTapEditor, useEditor } from "@tiptap/react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
@@ -111,7 +111,7 @@ import { looksLikeMarkdown, pasteMarkdown } from "@/lib/editor/pasteMarkdown";
 import { normalizePastedSlice } from "@/lib/editor/pasteNormalize";
 import { adoptPastedImages } from "@/lib/editor/pastedImages";
 import { selectionPlainText } from "@/lib/editor/plainTextClipboard";
-import { getEditorMarkdown, getSelectionMarkdown } from "@/lib/editor/markdownStorage";
+import { getEditorMarkdown, getSelectionLines, getSelectionMarkdown } from "@/lib/editor/markdownStorage";
 import { serializeGuarded } from "@/lib/editor/serializationGuard";
 import {
   copySelectionAsMarkdown,
@@ -197,6 +197,8 @@ export type EditorHandle = {
    * it back to `copyRange`.
    */
   getSelectionRange: () => SelectionRange | null;
+  /** The lines of the written Markdown the selection (or the caret) is on. */
+  getSelectionLines: () => NoteLineRange | null;
   copyRange: (range: SelectionRange, variant: "markdown" | "plainText") => void;
   listImageSources: () => string[];
   listPendingProposals: () => string[];
@@ -1133,6 +1135,19 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
     return empty ? null : { from, to };
   };
 
+  const getSelectionLinesOfEditor = (): NoteLineRange | null => {
+    const currentEditor = editorRef.current;
+    return currentEditor ? getSelectionLines(currentEditor) : null;
+  };
+
+  const sendSelectionToCodeAgent = () => {
+    const lines = getSelectionLinesOfEditor();
+
+    if (lines) {
+      platform.codeAgent?.send(lines);
+    }
+  };
+
   const copyRange = (range: SelectionRange, variant: "markdown" | "plainText") => {
     const currentEditor = editorRef.current;
 
@@ -1493,6 +1508,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       getMarkdown,
       getSelectionText,
       getSelectionRange,
+      getSelectionLines: getSelectionLinesOfEditor,
       copyRange,
       listImageSources,
       listPendingProposals,
@@ -2722,6 +2738,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
           onCopyFormatted={() => copySelection("formatted")}
           onCopyMarkdown={() => copySelection("markdown")}
           onCopyPlainText={() => copySelection("plainText")}
+          onSendToCodeAgent={platform.codeAgent ? sendSelectionToCodeAgent : undefined}
           onClose={() => setSelectionMenu(null)}
         />
       ) : null}

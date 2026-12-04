@@ -19,6 +19,8 @@ type SelectionContextMenuProps = SelectionContextMenuState & {
   onCopyFormatted: () => void;
   onCopyMarkdown: () => void;
   onCopyPlainText: () => void;
+  /** Hands the selection to a code agent; left out where there is none (outside VS Code). */
+  onSendToCodeAgent?: () => void;
   onClose: () => void;
 };
 
@@ -37,6 +39,7 @@ export function SelectionContextMenu({
   onCopyFormatted,
   onCopyMarkdown,
   onCopyPlainText,
+  onSendToCodeAgent,
   onClose
 }: SelectionContextMenuProps) {
   const { t } = useTranslation();
@@ -74,7 +77,18 @@ export function SelectionContextMenu({
       keys: formatFixedEditorShortcut(t, "copyPlainText"),
       disabled: false,
       run: onCopyPlainText
-    }
+    },
+    ...(onSendToCodeAgent
+      ? [
+          {
+            id: "sendToCodeAgent",
+            label: t("editorContextMenu.sendToCodeAgent"),
+            keys: "",
+            disabled: false,
+            run: onSendToCodeAgent
+          }
+        ]
+      : [])
   ];
 
   return (

@@ -16,5 +16,14 @@
   "config.theme.sepia": "Sépia",
   "config.theme.fjord": "Fjord",
   "config.theme.fireside": "Coin du feu",
-  "config.theme.midnight": "Minuit"
+  "config.theme.midnight": "Minuit",
+  "command.sendToCodeAgent": "Envoyer à l'agent de code",
+  "config.codeAgent": "L'agent de code auquel **Envoyer à l'agent de code** (Ctrl+Shift+A ou le menu contextuel de l'éditeur) transmet les lignes sélectionnées, comme contexte pour une instruction que vous saisissez dans son chat. Claude Code et Codex lisent le fichier sur le disque : une note avec des modifications non enregistrées est donc enregistrée d'abord.",
+  "config.codeAgent.auto.label": "Automatique",
+  "config.codeAgent.auto": "Le premier installé parmi GitHub Copilot, Claude Code et Codex, sinon le presse-papiers",
+  "config.codeAgent.copilot": "Ouvre le chat avec les lignes en pièce jointe",
+  "config.codeAgent.claudeCode": "Ajoute une référence aux lignes dans la session en cours",
+  "config.codeAgent.codex": "Ajoute les lignes au chat en cours",
+  "config.codeAgent.clipboard.label": "Presse-papiers",
+  "config.codeAgent.clipboard": "Copie le fichier, les numéros de ligne et le texte"
 }

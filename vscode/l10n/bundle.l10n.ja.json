@@ -8,5 +8,7 @@
   "{0}: file ↔ ScribeDog output": "{0}: ファイル ↔ ScribeDog の出力",
   "Images": "画像",
   "Insert": "挿入",
-  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: 先に ScribeDog エディターでノートを開いてください。"
+  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: 先に ScribeDog エディターでノートを開いてください。",
+  "ScribeDog: {0}, lines {1}, is on the clipboard. Paste it into the chat and add your instruction.": "ScribeDog: {0} の {1} 行目をクリップボードにコピーしました。チャットに貼り付けて指示を追加してください。",
+  "{0} is not installed or cannot take the lines.": "{0} がインストールされていないか、行を受け取れません。"
 }

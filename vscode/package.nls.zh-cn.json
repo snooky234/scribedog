@@ -16,5 +16,14 @@
   "config.theme.sepia": "复古棕",
   "config.theme.fjord": "峡湾",
   "config.theme.fireside": "炉边",
-  "config.theme.midnight": "午夜"
+  "config.theme.midnight": "午夜",
+  "command.sendToCodeAgent": "发送到代码代理",
+  "config.codeAgent": "**发送到代码代理**（Ctrl+Shift+A 或编辑器的右键菜单）将所选行交给的代码代理，作为你在其聊天中输入的指令的上下文。Claude Code 和 Codex 从磁盘读取文件，因此有未保存更改的笔记会先保存。",
+  "config.codeAgent.auto.label": "自动",
+  "config.codeAgent.auto": "GitHub Copilot、Claude Code 和 Codex 中第一个已安装的，否则使用剪贴板",
+  "config.codeAgent.copilot": "打开聊天并附加这些行",
+  "config.codeAgent.claudeCode": "在当前会话中添加对这些行的引用",
+  "config.codeAgent.codex": "将这些行添加到当前聊天",
+  "config.codeAgent.clipboard.label": "剪贴板",
+  "config.codeAgent.clipboard": "复制文件、行号和文本"
 }

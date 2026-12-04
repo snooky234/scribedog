@@ -92,6 +92,11 @@
         "command": "scribedog.toggleDetails",
         "title": "%command.toggleDetails%",
         "category": "ScribeDog"
+      },
+      {
+        "command": "scribedog.sendToCodeAgent",
+        "title": "%command.sendToCodeAgent%",
+        "category": "ScribeDog"
       }
     ],
     "configuration": {
@@ -125,6 +130,32 @@
             ""
           ],
           "markdownDescription": "%config.theme%"
+        },
+        "scribedog.codeAgent": {
+          "type": "string",
+          "default": "auto",
+          "enum": [
+            "auto",
+            "copilot",
+            "claude-code",
+            "codex",
+            "clipboard"
+          ],
+          "enumItemLabels": [
+            "%config.codeAgent.auto.label%",
+            "GitHub Copilot",
+            "Claude Code",
+            "Codex",
+            "%config.codeAgent.clipboard.label%"
+          ],
+          "enumDescriptions": [
+            "%config.codeAgent.auto%",
+            "%config.codeAgent.copilot%",
+            "%config.codeAgent.claudeCode%",
+            "%config.codeAgent.codex%",
+            "%config.codeAgent.clipboard%"
+          ],
+          "markdownDescription": "%config.codeAgent%"
         }
       }
     },
@@ -177,6 +208,10 @@
         {
           "command": "scribedog.toggleDetails",
           "when": "activeCustomEditorId == scribedog.markdownEditor"
+        },
+        {
+          "command": "scribedog.sendToCodeAgent",
+          "when": "activeCustomEditorId == scribedog.markdownEditor"
         }
       ]
     },
@@ -191,6 +226,12 @@
         "command": "scribedog.toggleZen",
         "key": "ctrl+shift+y",
         "mac": "cmd+shift+y",
+        "when": "activeCustomEditorId == scribedog.markdownEditor"
+      },
+      {
+        "command": "scribedog.sendToCodeAgent",
+        "key": "ctrl+shift+a",
+        "mac": "cmd+shift+a",
         "when": "activeCustomEditorId == scribedog.markdownEditor"
       }
     ]

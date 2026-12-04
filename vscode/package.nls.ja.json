@@ -16,5 +16,14 @@
   "config.theme.sepia": "セピア",
   "config.theme.fjord": "フィヨルド",
   "config.theme.fireside": "暖炉",
-  "config.theme.midnight": "真夜中"
+  "config.theme.midnight": "真夜中",
+  "command.sendToCodeAgent": "コードエージェントに送信",
+  "config.codeAgent": "**コードエージェントに送信**（Ctrl+Shift+A またはエディターの右クリックメニュー）が選択行を渡すコードエージェント。行はチャットで入力する指示のコンテキストになります。Claude Code と Codex はディスク上のファイルを読むため、未保存の変更があるノートは先に保存されます。",
+  "config.codeAgent.auto.label": "自動",
+  "config.codeAgent.auto": "GitHub Copilot、Claude Code、Codex のうち最初にインストールされているもの。なければクリップボード",
+  "config.codeAgent.copilot": "行を添付してチャットを開きます",
+  "config.codeAgent.claudeCode": "現在のセッションに行への参照を追加します",
+  "config.codeAgent.codex": "現在のチャットに行を追加します",
+  "config.codeAgent.clipboard.label": "クリップボード",
+  "config.codeAgent.clipboard": "ファイル、行番号、テキストをコピーします"
 }

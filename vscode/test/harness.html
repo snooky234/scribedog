@@ -101,6 +101,7 @@
         window.__hostFlush = (requestId) => reply({ type: "flush", requestId });
         window.__hostInsert = (entries) => reply({ type: "insertFiles", entries });
         window.__hostThemeSetting = (setting) => reply({ type: "themeSetting", setting });
+        window.__hostCommand = (name) => reply({ type: "command", name });
       })();
     </script>
     <script type="module" src="../dist/webview/webview.js"></script>

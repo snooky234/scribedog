@@ -9,10 +9,12 @@ import { useEditorSettingsStore } from "@/store/useEditorSettingsStore";
 import { useAppStore } from "@/store/useAppStore";
 import { useSearchStore } from "@/store/useSearchStore";
 
-import type { MarkdownFileRecord } from "@/platform/types";
+import type { MarkdownFileRecord, NoteLineRange } from "@/platform/types";
 import { callVault, onHostMessage, postToHost } from "@/platform/vscode/bridge";
+import { setCodeAgentHandler } from "@/platform/vscode/codeAgent";
 
 import { insertFiles, installDropBridge } from "./drop";
+import { mapLineRange } from "./lineMap";
 import { installKeyboardBridge } from "./keyboard";
 import type { HostToWebview } from "./protocol";
 import { searchInVsCode } from "./search";
@@ -154,6 +156,22 @@ export function VsCodeEditorShell({ init }: { init: InitMessage }) {
     measureRoundtrip(init.text);
   }, [init.text, measureRoundtrip]);
 
+  // The editor counts lines in what it writes; the host's document is what
+  // was last sent (documentRef), which is the file's own text as long as the
+  // note is unchanged. Everything pending goes first, so the agent reads
+  // the text on screen.
+  const sendToCodeAgent = useCallback(
+    (lines: NoteLineRange) => {
+      flushToHost();
+      const written = editorRef.current?.getMarkdown();
+      const mapped = written === undefined ? lines : mapLineRange(lines, written, documentRef.current);
+      postToHost({ type: "sendToCodeAgent", startLine: mapped.start, endLine: mapped.end });
+    },
+    [flushToHost]
+  );
+
+  useEffect(() => setCodeAgentHandler(sendToCodeAgent), [sendToCodeAgent]);
+
   useEffect(
     () =>
       onHostMessage((message) => {
@@ -195,6 +213,12 @@ export function VsCodeEditorShell({ init }: { init: InitMessage }) {
           case "command":
             if (message.name === "toggleZen") {
               toggleZenMode();
+            } else if (message.name === "sendToCodeAgent") {
+              const lines = editorRef.current?.getSelectionLines();
+
+              if (lines) {
+                sendToCodeAgent(lines);
+              }
             } else if (message.name === "toggleDetails") {
               const settings = useEditorSettingsStore.getState();
               settings.setDetailsPanelVisible(!settings.detailsPanelVisible);
@@ -206,7 +230,7 @@ export function VsCodeEditorShell({ init }: { init: InitMessage }) {
             return;
         }
       }),
-    [init.filePath, measureRoundtrip, takePending, toggleZenMode]
+    [init.filePath, measureRoundtrip, sendToCodeAgent, takePending, toggleZenMode]
   );
 
   useEffect(

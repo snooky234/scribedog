@@ -9,6 +9,7 @@ import {
   type ThemeSetting,
   type WebviewToHost
 } from "../../src/vscode/protocol";
+import { sendToCodeAgent } from "./codeAgent";
 import type { RoundtripStore } from "./roundtrip";
 import {
   conventionsOf,
@@ -222,6 +223,19 @@ class EditorSession implements vscode.Disposable {
           showIncludesExcludes: true,
           triggerSearch: true
         });
+        return;
+      case "sendToCodeAgent":
+        // The edits before this message are queued; the agent reads the
+        // document once they are in.
+        await this.applyQueue;
+        try {
+          await sendToCodeAgent(this.document, message.startLine, message.endLine);
+        } catch (error) {
+          this.provider.log.appendLine(`Sending to the code agent failed: ${String(error)}`);
+          void vscode.window.showWarningMessage(
+            vscode.l10n.t("ScribeDog: {0}", error instanceof Error ? error.message : String(error))
+          );
+        }
         return;
       case "log":
         this.provider.log.appendLine(`[${this.document.uri.path.split("/").pop()}] ${message.message}`);

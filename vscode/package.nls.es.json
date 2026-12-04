@@ -16,5 +16,14 @@
   "config.theme.sepia": "Sepia",
   "config.theme.fjord": "Fiordo",
   "config.theme.fireside": "Chimenea",
-  "config.theme.midnight": "Medianoche"
+  "config.theme.midnight": "Medianoche",
+  "command.sendToCodeAgent": "Enviar al agente de código",
+  "config.codeAgent": "El agente de código al que **Enviar al agente de código** (Ctrl+Shift+A o el menú contextual del editor) pasa las líneas seleccionadas, como contexto para una instrucción que escribes en su chat. Claude Code y Codex leen el archivo del disco, por lo que una nota con cambios sin guardar se guarda antes.",
+  "config.codeAgent.auto.label": "Automático",
+  "config.codeAgent.auto": "El primero instalado de GitHub Copilot, Claude Code y Codex; si no, el portapapeles",
+  "config.codeAgent.copilot": "Abre el chat con las líneas adjuntas",
+  "config.codeAgent.claudeCode": "Añade una referencia a las líneas en la sesión actual",
+  "config.codeAgent.codex": "Añade las líneas al chat actual",
+  "config.codeAgent.clipboard.label": "Portapapeles",
+  "config.codeAgent.clipboard": "Copia el archivo, los números de línea y el texto"
 }

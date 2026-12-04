@@ -1,6 +1,8 @@
 import { Fragment } from "@tiptap/pm/model";
 import type { Editor as TipTapEditor } from "@tiptap/react";
 
+import { selectionLineRange, type LineRange } from "./selectionLines";
+
 // tiptap-markdown attaches its serializer to editor.storage.markdown but does
 // not type it, so these two helpers wrap the cast in one place instead of
 // repeating it at every call site.
@@ -69,4 +71,19 @@ export function getSelectionMarkdown(editor: TipTapEditor, from: number, to: num
   } catch {
     return "";
   }
+}
+
+/**
+ * The lines of the serialized Markdown the editor's selection covers
+ * (selectionLines.ts), or null without a serializer.
+ */
+export function getSelectionLines(editor: TipTapEditor): LineRange | null {
+  const serializer = (editor.storage as MarkdownStorage).markdown?.serializer;
+
+  if (!serializer) {
+    return null;
+  }
+
+  const { from, to } = editor.state.selection;
+  return selectionLineRange(editor.state.doc, from, to, (doc) => serializer.serialize(doc));
 }

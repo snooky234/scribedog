@@ -1160,6 +1160,7 @@
     "copyFormatted": "复制带格式的文本",
     "copyMarkdown": "以 Markdown 形式复制文本",
     "copyPlainText": "仅复制文本",
+    "sendToCodeAgent": "发送到代码代理",
     "pastePlainText": "仅粘贴文本",
     "pasteMarkdown": "粘贴为 Markdown",
     "copyFailed": "无法复制到剪贴板。",

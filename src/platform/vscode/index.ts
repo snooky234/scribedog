@@ -10,6 +10,7 @@ import type {
 } from "@/platform/types";
 
 import { callVault, postToHost } from "./bridge";
+import { codeAgent } from "./codeAgent";
 import { externalSearch } from "./search";
 
 // The third shell next to ../desktop and ../web: the webview of the VS Code
@@ -170,7 +171,8 @@ export const platform: Platform = {
     // The vault search replaces through the app store, past documents VS
     // Code holds open and unsaved; its search view does the job instead.
     vaultSearch: false,
-    externalSearch: true
+    externalSearch: true,
+    codeAgent: true
   },
 
   vaultStorage,
@@ -262,5 +264,6 @@ export const platform: Platform = {
   sharedVaults: null,
   notifications: null,
   docLinks: null,
-  externalSearch
+  externalSearch,
+  codeAgent
 };

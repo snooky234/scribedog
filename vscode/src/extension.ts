@@ -82,6 +82,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("scribedog.toggleZen", () => {
       provider.active?.post({ type: "command", name: "toggleZen" });
     }),
+    vscode.commands.registerCommand("scribedog.sendToCodeAgent", () => {
+      provider.active?.post({ type: "command", name: "sendToCodeAgent" });
+    }),
     vscode.commands.registerCommand("scribedog.toggleDetails", () => {
       provider.active?.post({ type: "command", name: "toggleDetails" });
     })

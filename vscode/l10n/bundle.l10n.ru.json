@@ -8,5 +8,7 @@
   "{0}: file ↔ ScribeDog output": "{0}: файл ↔ вывод ScribeDog",
   "Images": "Изображения",
   "Insert": "Вставить",
-  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: сначала откройте заметку в редакторе ScribeDog."
+  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: сначала откройте заметку в редакторе ScribeDog.",
+  "ScribeDog: {0}, lines {1}, is on the clipboard. Paste it into the chat and add your instruction.": "ScribeDog: {0}, строки {1}, в буфере обмена. Вставьте в чат и добавьте свою инструкцию.",
+  "{0} is not installed or cannot take the lines.": "{0} не установлен или не может принять строки."
 }

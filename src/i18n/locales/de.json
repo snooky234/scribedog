@@ -1161,6 +1161,7 @@
     "copyFormatted": "Text mit Formatierung kopieren",
     "copyMarkdown": "Text als Markdown kopieren",
     "copyPlainText": "Nur Text kopieren",
+    "sendToCodeAgent": "An Code-Agent senden",
     "pastePlainText": "Nur Text einfügen",
     "pasteMarkdown": "Als Markdown einfügen",
     "copyFailed": "Kopieren in die Zwischenablage nicht möglich.",

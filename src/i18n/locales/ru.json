@@ -1173,6 +1173,7 @@
     "copyFormatted": "Копировать текст с форматированием",
     "copyMarkdown": "Копировать текст как Markdown",
     "copyPlainText": "Копировать только текст",
+    "sendToCodeAgent": "Отправить агенту кода",
     "pastePlainText": "Вставить только текст",
     "pasteMarkdown": "Вставить как Markdown",
     "copyFailed": "Не удалось скопировать в буфер обмена.",

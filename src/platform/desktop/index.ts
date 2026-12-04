@@ -73,7 +73,8 @@ export const platform: Platform = {
     autoSave: true,
     spellcheck: true,
     vaultSearch: true,
-    externalSearch: false
+    externalSearch: false,
+    codeAgent: false
   },
 
   vaultStorage: localVaultStorage,
@@ -286,5 +287,6 @@ export const platform: Platform = {
     }
   },
   docLinks: null,
-  externalSearch: null
+  externalSearch: null,
+  codeAgent: null
 };

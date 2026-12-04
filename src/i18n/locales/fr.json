@@ -1161,6 +1161,7 @@
     "copyFormatted": "Copier le texte avec la mise en forme",
     "copyMarkdown": "Copier le texte en Markdown",
     "copyPlainText": "Copier le texte seul",
+    "sendToCodeAgent": "Envoyer à l'agent de code",
     "pastePlainText": "Coller le texte seul",
     "pasteMarkdown": "Coller en Markdown",
     "copyFailed": "Impossible de copier dans le presse-papiers.",

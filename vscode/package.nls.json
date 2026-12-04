@@ -16,5 +16,14 @@
   "config.theme.sepia": "Sepia",
   "config.theme.fjord": "Fjord",
   "config.theme.fireside": "Fireside",
-  "config.theme.midnight": "Midnight"
+  "config.theme.midnight": "Midnight",
+  "command.sendToCodeAgent": "Send to Code Agent",
+  "config.codeAgent": "The code agent **Send to Code Agent** (Ctrl+Shift+A, or the editor's right-click menu) hands the selected lines to, as context for an instruction you type in its chat. Claude Code and Codex read the file from disk, so a note with unsaved changes is saved first.",
+  "config.codeAgent.auto.label": "Automatic",
+  "config.codeAgent.auto": "The first installed of GitHub Copilot, Claude Code and Codex, else the clipboard",
+  "config.codeAgent.copilot": "Opens the chat with the lines attached",
+  "config.codeAgent.claudeCode": "Adds a reference to the lines to the current session",
+  "config.codeAgent.codex": "Adds the lines to the current chat",
+  "config.codeAgent.clipboard.label": "Clipboard",
+  "config.codeAgent.clipboard": "Copies the file, the line numbers and the text"
 }
