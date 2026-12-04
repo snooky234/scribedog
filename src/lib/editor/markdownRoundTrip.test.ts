@@ -75,6 +75,35 @@ describe("line breaks inside a paragraph", () => {
     }
   });
 
+  // A line after a break starts a line in the file, so what would open a
+  // heading, list or quote there keeps its backslash.
+  it.each([
+    "first line\n\\# not a heading",
+    "first line\\\n\\# not a heading",
+    "first line\n\\- not a list",
+    "first line\n\\> not a quote",
+    "first line\n1\\. not a list",
+    "first line\n\\+ not a list",
+    "first line\n1\\) not a list",
+    "first line\n\\===",
+    "- item\n  \\# not a heading"
+  ])("keeps the escape at the start of the line after a break (%j)", (markdown) => {
+    expect(roundTrip(markdown)).toBe(markdown);
+  });
+
+  it("escapes what a typed line after a break would turn into markup", () => {
+    const editor = createEditor("first line");
+    editor.commands.focus("end");
+    editor.commands.setHardBreak();
+    editor.commands.insertContent({ type: "text", text: "# not a heading" });
+
+    expect(editor.getJSON().content?.map((node) => node.type)).toEqual(["paragraph"]);
+
+    const reopened = createEditor(getMarkdown(editor));
+
+    expect(reopened.getJSON().content?.map((node) => node.type)).toEqual(["paragraph"]);
+  });
+
   it("writes a break made in the editor as a backslash", () => {
     const editor = createEditor("first line");
     editor.commands.focus("end");

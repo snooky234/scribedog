@@ -26,19 +26,63 @@ import BaseText from "@tiptap/extension-text";
 // is assembled both spellings look the same.
 const CELL_LINE_BREAK_PATTERN = /<(br\s*\/?)>/gi;
 
+// The text after a line break inside a paragraph starts a line in the file.
+// There "# x" opens a heading, "- x" a list, "> x" a quote, so the
+// serializer has to escape them like at the start of a block. It does not on
+// its own: it resets its start-of-block flag after every inline node, the
+// break included, and on the next save "\# x" came back as a heading.
+// Two line starts its escaping leaves out: a line of "=" turns the line above
+// into a heading, and "1)" opens an ordered list just like "1.".
+const UNESCAPED_LINE_START_PATTERN = /^(=+\s*$|\d+\))/;
+
 type TextSerializerState = {
-  text: (value: string) => void;
+  text: (value: string, escape?: boolean) => void;
   inTable?: boolean;
+  atBlockStart: boolean;
 };
+
+type SiblingNode = { type: { name: string } };
+
+function followsLineBreak(parent: { childCount: number; child: (index: number) => SiblingNode } | undefined, index: number | undefined): boolean {
+  return Boolean(parent && index !== undefined && index > 0 && parent.child(index - 1).type.name === "hardBreak");
+}
 
 export const Text = BaseText.extend({
   addStorage() {
     return {
       markdown: {
-        serialize(state: TextSerializerState, node: { text?: string }) {
+        serialize(
+          state: TextSerializerState,
+          node: { text?: string },
+          parent?: { childCount: number; child: (index: number) => SiblingNode },
+          index?: number
+        ) {
           const text = node.text ?? "";
 
-          state.text(state.inTable ? text.replace(CELL_LINE_BREAK_PATTERN, "&lt;$1&gt;") : text);
+          if (state.inTable) {
+            state.text(text.replace(CELL_LINE_BREAK_PATTERN, "&lt;$1&gt;"));
+            return;
+          }
+
+          if (!followsLineBreak(parent, index)) {
+            state.text(text);
+            return;
+          }
+
+          const unescaped = UNESCAPED_LINE_START_PATTERN.exec(text);
+
+          if (unescaped) {
+            // "1)" becomes "1\)" and "===" becomes "\===".
+            const head = unescaped[0].startsWith("=") ? "\\=" : `${unescaped[0].slice(0, -1)}\\)`;
+            const headLength = unescaped[0].startsWith("=") ? 1 : unescaped[0].length;
+
+            state.text(head, false);
+            state.text(text.slice(headLength));
+            return;
+          }
+
+          state.atBlockStart = true;
+          state.text(text);
         },
         parse: {
           // handled by markdown-it
