@@ -9,5 +9,12 @@
   "command.toggleZen": "Attiva/disattiva modalità Zen",
   "command.insertIntoNote": "Inserisci nella nota ScribeDog",
   "command.insertImage": "Inserisci immagine…",
-  "command.toggleDetails": "Mostra/nascondi pannello dettagli"
+  "command.toggleDetails": "Mostra/nascondi pannello dettagli",
+  "config.theme": "Colori dell'editor di ScribeDog.",
+  "config.theme.vscode": "Segue il tema attivo di VS Code",
+  "config.theme.scribedog": "ScribeDog chiaro o scuro, a seconda che VS Code sia chiaro o scuro",
+  "config.theme.sepia": "Seppia",
+  "config.theme.fjord": "Fiordo",
+  "config.theme.fireside": "Camino",
+  "config.theme.midnight": "Mezzanotte"
 }

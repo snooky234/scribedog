@@ -8,7 +8,6 @@ import { getZenFontScale } from "@/lib/zenFontZoom";
 import { useEditorSettingsStore } from "@/store/useEditorSettingsStore";
 import { useAppStore } from "@/store/useAppStore";
 import { useSearchStore } from "@/store/useSearchStore";
-import { useThemeStore } from "@/store/useThemeStore";
 
 import type { MarkdownFileRecord } from "@/platform/types";
 import { callVault, onHostMessage, postToHost } from "@/platform/vscode/bridge";
@@ -17,6 +16,7 @@ import { insertFiles, installDropBridge } from "./drop";
 import { installKeyboardBridge } from "./keyboard";
 import type { HostToWebview } from "./protocol";
 import { searchInVsCode } from "./search";
+import { setThemeKind, setThemeSetting } from "./themeBridge";
 
 type InitMessage = Extract<HostToWebview, { type: "init" }>;
 
@@ -181,7 +181,10 @@ export function VsCodeEditorShell({ init }: { init: InitMessage }) {
             setIsDirty(message.isDirty);
             return;
           case "theme":
-            useThemeStore.getState().setTheme(message.theme);
+            setThemeKind(message.theme);
+            return;
+          case "themeSetting":
+            setThemeSetting(message.setting);
             return;
           case "filesChanged":
             void loadVaultFiles(init.folderPath, init.filePath);

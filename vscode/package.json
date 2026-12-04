@@ -94,6 +94,40 @@
         "category": "ScribeDog"
       }
     ],
+    "configuration": {
+      "title": "ScribeDog",
+      "properties": {
+        "scribedog.theme": {
+          "type": "string",
+          "default": "vscode",
+          "enum": [
+            "vscode",
+            "scribedog",
+            "sepia",
+            "fjord",
+            "fireside",
+            "midnight"
+          ],
+          "enumItemLabels": [
+            "VS Code",
+            "ScribeDog",
+            "%config.theme.sepia%",
+            "%config.theme.fjord%",
+            "%config.theme.fireside%",
+            "%config.theme.midnight%"
+          ],
+          "enumDescriptions": [
+            "%config.theme.vscode%",
+            "%config.theme.scribedog%",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "markdownDescription": "%config.theme%"
+        }
+      }
+    },
     "menus": {
       "editor/title": [
         {

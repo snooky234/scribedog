@@ -9,5 +9,12 @@
   "command.toggleZen": "Zen-Modus umschalten",
   "command.insertIntoNote": "In ScribeDog-Notiz einfügen",
   "command.insertImage": "Bild einfügen…",
-  "command.toggleDetails": "Details-Panel umschalten"
+  "command.toggleDetails": "Details-Panel umschalten",
+  "config.theme": "Farben des ScribeDog-Editors.",
+  "config.theme.vscode": "Folgt dem aktiven VS-Code-Theme",
+  "config.theme.scribedog": "ScribeDog hell oder dunkel, je nachdem ob VS Code hell oder dunkel ist",
+  "config.theme.sepia": "Sepia",
+  "config.theme.fjord": "Fjord",
+  "config.theme.fireside": "Kaminabend",
+  "config.theme.midnight": "Mitternacht"
 }

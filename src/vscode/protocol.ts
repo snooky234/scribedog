@@ -9,6 +9,20 @@ export const VAULT_ROOT = "/vault";
 
 export type ThemeKind = "light" | "dark";
 
+/**
+ * Values of the setting `scribedog.theme` (vscode/package.json lists the
+ * same): "vscode" builds the colours from the active VS Code theme,
+ * "scribedog" is the built-in light or dark theme following VS Code's kind,
+ * the rest are ScribeDog's shipped templates (lib/theme/presets.ts).
+ */
+export const THEME_SETTINGS = ["vscode", "scribedog", "sepia", "fjord", "fireside", "midnight"] as const;
+export type ThemeSetting = (typeof THEME_SETTINGS)[number];
+export const DEFAULT_THEME_SETTING: ThemeSetting = "vscode";
+
+export function isThemeSetting(value: unknown): value is ThemeSetting {
+  return typeof value === "string" && (THEME_SETTINGS as readonly string[]).includes(value);
+}
+
 export type VaultRpcMethod =
   | "exists"
   | "stat"
@@ -65,6 +79,7 @@ export type HostToWebview =
       filePath: string;
       language: string;
       theme: ThemeKind;
+      themeSetting: ThemeSetting;
       isDirty: boolean;
     }
   /** The document changed outside the webview (undo from the menu, git, the text editor). */
@@ -74,6 +89,7 @@ export type HostToWebview =
   | { type: "rpcResult"; id: number; ok: false; error: string; code?: "NotFound" }
   | { type: "dirty"; isDirty: boolean }
   | { type: "theme"; theme: ThemeKind }
+  | { type: "themeSetting"; setting: ThemeSetting }
   | { type: "command"; name: "toggleZen" | "toggleDetails" | "find" }
   /** A note was created, deleted or renamed in the workspace. */
   | { type: "filesChanged" }

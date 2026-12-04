@@ -1,6 +1,14 @@
 import * as vscode from "vscode";
 
-import { VAULT_ROOT, type HostToWebview, type ThemeKind, type WebviewToHost } from "../../src/vscode/protocol";
+import {
+  DEFAULT_THEME_SETTING,
+  isThemeSetting,
+  VAULT_ROOT,
+  type HostToWebview,
+  type ThemeKind,
+  type ThemeSetting,
+  type WebviewToHost
+} from "../../src/vscode/protocol";
 import type { RoundtripStore } from "./roundtrip";
 import {
   conventionsOf,
@@ -18,6 +26,12 @@ const FLUSH_TIMEOUT_MS = 1200;
 
 function themeKindOf(kind: vscode.ColorThemeKind): ThemeKind {
   return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight ? "light" : "dark";
+}
+
+/** `scribedog.theme`; an unknown value (a hand-edited settings.json) is the default. */
+function themeSetting(): ThemeSetting {
+  const value = vscode.workspace.getConfiguration("scribedog").get<unknown>("theme");
+  return isThemeSetting(value) ? value : DEFAULT_THEME_SETTING;
 }
 
 function nonce(): string {
@@ -93,6 +107,11 @@ class EditorSession implements vscode.Disposable {
       vscode.window.onDidChangeActiveColorTheme((theme) => {
         this.post({ type: "theme", theme: themeKindOf(theme.kind) });
       }),
+      vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration("scribedog.theme")) {
+          this.post({ type: "themeSetting", setting: themeSetting() });
+        }
+      }),
       panel.onDidChangeViewState(() => {
         if (panel.active) {
           provider.setActiveSession(this);
@@ -138,6 +157,7 @@ class EditorSession implements vscode.Disposable {
           filePath: this.filePath,
           language: vscode.env.language,
           theme: themeKindOf(vscode.window.activeColorTheme.kind),
+          themeSetting: themeSetting(),
           isDirty: this.document.isDirty
         });
         if (this.panel.active) {

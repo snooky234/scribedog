@@ -9,5 +9,12 @@
   "command.toggleZen": "Zen モードの切り替え",
   "command.insertIntoNote": "ScribeDog ノートに挿入",
   "command.insertImage": "画像を挿入…",
-  "command.toggleDetails": "詳細パネルの切り替え"
+  "command.toggleDetails": "詳細パネルの切り替え",
+  "config.theme": "ScribeDog エディターの配色。",
+  "config.theme.vscode": "VS Code のアクティブなテーマに合わせる",
+  "config.theme.scribedog": "VS Code のライト/ダークに合わせた ScribeDog のライトまたはダーク",
+  "config.theme.sepia": "セピア",
+  "config.theme.fjord": "フィヨルド",
+  "config.theme.fireside": "暖炉",
+  "config.theme.midnight": "真夜中"
 }

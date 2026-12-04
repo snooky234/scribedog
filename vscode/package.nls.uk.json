@@ -9,5 +9,12 @@
   "command.toggleZen": "Перемкнути режим Zen",
   "command.insertIntoNote": "Вставити в нотатку ScribeDog",
   "command.insertImage": "Вставити зображення…",
-  "command.toggleDetails": "Перемкнути панель відомостей"
+  "command.toggleDetails": "Перемкнути панель відомостей",
+  "config.theme": "Кольори редактора ScribeDog.",
+  "config.theme.vscode": "Слідувати активній темі VS Code",
+  "config.theme.scribedog": "Світла або темна тема ScribeDog залежно від теми VS Code",
+  "config.theme.sepia": "Сепія",
+  "config.theme.fjord": "Фіорд",
+  "config.theme.fireside": "Біля каміна",
+  "config.theme.midnight": "Опівніч"
 }

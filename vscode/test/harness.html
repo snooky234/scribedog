@@ -82,6 +82,7 @@
                     filePath: "/vault/" + file,
                     language: params.get("lang") ?? "en",
                     theme: params.get("theme") ?? "dark",
+                    themeSetting: params.get("themeSetting") ?? "vscode",
                     isDirty: false
                   });
                 });
@@ -99,6 +100,7 @@
         };
         window.__hostFlush = (requestId) => reply({ type: "flush", requestId });
         window.__hostInsert = (entries) => reply({ type: "insertFiles", entries });
+        window.__hostThemeSetting = (setting) => reply({ type: "themeSetting", setting });
       })();
     </script>
     <script type="module" src="../dist/webview/webview.js"></script>

@@ -151,9 +151,29 @@ Zen mode, so the side bar, the panel and the tabs go away as well.
 
 ## Theme and language
 
-The editor follows VS Code: a light VS Code theme gives the light editor, a
-dark one the dark editor. The editor's language is VS Code's display
-language, or English when ScribeDog does not have that language.
+By default the editor takes its colours from the active VS Code theme: page,
+text and link colour come from the theme, so the editor looks like part of
+VS Code with Dracula, Solarized or any other theme. Switching the VS Code
+theme changes the editor right away.
+
+The setting **ScribeDog: Theme** (`scribedog.theme`) picks something else:
+
+| Value | Colours |
+|---|---|
+| `vscode` (default) | Taken from the active VS Code theme |
+| `scribedog` | ScribeDog's own light or dark theme, light or dark like VS Code |
+| `sepia`, `fjord`, `fireside`, `midnight` | One of ScribeDog's theme templates |
+
+```json
+"scribedog.theme": "sepia"
+```
+
+Callouts, highlights and the review colours keep ScribeDog's own colours in
+every theme, so a warning stays yellow and a danger callout red. Custom themes
+you made in the ScribeDog app are not available in the extension.
+
+The editor's language is VS Code's display language, or English when
+ScribeDog does not have that language.
 
 ## What is not included
 

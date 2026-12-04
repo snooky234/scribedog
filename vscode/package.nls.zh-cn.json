@@ -9,5 +9,12 @@
   "command.toggleZen": "切换 Zen 模式",
   "command.insertIntoNote": "插入到 ScribeDog 笔记",
   "command.insertImage": "插入图片…",
-  "command.toggleDetails": "切换详细信息面板"
+  "command.toggleDetails": "切换详细信息面板",
+  "config.theme": "ScribeDog 编辑器的配色。",
+  "config.theme.vscode": "跟随当前 VS Code 主题",
+  "config.theme.scribedog": "ScribeDog 浅色或深色，跟随 VS Code 的浅色或深色",
+  "config.theme.sepia": "复古棕",
+  "config.theme.fjord": "峡湾",
+  "config.theme.fireside": "炉边",
+  "config.theme.midnight": "午夜"
 }
