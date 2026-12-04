@@ -1,0 +1,12 @@
+{
+  "ScribeDog: {0}": "ScribeDog: {0}",
+  "Round trip lossless": "Andata e ritorno senza perdite",
+  "Round trip changes 1 line": "Andata e ritorno modifica 1 riga",
+  "Round trip changes {0} lines": "Andata e ritorno modifica {0} righe",
+  "Compares the file with what ScribeDog would write on the next save. Click to see the diff.": "Confronta il file con ciò che ScribeDog scriverebbe al prossimo salvataggio. Fai clic per vedere le differenze.",
+  "ScribeDog: This file has not been measured yet.": "ScribeDog: questo file non è ancora stato misurato.",
+  "{0}: file ↔ ScribeDog output": "{0}: file ↔ output di ScribeDog",
+  "Images": "Immagini",
+  "Insert": "Inserisci",
+  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: apri prima una nota nell'editor ScribeDog."
+}

@@ -1,0 +1,13 @@
+{
+  "displayName": "ScribeDog",
+  "description": "VS Code 用の ScribeDog WYSIWYG Markdown エディター。表、注記、Mermaid、画像、描画をプレーンな Markdown として保存します。",
+  "editor.displayName": "ScribeDog",
+  "virtualWorkspaces": "ScribeDog はローカルのファイルシステムから画像とノートを読み込みます。",
+  "command.openInScribeDog": "ScribeDog で開く",
+  "command.openAsText": "テキストとして開く",
+  "command.showRoundtripDiff": "ラウンドトリップの差分を表示",
+  "command.toggleZen": "Zen モードの切り替え",
+  "command.insertIntoNote": "ScribeDog ノートに挿入",
+  "command.insertImage": "画像を挿入…",
+  "command.toggleDetails": "詳細パネルの切り替え"
+}

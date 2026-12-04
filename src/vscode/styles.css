@@ -1,0 +1,29 @@
+/* The app's full stylesheet, unchanged: tokens, editor, toolbar, details
+   panel, Zen mode. What the VS Code editor leaves out (AI, reminders, page
+   breaks, print, zoom, vault search) is hidden by the platform's feature
+   flags, not here. */
+@import "../App.css";
+
+/* Only the document column of the app's workspace grid exists here: no file
+   tree, no resizer, no chat. */
+.vscode-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The VS Code tab is already a frame; the app's outer margin would waste
+   room on every side. */
+.vscode-shell .workspace {
+  padding: 0.5rem;
+}
+
+/* Toolbar slot and body, without the title row (the file name is VS Code's
+   tab). Zen mode keeps its own single-row template. */
+.workspace-grid:not(.workspace-grid--zen) .vscode-card.detail-panel__card--document:has(> .detail-panel__toolbar) {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* VS Code puts its own padding and font on the webview body. */
+body {
+  padding: 0;
+  margin: 0;
+}

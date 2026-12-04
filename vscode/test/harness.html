@@ -1,0 +1,106 @@
+<!doctype html>
+<!--
+  The webview bundle in a plain browser, with a stand-in for the extension
+  host: answers "ready" with the note given as ?file=..., serves the vault
+  from ../sample over HTTP and records everything the webview sends in
+  window.__sent. A developer tool for quick checks without starting VS Code:
+
+    npm run build:vscode              (in the repository root)
+    python -m http.server 5299        (in vscode/)
+    http://localhost:5299/test/harness.html?file=Everything.md&theme=dark
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="../dist/webview/webview.css" />
+    <title>ScribeDog Harness</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (() => {
+        const params = new URLSearchParams(location.search);
+        const file = params.get("file") ?? "Everything.md";
+        const sampleUrl = (vaultPath) =>
+          "../sample/" + vaultPath.replace(/^\/vault\/?/, "").split("/").map(encodeURIComponent).join("/");
+        const reply = (message) => window.postMessage(message, "*");
+        window.__sent = [];
+        window.__hostText = null;
+
+        async function rpc({ id, method, args }) {
+          try {
+            let value = null;
+            if (method === "readTextFile" || method === "readFile" || method === "exists" || method === "stat") {
+              const response = await fetch(sampleUrl(args[0]));
+              if (method === "exists") value = response.ok;
+              else if (!response.ok) throw Object.assign(new Error(args[0]), { notFound: true });
+              else if (method === "readTextFile") value = await response.text();
+              else if (method === "readFile") {
+                const bytes = new Uint8Array(await response.arrayBuffer());
+                // ?buffer=json: what an older host sent, a Node Buffer through JSON.
+                value = params.get("buffer") === "json" ? { type: "Buffer", data: Array.from(bytes) } : bytes;
+              }
+              else value = { isFile: true, isDirectory: false, isSymlink: false, size: 0, mtimeMs: 0, birthtimeMs: 0 };
+            } else if (method === "listMarkdownFiles") {
+              value = ["Everything.md", "Second note.md", "Foreign format.md"].map((name) => ({
+                filePath: "/vault/" + name, relativePath: name, mtimeMs: 0
+              }));
+            } else if (method === "resolveDropped") {
+              // "file:///.../sample/x" is inside the vault; an image from
+              // anywhere else counts as copied to images/ by the host.
+              value = args[0].map((entry) => {
+                const path = decodeURIComponent(entry.replace(/^file:\/\//, ""));
+                const name = path.split("/").pop();
+                const kind = /\.(png|jpe?g|gif|webp|svg)$/i.test(name) ? "image" : /\.md$/i.test(name) ? "markdown" : "other";
+                const inside = path.includes("/sample/");
+                const vaultPath = inside ? "/vault/" + path.split("/sample/")[1] : kind === "image" ? "/vault/images/example.png" : null;
+                return { name, kind, vaultPath };
+              });
+            } else if (method === "writeFile" || method === "mkdir" || method === "writeTextFile") {
+              window.__written = (window.__written ?? []).concat(args[0]);
+            } else if (method === "readDir") {
+              value = [];
+            }
+            reply({ type: "rpcResult", id, ok: true, value });
+          } catch (error) {
+            reply({ type: "rpcResult", id, ok: false, error: String(error.message), ...(error.notFound ? { code: "NotFound" } : {}) });
+          }
+        }
+
+        window.acquireVsCodeApi = () => ({
+          postMessage(message) {
+            window.__sent.push(message);
+            if (message.type === "ready") {
+              fetch(sampleUrl("/vault/" + file))
+                .then((response) => response.text())
+                .then((text) => {
+                  window.__hostText = text.replace(/\r\n/g, "\n");
+                  reply({
+                    type: "init",
+                    text: window.__hostText,
+                    folderPath: "/vault",
+                    filePath: "/vault/" + file,
+                    language: params.get("lang") ?? "en",
+                    theme: params.get("theme") ?? "dark",
+                    isDirty: false
+                  });
+                });
+            } else if (message.type === "rpc") {
+              void rpc(message);
+            } else if (message.type === "edit") {
+              window.__hostText = message.text;
+            }
+          }
+        });
+        // For tests: simulate a change from outside (VS Code undo, git, text editor).
+        window.__hostUpdate = (text) => {
+          window.__hostText = text;
+          reply({ type: "update", text });
+        };
+        window.__hostFlush = (requestId) => reply({ type: "flush", requestId });
+        window.__hostInsert = (entries) => reply({ type: "insertFiles", entries });
+      })();
+    </script>
+    <script type="module" src="../dist/webview/webview.js"></script>
+  </body>
+</html>

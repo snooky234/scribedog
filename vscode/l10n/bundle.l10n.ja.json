@@ -1,0 +1,12 @@
+{
+  "ScribeDog: {0}": "ScribeDog: {0}",
+  "Round trip lossless": "ラウンドトリップ: 変更なし",
+  "Round trip changes 1 line": "ラウンドトリップ: 1 行が変わります",
+  "Round trip changes {0} lines": "ラウンドトリップ: {0} 行が変わります",
+  "Compares the file with what ScribeDog would write on the next save. Click to see the diff.": "ファイルと、次回の保存で ScribeDog が書き込む内容を比較します。クリックすると差分を表示します。",
+  "ScribeDog: This file has not been measured yet.": "ScribeDog: このファイルはまだ測定されていません。",
+  "{0}: file ↔ ScribeDog output": "{0}: ファイル ↔ ScribeDog の出力",
+  "Images": "画像",
+  "Insert": "挿入",
+  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: 先に ScribeDog エディターでノートを開いてください。"
+}

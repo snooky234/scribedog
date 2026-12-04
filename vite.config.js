@@ -88,26 +88,56 @@ function webIndexHtml() {
 }
 // https://vite.dev/config/
 export default defineConfig(function (_a) { return __awaiter(void 0, [_a], void 0, function (_b) {
-    var isWeb;
+    var isWeb, isVsCode, platformImpl;
     var mode = _b.mode;
     return __generator(this, function (_c) {
         isWeb = mode === "web";
+        isVsCode = mode === "vscode";
+        platformImpl = isWeb
+            ? "./src/platform/web/index.ts"
+            : isVsCode
+                ? "./src/platform/vscode/index.ts"
+                : "./src/platform/desktop/index.ts";
         return [2 /*return*/, {
-                base: isWeb ? "./" : "/",
+                // The webview loads its chunks and fonts relative to the entry's webview URI.
+                base: isWeb || isVsCode ? "./" : "/",
+                // public/ holds what index.html loads (favicon, theme boot script); the
+                // webview has no index.html of its own.
+                publicDir: isVsCode ? false : "public",
                 plugins: __spreadArray([react(), tailwindcss()], (isWeb ? [webIndexHtml()] : []), true),
                 resolve: {
                     alias: {
                         "@": fileURLToPath(new URL("./src", import.meta.url)),
-                        "@platform-impl": fileURLToPath(new URL(isWeb ? "./src/platform/web/index.ts" : "./src/platform/desktop/index.ts", import.meta.url))
+                        "@platform-impl": fileURLToPath(new URL(platformImpl, import.meta.url))
                     },
                 },
                 define: {
                     __SCRIBEDOG_VERSION__: JSON.stringify(packageVersion)
                 },
-                build: {
-                    outDir: isWeb ? "dist-web" : "dist",
-                    emptyOutDir: true
-                },
+                build: isVsCode
+                    ? {
+                        outDir: "vscode/dist/webview",
+                        emptyOutDir: true,
+                        // The extension host writes the webview's HTML itself and links one
+                        // script and one stylesheet by name, so both get fixed names and
+                        // the CSS is not split per chunk.
+                        cssCodeSplit: false,
+                        // Webviews run VS Code's current Electron; no need to transpile down.
+                        target: "es2022",
+                        chunkSizeWarningLimit: 8000,
+                        rollupOptions: {
+                            input: fileURLToPath(new URL("./src/vscode/main.tsx", import.meta.url)),
+                            output: {
+                                entryFileNames: "webview.js",
+                                chunkFileNames: "chunks/[name]-[hash].js",
+                                assetFileNames: function (asset) { var _a; return ((_a = asset.names) === null || _a === void 0 ? void 0 : _a.some(function (name) { return name.endsWith(".css"); })) ? "webview.css" : "assets/[name]-[hash][extname]"; }
+                            }
+                        }
+                    }
+                    : {
+                        outDir: isWeb ? "dist-web" : "dist",
+                        emptyOutDir: true
+                    },
                 // The page map worker (src/lib/export/pageMapWorker.ts) loads pdfmake on
                 // demand, and only ES workers can split code.
                 worker: {
@@ -118,7 +148,8 @@ export default defineConfig(function (_a) { return __awaiter(void 0, [_a], void 
                 // per file with a "@vitest-environment jsdom" comment.
                 test: {
                     environment: "node",
-                    include: ["src/**/*.test.ts"],
+                    // vscode/src holds the extension host; its pure modules are tested here too.
+                    include: ["src/**/*.test.ts", "vscode/src/**/*.test.ts"],
                 },
                 // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
                 //

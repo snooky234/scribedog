@@ -1,0 +1,12 @@
+{
+  "ScribeDog: {0}": "ScribeDog: {0}",
+  "Round trip lossless": "往返无损",
+  "Round trip changes 1 line": "往返会更改 1 行",
+  "Round trip changes {0} lines": "往返会更改 {0} 行",
+  "Compares the file with what ScribeDog would write on the next save. Click to see the diff.": "将文件与 ScribeDog 下次保存时写入的内容进行比较。单击查看差异。",
+  "ScribeDog: This file has not been measured yet.": "ScribeDog：尚未测量此文件。",
+  "{0}: file ↔ ScribeDog output": "{0}：文件 ↔ ScribeDog 输出",
+  "Images": "图片",
+  "Insert": "插入",
+  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog：请先在 ScribeDog 编辑器中打开笔记。"
+}

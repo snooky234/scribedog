@@ -1,0 +1,10 @@
+**
+!dist/extension.js
+!dist/webview/**
+!package.json
+!package.nls*.json
+!l10n/**
+!README.md
+!LICENSE
+!THIRD_PARTY_LICENSES.md
+!icon.png

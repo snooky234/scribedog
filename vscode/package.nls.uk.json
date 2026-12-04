@@ -1,0 +1,13 @@
+{
+  "displayName": "ScribeDog",
+  "description": "WYSIWYG-редактор Markdown від ScribeDog для VS Code: таблиці, виноски, Mermaid, зображення та малюнки, збережені як звичайний Markdown.",
+  "editor.displayName": "ScribeDog",
+  "virtualWorkspaces": "ScribeDog читає зображення та нотатки через локальну файлову систему.",
+  "command.openInScribeDog": "Відкрити в ScribeDog",
+  "command.openAsText": "Відкрити як текст",
+  "command.showRoundtripDiff": "Показати відмінності під час збереження",
+  "command.toggleZen": "Перемкнути режим Zen",
+  "command.insertIntoNote": "Вставити в нотатку ScribeDog",
+  "command.insertImage": "Вставити зображення…",
+  "command.toggleDetails": "Перемкнути панель відомостей"
+}

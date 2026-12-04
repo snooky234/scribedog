@@ -1,0 +1,12 @@
+{
+  "ScribeDog: {0}": "ScribeDog: {0}",
+  "Round trip lossless": "Збереження без змін",
+  "Round trip changes 1 line": "Збереження змінить 1 рядок",
+  "Round trip changes {0} lines": "Збереження змінить рядків: {0}",
+  "Compares the file with what ScribeDog would write on the next save. Click to see the diff.": "Порівнює файл із тим, що ScribeDog запише під час наступного збереження. Клацніть, щоб побачити відмінності.",
+  "ScribeDog: This file has not been measured yet.": "ScribeDog: цей файл ще не перевірено.",
+  "{0}: file ↔ ScribeDog output": "{0}: файл ↔ вивід ScribeDog",
+  "Images": "Зображення",
+  "Insert": "Вставити",
+  "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog: спершу відкрийте нотатку в редакторі ScribeDog."
+}

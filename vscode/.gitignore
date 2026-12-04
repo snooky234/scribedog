@@ -1,0 +1,4 @@
+# Copied from the repository root by scripts/prepare-package.mjs.
+/LICENSE
+/THIRD_PARTY_LICENSES.md
+*.vsix

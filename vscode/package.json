@@ -1,0 +1,177 @@
+{
+  "name": "scribedog",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.27.3",
+  "publisher": "snooky234",
+  "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://github.com/snooky234/scribedog/blob/main/docs/vscode.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/snooky234/scribedog.git",
+    "directory": "vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/snooky234/scribedog/issues"
+  },
+  "qna": false,
+  "pricing": "Free",
+  "keywords": [
+    "markdown",
+    "wysiwyg",
+    "editor",
+    "notes",
+    "mermaid"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "%virtualWorkspaces%"
+    }
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "scribedog.markdownEditor",
+        "displayName": "%editor.displayName%",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "scribedog.openInScribeDog",
+        "title": "%command.openInScribeDog%",
+        "category": "ScribeDog",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "scribedog.openAsText",
+        "title": "%command.openAsText%",
+        "category": "ScribeDog",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "scribedog.showRoundtripDiff",
+        "title": "%command.showRoundtripDiff%",
+        "category": "ScribeDog"
+      },
+      {
+        "command": "scribedog.toggleZen",
+        "title": "%command.toggleZen%",
+        "category": "ScribeDog"
+      },
+      {
+        "command": "scribedog.insertIntoNote",
+        "title": "%command.insertIntoNote%",
+        "category": "ScribeDog"
+      },
+      {
+        "command": "scribedog.insertImage",
+        "title": "%command.insertImage%",
+        "category": "ScribeDog"
+      },
+      {
+        "command": "scribedog.toggleDetails",
+        "title": "%command.toggleDetails%",
+        "category": "ScribeDog"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "scribedog.openInScribeDog",
+          "when": "resourceLangId == markdown && activeEditor == workbench.editors.files.textFileEditor",
+          "group": "navigation"
+        },
+        {
+          "command": "scribedog.openAsText",
+          "when": "activeCustomEditorId == scribedog.markdownEditor",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "scribedog.openInScribeDog",
+          "when": "resourceLangId == markdown",
+          "group": "navigation@20"
+        },
+        {
+          "command": "scribedog.insertIntoNote",
+          "when": "!explorerResourceIsFolder",
+          "group": "navigation@21"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "scribedog.openAsText",
+          "when": "activeCustomEditorId == scribedog.markdownEditor"
+        },
+        {
+          "command": "scribedog.showRoundtripDiff",
+          "when": "activeCustomEditorId == scribedog.markdownEditor"
+        },
+        {
+          "command": "scribedog.toggleZen",
+          "when": "activeCustomEditorId == scribedog.markdownEditor"
+        },
+        {
+          "command": "scribedog.insertIntoNote",
+          "when": "false"
+        },
+        {
+          "command": "scribedog.insertImage",
+          "when": "activeCustomEditorId == scribedog.markdownEditor"
+        },
+        {
+          "command": "scribedog.toggleDetails",
+          "when": "activeCustomEditorId == scribedog.markdownEditor"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "scribedog.toggleDetails",
+        "key": "ctrl+shift+d",
+        "mac": "cmd+shift+d",
+        "when": "activeCustomEditorId == scribedog.markdownEditor"
+      },
+      {
+        "command": "scribedog.toggleZen",
+        "key": "ctrl+shift+y",
+        "mac": "cmd+shift+y",
+        "when": "activeCustomEditorId == scribedog.markdownEditor"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "npm run typecheck && node scripts/prepare-package.mjs && npm run build:host",
+    "build:host": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node18 --external:vscode --sourcemap --outfile=dist/extension.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.25.0",
+    "typescript": "~5.8.3"
+  }
+}

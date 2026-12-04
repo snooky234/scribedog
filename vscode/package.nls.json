@@ -1,0 +1,13 @@
+{
+  "displayName": "ScribeDog",
+  "description": "The WYSIWYG Markdown editor of ScribeDog for VS Code: tables, callouts, Mermaid, images and drawings, saved as plain Markdown.",
+  "editor.displayName": "ScribeDog",
+  "virtualWorkspaces": "ScribeDog reads images and notes through the local file system.",
+  "command.openInScribeDog": "Open in ScribeDog",
+  "command.openAsText": "Open as Text",
+  "command.showRoundtripDiff": "Show Round Trip Differences",
+  "command.toggleZen": "Toggle Zen Mode",
+  "command.insertIntoNote": "Insert into ScribeDog Note",
+  "command.insertImage": "Insert Image…",
+  "command.toggleDetails": "Toggle Details Panel"
+}
