@@ -65,6 +65,37 @@ describe("image markdown round-trip", () => {
   });
 });
 
+// README badges: a link around nothing but an image. The link used to be lost
+// on save, since the image node is a block and had nothing to carry it.
+describe("linked images", () => {
+  it("keeps the link around an image", () => {
+    const { markdown, doc } = roundTrip("[![Downloads](https://img.example/badge.svg)](https://example.com/releases)\n");
+
+    expect(findNode(doc, "image")?.attrs).toMatchObject({ linkHref: "https://example.com/releases" });
+    expect(markdown.trim()).toBe("[![Downloads](https://img.example/badge.svg)](https://example.com/releases)");
+  });
+
+  it("keeps the link's title, the image's width and a relative target", () => {
+    const markdown = '[![logo](images/logo.png "width=120")](docs/README.md "The manual")';
+
+    expect(roundTrip(markdown).markdown.trim()).toBe(markdown);
+  });
+
+  it("keeps a row of badges on consecutive lines, without empty paragraphs between them", () => {
+    const row = "[![A](a.svg)](https://a.example)\n[![B](b.svg)](https://b.example)\n![C](c.svg)";
+    const { markdown, doc } = roundTrip(`${row}\n`);
+
+    expect((doc.content ?? []).map((child) => child.type)).toEqual(["image", "image", "image"]);
+    expect(markdown.trim()).toBe(row);
+  });
+
+  it("leaves a link around text and an image to the link mark", () => {
+    const { doc } = roundTrip("[see ![A](a.svg)](https://a.example)\n");
+
+    expect(findNode(doc, "image")?.attrs?.linkHref ?? null).toBeNull();
+  });
+});
+
 // The image node is a block node, but `breaks: true` makes markdown-it put a
 // softbreak between two image lines inside one paragraph. ProseMirror then
 // splits the paragraph around each image and the leftover break becomes a
@@ -96,6 +127,29 @@ describe("line breaks around images", () => {
       "hardBreak",
       "text"
     ]);
+  });
+
+  it.each([
+    "![a](images/a.png)\n![b](images/b.png)",
+    "![a](images/a.png)\\\n![b](images/b.png)",
+    "![a](images/a.png)\n\n![b](images/b.png)",
+    "- item\n\n  ![a](images/a.png)\n  ![b](images/b.png)",
+    "Text\n\n![a](images/a.png)\n![b](images/b.png)\n\nMore text"
+  ])("writes images back with the separation the file had (%j)", (markdown) => {
+    expect(roundTrip(markdown).markdown).toBe(markdown);
+  });
+
+  it("separates an image added in the editor by a blank line", () => {
+    const editor = new Editor({
+      element: document.createElement("div"),
+      extensions: [...buildPreviewExtensions(), EditorImage],
+      content: "![a](images/a.png)\n"
+    });
+    editor.commands.insertContentAt(editor.state.doc.content.size, { type: "image", attrs: { src: "images/b.png", alt: "b" } });
+    const storage = editor.storage as { markdown?: { getMarkdown?: () => string } };
+
+    expect(storage.markdown?.getMarkdown?.().trim()).toBe("![a](images/a.png)\n\n![b](images/b.png)");
+    editor.destroy();
   });
 
   it("keeps line breaks between plain text lines as the file wrote them", () => {
