@@ -98,9 +98,9 @@ describe("line breaks around images", () => {
     ]);
   });
 
-  it("keeps hard breaks between plain text lines", () => {
+  it("keeps line breaks between plain text lines as the file wrote them", () => {
     const { markdown } = roundTrip("Test\nsecond\nthird\n");
 
-    expect(markdown.trim()).toBe("Test\\\nsecond\\\nthird");
+    expect(markdown.trim()).toBe("Test\nsecond\nthird");
   });
 });

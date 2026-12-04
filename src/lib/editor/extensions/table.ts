@@ -546,22 +546,58 @@ export const Table = BaseTable.extend({
 // the table serializer joins lines with. Outside a table it is the usual
 // backslash line break. Trailing hard breaks are dropped like the stock
 // serializer does, since they have no visible effect.
+//
+// The editor parses with `breaks: true`, so a plain line break inside a
+// paragraph is a visible break too, and both forms used to come back as the
+// backslash: every soft-wrapped paragraph of a file written elsewhere changed
+// on the first save. A break that was a plain line break in the file is
+// marked (`soft`) and written back as one. A break made in the editor
+// (Shift+Enter) stays the backslash, which every Markdown renderer shows as a
+// break, not only the ones with `breaks` on.
 export const HardBreak = BaseHardBreak.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      soft: {
+        default: false,
+        parseHTML: (element: HTMLElement) => element.getAttribute(SOFT_BREAK_ATTRIBUTE) === "true",
+        renderHTML: (attributes: { soft?: boolean }) => (attributes.soft ? { [SOFT_BREAK_ATTRIBUTE]: "true" } : {})
+      }
+    };
+  },
+
   addStorage() {
     return {
       markdown: {
         serialize(state: MarkdownSerializerState, node: ProseMirrorNode, parent: ProseMirrorNode, index: number) {
           for (let i = index + 1; i < parent.childCount; i++) {
             if (parent.child(i).type !== node.type) {
-              state.write(state.inTable ? CELL_LINE_BREAK : "\\\n");
+              state.write(state.inTable ? CELL_LINE_BREAK : node.attrs.soft ? "\n" : "\\\n");
               return;
             }
           }
         },
         parse: {
-          // handled by markdown-it
+          setup(markdownit: MarkdownIt) {
+            markdownit.use(softBreakMarkerPlugin);
+          }
         }
       }
     };
   }
 });
+
+const SOFT_BREAK_ATTRIBUTE = "data-soft-break";
+
+/** Renders a soft line break, shown as a break under `breaks: true`, as a marked <br>. */
+export function softBreakMarkerPlugin(md: MarkdownIt): void {
+  const fallback = md.renderer.rules.softbreak;
+
+  md.renderer.rules.softbreak = (tokens, index, options, env, self) => {
+    if (!options.breaks) {
+      return fallback ? fallback(tokens, index, options, env, self) : "\n";
+    }
+
+    return `<br ${SOFT_BREAK_ATTRIBUTE}="true"${options.xhtmlOut ? " /" : ""}>\n`;
+  };
+}
