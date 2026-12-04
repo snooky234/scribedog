@@ -6,6 +6,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { buildPreviewExtensions } from "@/lib/editor/extensions";
+import { calloutMarkerFor, type CalloutVariant } from "@/lib/editor/extensions/callout";
 
 const editors: Editor[] = [];
 
@@ -45,7 +46,7 @@ function listWith(item: JSONContent[]): JSONContent {
 }
 
 // Drops what loading from markdown adds on its own: the trailing empty
-// paragraph and the list's `tight` flag.
+// paragraph, the list's `tight` flag and the callout's remembered `marker`.
 function normalize(node: JSONContent): JSONContent {
   const content = node.content?.map(normalize);
   const last = content?.[content.length - 1];
@@ -54,7 +55,7 @@ function normalize(node: JSONContent): JSONContent {
     content?.pop();
   }
 
-  const { tight: _tight, ...attrs } = node.attrs ?? {};
+  const { tight: _tight, marker: _marker, ...attrs } = node.attrs ?? {};
 
   return {
     ...node,
@@ -133,6 +134,58 @@ describe("callout markdown", () => {
   });
 });
 
+describe("callout markers", () => {
+  // GitHub's five alert names and ScribeDog's own, each as the file wrote it.
+  it.each([
+    "NOTE",
+    "TIP",
+    "IMPORTANT",
+    "WARNING",
+    "CAUTION",
+    "INFO",
+    "SUCCESS",
+    "DANGER",
+    "note",
+    "Tip"
+  ])("keeps [!%s] through open and save", (marker) => {
+    const markdown = `> [!${marker}]\n> hint text`;
+
+    expect(getMarkdown(createEditor(markdown))).toBe(markdown);
+  });
+
+  it("writes GitHub's name for a callout made in the editor", () => {
+    const editor = createEditor("text\n");
+    placeCursorIn(editor, "text");
+    editor.commands.setCallout({ variant: "danger" });
+
+    expect(getMarkdown(editor)).toBe("> [!CAUTION]\n> text");
+  });
+
+  it("writes GitHub's name once the variant was changed in the editor", () => {
+    const editor = createEditor("> [!INFO]\n> hint text");
+    editor.commands.command(({ tr }) => {
+      tr.setNodeAttribute(0, "variant", "success");
+      return true;
+    });
+
+    expect(getMarkdown(editor)).toBe("> [!TIP]\n> hint text");
+  });
+
+  it("maps each variant to a marker GitHub renders as an alert", () => {
+    expect(["success", "info", "warning", "danger"].map((variant) => calloutMarkerFor(variant as CalloutVariant, null))).toEqual([
+      "TIP",
+      "NOTE",
+      "WARNING",
+      "CAUTION"
+    ]);
+  });
+
+  it("keeps an alias only while it still names the variant", () => {
+    expect(calloutMarkerFor("danger", "IMPORTANT")).toBe("IMPORTANT");
+    expect(calloutMarkerFor("info", "IMPORTANT")).toBe("NOTE");
+  });
+});
+
 describe("setCallout", () => {
   it("wraps a top-level paragraph", () => {
     const editor = createEditor("text\n");
@@ -156,7 +209,7 @@ describe("setCallout", () => {
 
     expect(list?.content?.[0].content).toEqual([
       paragraph("one"),
-      { type: "callout", attrs: { variant: "danger" }, content: [{ type: "paragraph", attrs: { reminder: null } }] }
+      { type: "callout", attrs: { variant: "danger", marker: null }, content: [{ type: "paragraph", attrs: { reminder: null } }] }
     ]);
     expect(list?.content?.[1].content).toEqual([paragraph("two")]);
 
@@ -165,7 +218,7 @@ describe("setCallout", () => {
 
     expect(json(editor).content?.[0].content?.[0].content?.[1]).toEqual({
       type: "callout",
-      attrs: { variant: "danger" },
+      attrs: { variant: "danger", marker: null },
       content: [paragraph("hint")]
     });
   });
@@ -175,7 +228,7 @@ describe("setCallout", () => {
     placeCursorIn(editor, "sub");
 
     expect(editor.commands.setCallout({ variant: "info" })).toBe(true);
-    expect(getMarkdown(editor)).toContain("  - sub\n\n    > [!INFO]");
+    expect(getMarkdown(editor)).toContain("  - sub\n\n    > [!NOTE]");
   });
 
   it("wraps a later paragraph of a list item", () => {

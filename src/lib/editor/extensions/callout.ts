@@ -15,13 +15,29 @@ export const CALLOUT_VARIANTS: CalloutVariant[] = ["success", "info", "warning",
 
 const DEFAULT_VARIANT: CalloutVariant = "info";
 
-// The uppercase marker written into `> [!MARKER]` per variant.
+// The marker written into `> [!MARKER]` for a callout made in the editor, or
+// one whose variant was changed there: GitHub's alert names, since GitHub
+// shows any other marker as a plain quote. A callout read from a file keeps
+// the marker it was written with as long as its variant stays the same (the
+// `marker` attribute), so opening and saving a note never renames its
+// "[!INFO]" to "[!NOTE]" or the other way round.
 const CALLOUT_MARKERS: Record<CalloutVariant, string> = {
-  success: "SUCCESS",
-  info: "INFO",
+  success: "TIP",
+  info: "NOTE",
   warning: "WARNING",
-  danger: "DANGER"
+  danger: "CAUTION"
 };
+
+const MARKER_ATTRIBUTE = "data-callout-marker";
+
+/** The marker to write: the one the file had, unless it no longer names the variant. */
+export function calloutMarkerFor(variant: CalloutVariant, originalMarker: unknown): string {
+  if (typeof originalMarker === "string" && VARIANT_ALIASES[originalMarker.toLowerCase()] === variant) {
+    return originalMarker;
+  }
+
+  return CALLOUT_MARKERS[variant];
+}
 
 // Accepts the four canonical markers plus common synonyms from other tools so
 // documents written elsewhere still round-trip into the right banner.
@@ -109,6 +125,7 @@ export function calloutMarkdownItPlugin(md: MarkdownIt): void {
 
       open.tag = "div";
       open.attrSet("data-callout", variant);
+      open.attrSet(MARKER_ATTRIBUTE, match[1]);
       tokens[closeIndex].tag = "div";
 
       // Strip the "[!VARIANT]" marker from the first paragraph. markdown-it puts
@@ -171,6 +188,13 @@ export const Callout = Node.create({
         default: DEFAULT_VARIANT,
         parseHTML: (element) => normalizeVariant(element.getAttribute("data-callout")),
         renderHTML: (attributes) => ({ "data-callout": normalizeVariant(attributes.variant) })
+      },
+      // The marker as the file spelled it ("NOTE", "info", "Tip"), null for a
+      // callout made in the editor.
+      marker: {
+        default: null,
+        parseHTML: (element) => element.getAttribute(MARKER_ATTRIBUTE),
+        renderHTML: (attributes) => (attributes.marker ? { [MARKER_ATTRIBUTE]: attributes.marker } : {})
       }
     };
   },
@@ -249,7 +273,7 @@ export const Callout = Node.create({
       markdown: {
         serialize(state: MarkdownSerializerState, node: ProseMirrorNode) {
           const variant = normalizeVariant(node.attrs.variant);
-          const marker = CALLOUT_MARKERS[variant];
+          const marker = calloutMarkerFor(variant, node.attrs.marker);
 
           // The marker gets its own write so the line break after it picks up
           // the enclosing indentation. Baked into the first delimiter, the
