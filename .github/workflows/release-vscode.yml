@@ -1,0 +1,198 @@
+name: Release VS Code extension
+
+# The VS Code extension ships the editor of the very same release, so it rides
+# on the same tag as the desktop app and the server image, with the same
+# version number. Every app release is an extension update.
+#
+# Three destinations, each independent of the others:
+#   1. the .vsix on the GitHub release (always, no store account needed);
+#   2. the VS Code Marketplace, through Trusted Publishing (OIDC): no token,
+#      the Marketplace trusts this repository and exactly this workflow file.
+#      Renaming this file breaks publishing until the publisher's policy is
+#      changed to match. Runs only once the repository variable
+#      VSCODE_MARKETPLACE_ENABLED is "true";
+#   3. Open VSX, with the token in the secret OVSX_PAT. Skipped while the
+#      secret is not set.
+# A destination that is not set up yet is skipped, not failed.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to package, e.g. 0.28.0 (the tag v<version> must exist for the GitHub release upload)'
+        required: true
+
+# A second run for the same tag would race the first one on the stores, which
+# refuse a version they already have. Queue it instead.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    # Windows, like the desktop release: THIRD_PARTY_LICENSES.md is generated
+    # there, and npm installs platform-specific packages, so the license check
+    # has to see the same tree.
+    runs-on: windows-latest
+    # bash: a multi-line pwsh step only fails on its last command.
+    defaults:
+      run:
+        shell: bash
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            version="${{ inputs.version }}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+
+          manifest=$(node -p "require('./package.json').version")
+
+          if [ "$version" != "$manifest" ]; then
+            echo "Tag says $version but package.json says $manifest; bump the manifests first." >&2
+            exit 1
+          fi
+
+          # The Marketplace accepts only major.minor.patch.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The Marketplace accepts only plain versions (x.y.z), not $version." >&2
+            exit 1
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # The license check reads the Rust dependency graph and the server's
+      # production packages too, since the file covers every ScribeDog build.
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix server
+          npm ci --prefix vscode
+
+      - name: Check third-party licenses
+        run: npm run licenses:check
+
+      # pwsh: started from Git Bash, vitest sees the drive letter in lower
+      # case and every suite fails to load its config.
+      - name: Test
+        shell: pwsh
+        run: npm test
+
+      - name: Set extension version
+        run: npm --prefix vscode pkg set "version=${{ steps.version.outputs.version }}"
+
+      - name: Build
+        run: npm run build:vscode
+
+      - name: Package
+        working-directory: vscode
+        run: npx vsce package --no-dependencies --out "scribedog-${{ steps.version.outputs.version }}.vsix"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: vscode/scribedog-${{ steps.version.outputs.version }}.vsix
+          if-no-files-found: error
+
+  github-release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: vsix
+
+      # release.yml creates the release while it builds the installers, which
+      # takes much longer than this workflow. Wait for it rather than create
+      # one here with a different title and text.
+      - name: Attach to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.package.outputs.version }}
+        run: |
+          for attempt in $(seq 1 120); do
+            if gh release view "$TAG" > /dev/null 2>&1; then
+              gh release upload "$TAG" "scribedog-${{ needs.package.outputs.version }}.vsix" --clobber
+              exit 0
+            fi
+            sleep 30
+          done
+
+          echo "No GitHub release for $TAG after an hour." >&2
+          exit 1
+
+  marketplace:
+    needs: package
+    if: vars.VSCODE_MARKETPLACE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Trusted Publishing: vsce trades this job's OIDC token for a short-lived
+      # Marketplace token. No secret is involved.
+      id-token: write
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Download artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: vsix
+
+      - name: Publish to the VS Code Marketplace
+        run: npx --yes @vscode/vsce@3 publish --oidc --packagePath "scribedog-${{ needs.package.outputs.version }}.vsix"
+
+  open-vsx:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Download artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: vsix
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "OVSX_PAT is not set; skipping Open VSX."
+            exit 0
+          fi
+
+          npx --yes ovsx publish "scribedog-${{ needs.package.outputs.version }}.vsix" --pat "$OVSX_PAT"
