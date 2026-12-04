@@ -213,8 +213,14 @@ function restoreListLeadParagraphs(element: HTMLElement): void {
     const item = pre.parentElement;
 
     // Text before the block ("4. Install:" plus a fence) is a first line
-    // already.
-    if (!item || item.firstElementChild !== pre) {
+    // already. A checklist item's checkbox is not: it is still an <input> here
+    // (tiptap-markdown's task item step removes it later), and a tight
+    // checklist puts the fence right after it.
+    const firstBlock = [...(item?.children ?? [])].find(
+      (child) => !(child.tagName === "INPUT" && child.getAttribute("type") === "checkbox")
+    );
+
+    if (!item || firstBlock !== pre) {
       return false;
     }
 

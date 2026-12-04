@@ -13,7 +13,27 @@ type MarkdownItToken = Parameters<MarkdownIt["renderer"]["renderToken"]>[0][numb
 // into <ol data-type="taskList">, but the base extension only recognizes
 // <ul data-type="taskList"> when parsing. Without this extension the "[ ]"
 // brackets render as plain text instead of a clickable checkbox.
+//
+// tiptap-markdown gives bullet and ordered lists a `tight` attribute (no blank
+// line between the items) and its list serializer reads it, but it leaves the
+// task list out of that set. The serializer then found no flag and wrote every
+// checklist loose: "- [ ] a" and "- [x] b" on consecutive lines came back
+// with a blank line between them on the first save. Same rule as
+// tiptap-markdown's: a list is tight when markdown-it rendered its items
+// without paragraphs.
 export const TaskList = BaseTaskList.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      tight: {
+        default: true,
+        parseHTML: (element: HTMLElement) =>
+          element.getAttribute("data-tight") === "true" || !element.querySelector("p"),
+        renderHTML: (attributes: { tight?: boolean }) => (attributes.tight ? { "data-tight": "true" } : {})
+      }
+    };
+  },
+
   parseHTML() {
     return [
       { tag: 'ul[data-type="taskList"]', priority: 51 },
