@@ -797,6 +797,22 @@
   height: auto;
 }
 
+/* Mermaid puts edge labels on a grey box of its own (34% grey in the dark
+   theme, which reads as a stray patch on any page that is not Mermaid's).
+   The label sits on the page colour instead: it still cuts the line it
+   belongs to, and it follows every theme. Mermaid's rules are scoped to the
+   diagram's id, hence !important. */
+.mermaid-diagram svg .edgeLabel,
+.mermaid-diagram svg .edgeLabel p,
+.mermaid-diagram svg .labelBkg {
+  background-color: rgb(var(--surface-rgb)) !important;
+}
+
+.mermaid-diagram svg .edgeLabel rect {
+  fill: rgb(var(--surface-rgb)) !important;
+  opacity: 1 !important;
+}
+
 .mermaid-diagram__error {
   margin: -0.5rem 0 1.25rem;
   padding: 0.5rem 0.75rem;
