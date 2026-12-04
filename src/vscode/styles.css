@@ -27,3 +27,12 @@ body {
   padding: 0;
   margin: 0;
 }
+
+/* The selection the editor paints itself while the focus is elsewhere, for
+   example in a code agent's chat after "Send to code agent". The app's
+   tint is a faint grey that disappears on most VS Code themes, so with the
+   VS Code theme's colours it takes the colour VS Code's own text editor
+   gives an unfocused selection. */
+.scribedog-vscode-colors .editor-view__surface .pm-inactive-selection {
+  background: var(--vscode-editor-inactiveSelectionBackground, rgba(var(--selection-rgb), 0.26));
+}

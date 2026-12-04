@@ -18,6 +18,14 @@ let observer: MutationObserver | null = null;
  *  (the store setting its own variables on <html>) does nothing. */
 let appliedColors = "";
 
+/** On <html> while the editor wears the VS Code theme's colours, for the few
+ *  rules in styles.css that take a VS Code colour directly. */
+const VSCODE_COLORS_CLASS = "scribedog-vscode-colors";
+
+function markVsCodeColors(on: boolean): void {
+  document.documentElement.classList.toggle(VSCODE_COLORS_CLASS, on);
+}
+
 function readVariable(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name);
 }
@@ -29,10 +37,12 @@ function applyVsCodeColors(): void {
   if (!theme) {
     // Outside VS Code (the test harness) or an unreadable theme.
     appliedColors = "";
+    markVsCodeColors(false);
     store.setTheme(kind);
     return;
   }
 
+  markVsCodeColors(true);
   const colors = JSON.stringify(theme);
   const key = customThemeKey(VSCODE_THEME_ID);
 
@@ -55,6 +65,7 @@ function apply(): void {
   }
 
   appliedColors = "";
+  markVsCodeColors(false);
   useThemeStore.getState().setTheme(setting === "scribedog" ? kind : presetThemeKey(setting));
 }
 
