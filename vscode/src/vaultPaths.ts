@@ -55,6 +55,29 @@ export function vaultSegments(path: unknown): string[] {
     .filter((segment) => segment.length > 0);
 }
 
+const META_FOLDER = ".scribedog";
+
+/**
+ * The segments of a path the webview may write to, or a refusal. A name
+ * starting with a dot is off limits, except ScribeDog's own metadata folder:
+ * the editor never writes anywhere else with such a name, while `.git/hooks`,
+ * `.vscode/tasks.json` or `.envrc` are where a written file turns into code
+ * that runs. This keeps a flaw in the webview from becoming more than that.
+ */
+export function writableVaultSegments(path: unknown): string[] {
+  const segments = vaultSegments(path);
+
+  if (segments.length === 0) {
+    throw new VaultPathError(`Not writable: ${String(path)}`);
+  }
+
+  if (segments[0] !== META_FOLDER && segments.some((segment) => segment.startsWith("."))) {
+    throw new VaultPathError(`Not writable: ${String(path)}`);
+  }
+
+  return segments;
+}
+
 /**
  * The virtual path of a file inside the root, or null when it lies outside.
  * `ignoreCase` is for Windows file URIs: a drag can spell the drive "C:"

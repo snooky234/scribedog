@@ -1,11 +1,12 @@
 import * as vscode from "vscode";
 
 import { VAULT_ROOT, type DroppedFile, type VaultRpcMethod } from "../../src/vscode/protocol";
-import { toVaultPath, VaultPathError, vaultSegments } from "./vaultPaths";
+import { toVaultPath, VaultPathError, vaultSegments, writableVaultSegments } from "./vaultPaths";
 
 // The vault storage the webview calls over RPC (src/platform/vscode/), on
 // top of vscode.workspace.fs. Every path from the webview goes through
-// vaultSegments (vaultPaths.ts) before it touches the filesystem.
+// vaultSegments (vaultPaths.ts) before it touches the filesystem, and every
+// path it writes, moves or deletes through writableVaultSegments.
 
 /** A workspace URI as the webview sees it: /vault/..., or null outside the root. */
 export function vaultPathOf(root: vscode.Uri, uri: vscode.Uri): string | null {
@@ -43,6 +44,10 @@ export class VaultBridge {
     return segments.length === 0 ? this.root : vscode.Uri.joinPath(this.root, ...segments);
   }
 
+  writableUriOf(path: unknown): vscode.Uri {
+    return vscode.Uri.joinPath(this.root, ...writableVaultSegments(path));
+  }
+
   async call(method: VaultRpcMethod, args: unknown[]): Promise<unknown> {
     const fs = vscode.workspace.fs;
 
@@ -75,12 +80,17 @@ export class VaultBridge {
         }));
       }
       case "mkdir":
-        await fs.createDirectory(this.uriOf(args[0]));
+        // The root exists already, and is no place to create.
+        if (vaultSegments(args[0]).length === 0) {
+          return null;
+        }
+
+        await fs.createDirectory(this.writableUriOf(args[0]));
         return null;
       case "readTextFile":
         return new TextDecoder().decode(await fs.readFile(this.uriOf(args[0])));
       case "writeTextFile":
-        await fs.writeFile(this.uriOf(args[0]), new TextEncoder().encode(String(args[1])));
+        await fs.writeFile(this.writableUriOf(args[0]), new TextEncoder().encode(String(args[1])));
         return null;
       case "readFile":
         // A copy into a plain Uint8Array: fs.readFile hands back a Node
@@ -91,16 +101,16 @@ export class VaultBridge {
       case "resolveDropped":
         return await this.resolveDropped(args);
       case "writeFile":
-        await fs.writeFile(this.uriOf(args[0]), toBytes(args[1]));
+        await fs.writeFile(this.writableUriOf(args[0]), toBytes(args[1]));
         return null;
       case "rename":
-        await fs.rename(this.uriOf(args[0]), this.uriOf(args[1]), { overwrite: false });
+        await fs.rename(this.writableUriOf(args[0]), this.writableUriOf(args[1]), { overwrite: false });
         return null;
       case "remove": {
         const options = (args[1] ?? {}) as { recursive?: boolean };
         // The trash, not a hard delete: the editor runs on real
         // repositories, so anything it removes must be recoverable.
-        await fs.delete(this.uriOf(args[0]), { recursive: options.recursive === true, useTrash: true });
+        await fs.delete(this.writableUriOf(args[0]), { recursive: options.recursive === true, useTrash: true });
         return null;
       }
       case "listMarkdownFiles": {

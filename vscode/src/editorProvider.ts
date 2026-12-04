@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 
 import {
@@ -41,14 +42,7 @@ function shortcutSetting(): unknown {
 }
 
 function nonce(): string {
-  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-  let value = "";
-
-  for (let index = 0; index < 32; index += 1) {
-    value += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-
-  return value;
+  return randomBytes(24).toString("base64");
 }
 
 function rangeOf(document: vscode.TextDocument, replacement: TextReplacement): vscode.Range {

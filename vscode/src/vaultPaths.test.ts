@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toVaultPath, vaultSegments, VaultPathError } from "./vaultPaths";
+import { toVaultPath, vaultSegments, VaultPathError, writableVaultSegments } from "./vaultPaths";
 
 const root = { scheme: "file", authority: "", path: "/c:/Users/me/notes" };
 const file = (path: string) => ({ scheme: "file", authority: "", path });
@@ -24,6 +24,26 @@ describe("vaultSegments", () => {
     null
   ])("refuses %j", (path) => {
     expect(() => vaultSegments(path)).toThrow(VaultPathError);
+  });
+});
+
+describe("writableVaultSegments", () => {
+  it("accepts notes, images and ScribeDog's metadata", () => {
+    expect(writableVaultSegments("/vault/docs/spec.md")).toEqual(["docs", "spec.md"]);
+    expect(writableVaultSegments("/vault/images/a.png")).toEqual(["images", "a.png"]);
+    expect(writableVaultSegments("/vault/.scribedog/placemarks.json")).toEqual([".scribedog", "placemarks.json"]);
+  });
+
+  it.each([
+    "/vault",
+    "/vault/.git/hooks/pre-commit",
+    "/vault/.vscode/tasks.json",
+    "/vault/.envrc",
+    "/vault/docs/.github/workflows/x.yml",
+    "/vault/docs/../.git/config",
+    "/vault/../x.md"
+  ])("refuses %j", (path) => {
+    expect(() => writableVaultSegments(path)).toThrow(VaultPathError);
   });
 });
 
