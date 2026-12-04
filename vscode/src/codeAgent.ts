@@ -67,7 +67,10 @@ function textTabOf(uri: vscode.Uri): vscode.Tab | undefined {
 async function runOnTextSelection(document: vscode.TextDocument, range: vscode.Range, command: string): Promise<void> {
   const wasOpen = textTabOf(document.uri) !== undefined;
 
-  await vscode.window.showTextDocument(document, { selection: range, preview: true, preserveFocus: false });
+  // Not as a preview: a preview tab replaces the group's current preview tab,
+  // and a note opened with a single click in the explorer is one. The note
+  // would be gone once the text tab is closed again.
+  await vscode.window.showTextDocument(document, { selection: range, preview: false, preserveFocus: false });
   await vscode.commands.executeCommand(command);
 
   if (!wasOpen) {
