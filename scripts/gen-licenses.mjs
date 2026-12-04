@@ -1,12 +1,18 @@
 // Regenerates THIRD_PARTY_LICENSES.md from the installed npm packages
-// (production tree, with full license texts) and the Rust dependency graph
-// (cargo metadata, Windows target). Run from anywhere: node scripts/gen-licenses.mjs
+// (production tree, with full license texts and NOTICE files) and the Rust
+// dependency graph (cargo metadata, Windows target). Run from anywhere:
+// node scripts/gen-licenses.mjs (npm run licenses).
+//
+// With --check it writes nothing and fails when the generated text differs
+// from the checked-in file, so a release cannot ship a new dependency without
+// its license notice (npm run licenses:check).
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const checkOnly = process.argv.includes('--check');
 
 const NOTO_EMOJI_OFL = `Copyright 2013 Google LLC
 
@@ -102,13 +108,30 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.`;
 
+// The OFL text without Noto Emoji's copyright line, for the other bundled fonts.
+const OFL_BODY = NOTO_EMOJI_OFL.slice(NOTO_EMOJI_OFL.indexOf('This Font Software'));
+
+// Apache-2.0 (section 4d) asks for a package's NOTICE file to travel with it,
+// next to the license text.
+const NOTICE_FILES = ['NOTICE', 'NOTICE.md', 'NOTICE.txt'];
+
+function readNotice(packagePath) {
+  for (const name of NOTICE_FILES) {
+    const file = join(packagePath, name);
+    if (existsSync(file)) return readFileSync(file, 'utf8').trim();
+  }
+  return null;
+}
+
 // --- npm ---
 // Two separate npm trees ship independently: the root package (desktop app +
 // web frontend) and server/ (the server edition's own production deps, e.g.
 // fastify) — server/ is not an npm workspace of root, so each needs its own
 // license-checker pass or the server's deps go undocumented.
 function readProductionLicenses(cwd) {
-  const raw = execSync('npx --yes license-checker --production --json', {
+  // Pinned, so a new release of the tool cannot change the output and fail
+  // the --check in CI on its own.
+  const raw = execSync('npx --yes license-checker@25.0.1 --production --json', {
     cwd,
     maxBuffer: 64 * 1024 * 1024,
     shell: true
@@ -137,6 +160,10 @@ for (const name of names) {
       out += '<details><summary>License text</summary>\n\n```\n' + text + '\n```\n\n</details>\n\n';
     } catch {}
   }
+  const notice = p.path ? readNotice(p.path) : null;
+  if (notice) {
+    out += '<details><summary>NOTICE</summary>\n\n```\n' + notice + '\n```\n\n</details>\n\n';
+  }
 }
 
 // --- Bundled fonts (not tracked by npm/cargo) ---
@@ -147,6 +174,17 @@ out += `### Noto Emoji\n\n`;
 out += `A monochrome subset of the Noto Emoji font is embedded in the app and used only by the PDF export to render emoji glyphs (PDF viewers cannot substitute a system emoji font the way HTML/DOCX/ODT viewers do). Generated from the static weight-400 instance of \`NotoEmoji[wght].ttf\`.\n\n`;
 out += `- License: OFL-1.1\n- Repository: https://github.com/googlefonts/noto-emoji\n- Publisher: Google LLC\n\n`;
 out += '<details><summary>License text</summary>\n\n```\n' + NOTO_EMOJI_OFL + '\n```\n\n</details>\n\n';
+
+// pdfmake (MIT) ships Roboto as font files of its own (build/fonts/Roboto),
+// which the PDF export embeds. Their license is in the fonts' name table, not
+// in pdfmake's LICENSE, so the npm metadata does not carry it.
+out += `### Roboto (as shipped with pdfmake)\n\n`;
+out += `The Roboto font files of pdfmake (Roboto 3.014), embedded by the PDF export.\n\n`;
+out += `- License: OFL-1.1\n- Repository: https://github.com/googlefonts/roboto-classic\n\n`;
+out +=
+  '<details><summary>License text</summary>\n\n```\nCopyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)\n\n' +
+  OFL_BODY +
+  '\n```\n\n</details>\n\n';
 
 // --- Rust ---
 const meta = JSON.parse(
@@ -166,5 +204,17 @@ for (const p of meta.packages.sort((a, b) => a.name.localeCompare(b.name))) {
   out += `| ${p.name} | ${p.version} | ${p.license || p.license_file || 'see repository'} |\n`;
 }
 
-writeFileSync(resolve(root, 'THIRD_PARTY_LICENSES.md'), out);
-console.log(`done: ${npmCount} npm packages, ${seen.size} crates`);
+const target = resolve(root, 'THIRD_PARTY_LICENSES.md');
+
+if (checkOnly) {
+  // Line endings depend on the checkout (core.autocrlf), not on the content.
+  const current = existsSync(target) ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : '';
+  if (current !== out.replace(/\r\n/g, '\n')) {
+    console.error('THIRD_PARTY_LICENSES.md is out of date: run `npm run licenses` and commit the result.');
+    process.exit(1);
+  }
+  console.log(`up to date: ${npmCount} npm packages, ${seen.size} crates`);
+} else {
+  writeFileSync(target, out);
+  console.log(`done: ${npmCount} npm packages, ${seen.size} crates`);
+}

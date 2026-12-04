@@ -9,6 +9,8 @@
     "build": "tsc && vite build",
     "build:web": "tsc && vite build --mode web",
     "dev:web": "vite --mode web",
+    "licenses": "node scripts/gen-licenses.mjs",
+    "licenses:check": "node scripts/gen-licenses.mjs --check",
     "test": "vitest run",
     "preview": "vite preview",
     "tauri": "tauri"
