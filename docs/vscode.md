@@ -1,0 +1,178 @@
+# ScribeDog in VS Code
+
+[Documentation](README.md) / VS Code
+
+The ScribeDog editor is also available as an extension for VS Code. It opens
+`.md` files in the same WYSIWYG editor the app uses, with the toolbar, the
+details panel, find and replace and Zen mode. The file stays plain Markdown,
+and VS Code still does the saving, so git, auto-save and Hot Exit work as
+usual.
+
+The extension is the editor only. The AI features, the file tree, reminders,
+version history, printing and export stay in the app.
+
+## Installation
+
+Install **ScribeDog** from the Extensions view in VS Code (publisher
+`snooky234`), or from [Open VSX](https://open-vsx.org/) in editors that use
+it, such as VSCodium.
+
+Every [GitHub release](https://github.com/snooky234/scribedog/releases) also
+has the extension attached as `scribedog-X.Y.Z.vsix`. To install that file,
+open the Extensions view, click **…** at the top and pick **Install from
+VSIX…**, or run:
+
+```bash
+code --install-extension scribedog-X.Y.Z.vsix
+```
+
+The extension has the same version number as the app. Each app release is
+also an extension update, with exactly that release's editor.
+
+## Opening a note
+
+ScribeDog does not take over Markdown files on its own. VS Code's text editor
+stays the default, and you choose when to use ScribeDog:
+
+| Where | How |
+|---|---|
+| Explorer | Right click a `.md` file, **Open in ScribeDog** |
+| Any `.md` file | Right click, **Open With… → ScribeDog** |
+| Text editor | The pencil icon at the top right |
+| ScribeDog editor | The icon at the top right goes back to the text |
+
+To open every Markdown file in ScribeDog, add this to your settings:
+
+```json
+"workbench.editorAssociations": { "*.md": "scribedog.markdownEditor" }
+```
+
+## Saving
+
+VS Code saves the note, not ScribeDog. Ctrl+S, the dot on the tab, the
+`files.autoSave` setting and Hot Exit all work as with any other file. What
+you type reaches VS Code's document in small edits, so the git gutter and the
+diff show the lines you changed, not the whole file.
+
+- **Opening a file changes nothing.** If you close it without typing, it stays
+  byte for byte the same.
+- **Line endings and the final newline** follow the file. A file with CRLF
+  keeps CRLF.
+- **Undo** inside the editor is ScribeDog's own, step by step. *Edit → Undo*
+  from VS Code's menu also works, in larger steps.
+
+## Round trip
+
+The status bar shows how ScribeDog would write the open file back:
+
+| Status | Meaning |
+|---|---|
+| **Round trip lossless** | Saving writes the file exactly as it is |
+| **Round trip changes N lines** | The first edit rewrites N lines in ScribeDog's form |
+
+A click on it, or **ScribeDog: Show Round Trip Differences** in the command
+palette, opens the diff between the file and what ScribeDog would write.
+
+A note written in ScribeDog stays as it is. A file written elsewhere, such as
+a README, is normalized on the first edit:
+
+| In the file | ScribeDog writes |
+|---|---|
+| `Title` underlined with `===` | `# Title` |
+| `*` bullets | `-` bullets |
+| `1)` numbering | `1.` numbering |
+| `__bold__`, `_italic_` | `**bold**`, `*italic*` |
+| Code indented by four spaces | A fenced code block |
+
+> [!TIP]
+> Check the status bar before you edit a file that others maintain. If it
+> says the round trip changes lines, those changes land in your commit too.
+
+## Images and links
+
+Relative image paths load from the workspace, also with spaces or umlauts in
+the file name. A pasted or dropped image is saved to an `images/` folder,
+like in the app.
+
+A link to another note opens it in ScribeDog. The details panel and the `[[`
+suggestions know every note of the workspace, and they follow notes you
+create, delete or rename.
+
+### Inserting files from VS Code's explorer
+
+Right click a file in the explorer and pick **Insert into ScribeDog Note**.
+This also works with several files selected. They go to the cursor of the
+ScribeDog note you used last.
+
+- An **image inside the workspace** is linked where it is, not copied.
+- An **image from outside the workspace** is copied into `images/`.
+- A **note** becomes a link.
+
+**ScribeDog: Insert Image…** in the command palette does the same with a file
+picker.
+
+> [!NOTE]
+> Dragging files from VS Code's explorer into the editor does not work. VS
+> Code does not pass those drags on to editors like this one. Use the right
+> click entry instead. Files dragged in from your system's file manager work.
+
+## Search
+
+Ctrl+F opens ScribeDog's find and replace for the open note. Searching all
+files goes to VS Code's own search view, since that one also covers notes you
+have open with unsaved changes:
+
+- **Search in VS Code** in the find panel hands over the search term, the
+  replacement and the case and whole word options, limited to `*.md`.
+- **Ctrl+Shift+F** in the editor does the same. With nothing typed into the
+  find panel, it searches for the selected text.
+
+## Keyboard shortcuts
+
+| Action | Key |
+|---|---|
+| Find and replace | Ctrl+F |
+| Search in all files (VS Code) | Ctrl+Shift+F |
+| Details panel | Ctrl+Shift+D |
+| Zen mode | Ctrl+Shift+Y |
+
+The editor's formatting shortcuts (bold, headings, lists and so on) are the
+same as in the app.
+
+Ctrl+Shift+D and Ctrl+Shift+Y only apply while a ScribeDog editor is active.
+Everywhere else they keep their VS Code meaning (Run and Debug, Debug
+Console). To change them, open *Keyboard Shortcuts* (Ctrl+K Ctrl+S) and search
+for "ScribeDog".
+
+## Zen mode
+
+Zen mode from the toolbar or with Ctrl+Shift+Y also switches on VS Code's own
+Zen mode, so the side bar, the panel and the tabs go away as well.
+
+## Theme and language
+
+The editor follows VS Code: a light VS Code theme gives the light editor, a
+dark one the dark editor. The editor's language is VS Code's display
+language, or English when ScribeDog does not have that language.
+
+## What is not included
+
+| Not in the extension | Instead |
+|---|---|
+| AI features | The ScribeDog app |
+| File tree, rename, move, delete | VS Code's explorer |
+| Auto-save switch | VS Code's `files.autoSave` |
+| Zoom control | VS Code's zoom (Ctrl+= and Ctrl+-) |
+| Reminders, page breaks, printing, export | The ScribeDog app |
+
+## Privacy
+
+The extension sends nothing over the network. There is no telemetry, and the
+AI features are not part of it. It reads and writes files only inside the
+workspace folder of the note you opened.
+
+## Licenses
+
+The extension is MIT licensed, like ScribeDog. The licenses of the open
+source components it bundles are in `THIRD_PARTY_LICENSES.md`, inside the
+extension and in the root of the repository.

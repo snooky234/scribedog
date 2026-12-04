@@ -23,6 +23,9 @@ it front to back. Pick the page for the thing you want to do.
 - [Voice input](voice.md): dictate into a note or an AI prompt, fully offline.
 - [Customizing](customizing.md): themes, the theme builder, languages,
   keyboard shortcuts.
+- [ScribeDog in VS Code](vscode.md): the editor as a VS Code extension,
+  saving through VS Code, the round trip indicator, inserting files from the
+  explorer.
 
 ## Working with AI
 

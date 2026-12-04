@@ -290,6 +290,19 @@ note. Add the site to the home screen and it opens like an app.
 
 ---
 
+## 🧩 ScribeDog in VS Code
+
+The same editor as a VS Code extension: open any `.md` file in ScribeDog
+instead of the text editor, with tables, callouts, Mermaid and images. VS Code
+still does the saving, so git, auto-save and Hot Exit work as usual, and the
+status bar tells you whether a file would change when ScribeDog writes it.
+
+<img src="docs/images/scribe-dog-vscode.png" alt="A design note from a project's docs folder open in the ScribeDog editor inside VS Code, with a callout, a Mermaid diagram, a table and a checklist" width="700">
+
+[Read more →](docs/vscode.md)
+
+---
+
 ## 🔒 Privacy first
 
 - No telemetry, no analytics. The one automatic network call is an optional update check on Windows, which you can turn off.
