@@ -25,5 +25,7 @@
   "config.codeAgent.claudeCode": "現在のセッションに行への参照を追加します",
   "config.codeAgent.codex": "現在のチャットに行を追加します",
   "config.codeAgent.clipboard.label": "クリップボード",
-  "config.codeAgent.clipboard": "ファイル、行番号、テキストをコピーします"
+  "config.codeAgent.clipboard": "ファイル、行番号、テキストをコピーします",
+  "config.shortcuts": "エディター独自のショートカット（太字、見出し、リストなど）の割り当て変更。アクション名とキーの組み合わせを VS Code のキーバインドと同じ形式で書きます（例: `\"bold\": \"ctrl+alt+b\"`）。組み合わせには Ctrl、Cmd、Alt のいずれかが必要です。適用できないエントリは無視され、出力 \"ScribeDog\" に表示されます。Zen モード、詳細パネル、「コードエージェントに送信」は VS Code のキーバインドなので、キーボード ショートカットで変更します。",
+  "config.shortcuts.entry": "キーの組み合わせ（例: `ctrl+alt+b`、`alt+shift+up`、`ctrl+.`）"
 }

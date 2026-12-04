@@ -25,5 +25,7 @@
   "config.codeAgent.claudeCode": "在当前会话中添加对这些行的引用",
   "config.codeAgent.codex": "将这些行添加到当前聊天",
   "config.codeAgent.clipboard.label": "剪贴板",
-  "config.codeAgent.clipboard": "复制文件、行号和文本"
+  "config.codeAgent.clipboard": "复制文件、行号和文本",
+  "config.shortcuts": "编辑器自身的快捷键（粗体、标题、列表等）重新分配：操作名称对应按键组合，写法与 VS Code 键绑定相同，例如 `\"bold\": \"ctrl+alt+b\"`。组合必须包含 Ctrl、Cmd 或 Alt。无法生效的条目会被忽略，并列在输出 \"ScribeDog\" 中。禅模式、详细信息面板和“发送到代码代理”是 VS Code 键绑定：请在键盘快捷方式中更改。",
+  "config.shortcuts.entry": "按键组合，例如 `ctrl+alt+b`、`alt+shift+up` 或 `ctrl+.`"
 }

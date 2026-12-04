@@ -131,6 +131,50 @@
           ],
           "markdownDescription": "%config.theme%"
         },
+        "scribedog.shortcuts": {
+          "type": "object",
+          "default": {},
+          "propertyNames": {
+            "enum": [
+              "bold",
+              "italic",
+              "underline",
+              "highlight",
+              "strikethrough",
+              "insertLink",
+              "insertEmoji",
+              "bulletList",
+              "orderedList",
+              "checkbox",
+              "checkboxToggle",
+              "blockquote",
+              "inlineCode",
+              "codeBlock",
+              "insertDetails",
+              "heading1",
+              "heading2",
+              "heading3",
+              "heading4",
+              "heading5",
+              "heading6",
+              "moveListItemUp",
+              "moveListItemDown",
+              "moveTableColumnLeft",
+              "moveTableColumnRight",
+              "togglePlacemark",
+              "nextPlacemark",
+              "previousPlacemark",
+              "toggleFold",
+              "foldAllHeadings",
+              "unfoldAllHeadings"
+            ]
+          },
+          "additionalProperties": {
+            "type": "string",
+            "markdownDescription": "%config.shortcuts.entry%"
+          },
+          "markdownDescription": "%config.shortcuts%"
+        },
         "scribedog.codeAgent": {
           "type": "string",
           "default": "auto",

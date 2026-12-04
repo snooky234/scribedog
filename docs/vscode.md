@@ -137,13 +137,37 @@ have open with unsaved changes:
 | Zen mode | Ctrl+Shift+Y |
 | Send to code agent | Ctrl+Shift+A |
 
-The editor's formatting shortcuts (bold, headings, lists and so on) are the
-same as in the app.
-
 Ctrl+Shift+D, Ctrl+Shift+Y and Ctrl+Shift+A only apply while a ScribeDog editor is active.
-Everywhere else they keep their VS Code meaning (Run and Debug, Debug
-Console). To change them, open *Keyboard Shortcuts* (Ctrl+K Ctrl+S) and search
-for "ScribeDog".
+Everywhere else they keep their VS Code meaning. To change them, open
+*Keyboard Shortcuts* (Ctrl+K Ctrl+S) and search for "ScribeDog".
+
+### Changing the editor's own shortcuts
+
+The formatting shortcuts (bold, headings, lists and so on) are the same as in
+the app. They belong to the editor, not to VS Code, so they do not show up in
+VS Code's Keyboard Shortcuts. Change them in your `settings.json` instead,
+with the setting `scribedog.shortcuts`: the action name, then the key
+combination written like a VS Code keybinding.
+
+```json
+"scribedog.shortcuts": {
+  "bold": "ctrl+alt+b",
+  "heading1": "alt+1",
+  "moveListItemUp": "ctrl+alt+up"
+}
+```
+
+VS Code suggests the action names as you type. Every combination needs Ctrl,
+Cmd or Alt, so it cannot swallow ordinary typing. Two actions may swap their
+shortcuts. A shortcut you move somewhere else stops doing its old job, it
+does not fall back to something else.
+
+An entry that cannot apply (an unknown action, a misspelled combination, a
+combination another action keeps, or one of the copy and paste shortcuts) is
+ignored, and a message names how many. The output channel "ScribeDog" lists
+each of them with the reason. Changes apply right away, without reloading.
+
+Find and replace (Ctrl+F) and search in all files (Ctrl+Shift+F) are fixed.
 
 ## Sending a passage to a code agent
 

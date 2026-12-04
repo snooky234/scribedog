@@ -25,5 +25,7 @@
   "config.codeAgent.claudeCode": "Adiciona uma referência às linhas na sessão atual",
   "config.codeAgent.codex": "Adiciona as linhas ao chat atual",
   "config.codeAgent.clipboard.label": "Área de transferência",
-  "config.codeAgent.clipboard": "Copia o arquivo, os números das linhas e o texto"
+  "config.codeAgent.clipboard": "Copia o arquivo, os números das linhas e o texto",
+  "config.shortcuts": "Os atalhos próprios do editor (negrito, títulos, listas, ...), reatribuídos: nome da ação e combinação de teclas, escrita como os atalhos do VS Code, por exemplo `\"bold\": \"ctrl+alt+b\"`. Uma combinação precisa de Ctrl, Cmd ou Alt. Entradas que não podem ser aplicadas são ignoradas e listadas na saída \"ScribeDog\". Modo zen, painel de detalhes e \"Enviar para o agente de código\" são atalhos do VS Code: altere-os em Atalhos de teclado.",
+  "config.shortcuts.entry": "Combinação de teclas, por exemplo `ctrl+alt+b`, `alt+shift+up` ou `ctrl+.`"
 }

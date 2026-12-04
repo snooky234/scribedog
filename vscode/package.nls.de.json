@@ -25,5 +25,7 @@
   "config.codeAgent.claudeCode": "Fügt einen Verweis auf die Zeilen in die laufende Sitzung ein",
   "config.codeAgent.codex": "Hängt die Zeilen an den laufenden Chat an",
   "config.codeAgent.clipboard.label": "Zwischenablage",
-  "config.codeAgent.clipboard": "Kopiert Datei, Zeilennummern und Text"
+  "config.codeAgent.clipboard": "Kopiert Datei, Zeilennummern und Text",
+  "config.shortcuts": "Die Kürzel des Editors selbst (Fett, Überschriften, Listen, ...), neu belegt: Aktionsname zu Tastenkombination, geschrieben wie bei VS-Code-Tastenkürzeln, zum Beispiel `\"bold\": \"ctrl+alt+b\"`. Eine Kombination braucht Strg, Cmd oder Alt. Einträge, die nicht greifen können, werden ignoriert und in der Ausgabe \"ScribeDog\" aufgelistet. Zen-Modus, Details-Panel und \"An Code-Agent senden\" sind VS-Code-Tastenkürzel: Die änderst du unter Tastenkombinationen.",
+  "config.shortcuts.entry": "Tastenkombination, zum Beispiel `ctrl+alt+b`, `alt+shift+up` oder `ctrl+.`"
 }

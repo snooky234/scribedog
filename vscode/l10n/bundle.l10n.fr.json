@@ -10,5 +10,8 @@
   "Insert": "Insérer",
   "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog : ouvrez d'abord une note dans l'éditeur ScribeDog.",
   "ScribeDog: {0}, lines {1}, is on the clipboard. Paste it into the chat and add your instruction.": "ScribeDog : {0}, lignes {1}, est dans le presse-papiers. Collez-le dans le chat et ajoutez votre instruction.",
-  "{0} is not installed or cannot take the lines.": "{0} n'est pas installé ou ne peut pas recevoir les lignes."
+  "{0} is not installed or cannot take the lines.": "{0} n'est pas installé ou ne peut pas recevoir les lignes.",
+  "Show Details": "Afficher les détails",
+  "ScribeDog: 1 entry of scribedog.shortcuts was ignored.": "ScribeDog : 1 entrée de scribedog.shortcuts a été ignorée.",
+  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog : {0} entrées de scribedog.shortcuts ont été ignorées."
 }

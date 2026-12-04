@@ -10,5 +10,8 @@
   "Insert": "插入",
   "ScribeDog: Open a note in the ScribeDog editor first.": "ScribeDog：请先在 ScribeDog 编辑器中打开笔记。",
   "ScribeDog: {0}, lines {1}, is on the clipboard. Paste it into the chat and add your instruction.": "ScribeDog：{0} 的第 {1} 行已复制到剪贴板。请粘贴到聊天中并添加你的指令。",
-  "{0} is not installed or cannot take the lines.": "{0} 未安装或无法接收这些行。"
+  "{0} is not installed or cannot take the lines.": "{0} 未安装或无法接收这些行。",
+  "Show Details": "显示详细信息",
+  "ScribeDog: 1 entry of scribedog.shortcuts was ignored.": "ScribeDog：已忽略 scribedog.shortcuts 中的 1 个条目。",
+  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog：已忽略 scribedog.shortcuts 中的 {0} 个条目。"
 }

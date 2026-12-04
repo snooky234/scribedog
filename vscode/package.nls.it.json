@@ -25,5 +25,7 @@
   "config.codeAgent.claudeCode": "Aggiunge un riferimento alle righe nella sessione corrente",
   "config.codeAgent.codex": "Aggiunge le righe alla chat corrente",
   "config.codeAgent.clipboard.label": "Appunti",
-  "config.codeAgent.clipboard": "Copia il file, i numeri di riga e il testo"
+  "config.codeAgent.clipboard": "Copia il file, i numeri di riga e il testo",
+  "config.shortcuts": "Le scorciatoie proprie dell'editor (grassetto, titoli, elenchi, ...), riassegnate: nome dell'azione e combinazione di tasti, scritta come le scorciatoie di VS Code, ad esempio `\"bold\": \"ctrl+alt+b\"`. Una combinazione richiede Ctrl, Cmd o Alt. Le voci non applicabili vengono ignorate ed elencate nell'output \"ScribeDog\". La modalità zen, il pannello dettagli e \"Invia all'agente di codice\" sono scorciatoie di VS Code: modificale in Scelte rapide da tastiera.",
+  "config.shortcuts.entry": "Combinazione di tasti, ad esempio `ctrl+alt+b`, `alt+shift+up` o `ctrl+.`"
 }

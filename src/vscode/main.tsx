@@ -7,6 +7,7 @@ import { useEditorSettingsStore } from "@/store/useEditorSettingsStore";
 import { onHostMessage, postToHost } from "@/platform/vscode/bridge";
 
 import type { HostToWebview } from "./protocol";
+import { applyShortcutSetting } from "./shortcutBridge";
 import { initTheme } from "./themeBridge";
 import { VsCodeEditorShell } from "./VsCodeEditorShell";
 
@@ -31,6 +32,7 @@ const stopWaiting = onHostMessage((message: HostToWebview) => {
   // toolbar and the selection menu, so no component had to change for it.
   useEditorSettingsStore.getState().setAiFeaturesVisible(false);
   initTheme({ setting: message.themeSetting, kind: message.theme });
+  applyShortcutSetting(message.shortcuts);
   void i18n.changeLanguage(languageOf(message.language));
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

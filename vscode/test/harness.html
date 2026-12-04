@@ -83,6 +83,7 @@
                     language: params.get("lang") ?? "en",
                     theme: params.get("theme") ?? "dark",
                     themeSetting: params.get("themeSetting") ?? "vscode",
+                    shortcuts: JSON.parse(params.get("shortcuts") ?? "{}"),
                     isDirty: false
                   });
                 });
@@ -102,6 +103,7 @@
         window.__hostInsert = (entries) => reply({ type: "insertFiles", entries });
         window.__hostThemeSetting = (setting) => reply({ type: "themeSetting", setting });
         window.__hostCommand = (name) => reply({ type: "command", name });
+        window.__hostShortcuts = (shortcuts) => reply({ type: "shortcuts", shortcuts });
       })();
     </script>
     <script type="module" src="../dist/webview/webview.js"></script>

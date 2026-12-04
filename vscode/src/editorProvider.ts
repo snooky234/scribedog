@@ -35,6 +35,11 @@ function themeSetting(): ThemeSetting {
   return isThemeSetting(value) ? value : DEFAULT_THEME_SETTING;
 }
 
+/** `scribedog.shortcuts` as it is; the webview checks every entry. */
+function shortcutSetting(): unknown {
+  return vscode.workspace.getConfiguration("scribedog").get<unknown>("shortcuts") ?? {};
+}
+
 function nonce(): string {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   let value = "";
@@ -112,6 +117,10 @@ class EditorSession implements vscode.Disposable {
         if (event.affectsConfiguration("scribedog.theme")) {
           this.post({ type: "themeSetting", setting: themeSetting() });
         }
+
+        if (event.affectsConfiguration("scribedog.shortcuts")) {
+          this.post({ type: "shortcuts", shortcuts: shortcutSetting() });
+        }
       }),
       panel.onDidChangeViewState(() => {
         if (panel.active) {
@@ -159,6 +168,7 @@ class EditorSession implements vscode.Disposable {
           language: vscode.env.language,
           theme: themeKindOf(vscode.window.activeColorTheme.kind),
           themeSetting: themeSetting(),
+          shortcuts: shortcutSetting(),
           isDirty: this.document.isDirty
         });
         if (this.panel.active) {
@@ -236,6 +246,9 @@ class EditorSession implements vscode.Disposable {
             vscode.l10n.t("ScribeDog: {0}", error instanceof Error ? error.message : String(error))
           );
         }
+        return;
+      case "shortcutProblems":
+        this.provider.reportShortcutProblems(message.lines);
         return;
       case "log":
         this.provider.log.appendLine(`[${this.document.uri.path.split("/").pop()}] ${message.message}`);
@@ -396,6 +409,38 @@ export class ScribeDogEditorProvider implements vscode.CustomTextEditorProvider 
   setActiveSession(session: EditorSession): void {
     this.activeSession = session;
     this.refreshStatus();
+  }
+
+  /** The problems last reported, so every open tab does not repeat the same warning. */
+  private reportedShortcutProblems = "";
+
+  /** Entries of `scribedog.shortcuts` a webview dropped: logged, and one warning per new set. */
+  reportShortcutProblems(lines: string[]): void {
+    const signature = lines.join("\n");
+
+    if (signature === this.reportedShortcutProblems) {
+      return;
+    }
+
+    this.reportedShortcutProblems = signature;
+
+    for (const line of lines) {
+      this.log.appendLine(`scribedog.shortcuts ${line}`);
+    }
+
+    const show = vscode.l10n.t("Show Details");
+    void vscode.window
+      .showWarningMessage(
+        lines.length === 1
+          ? vscode.l10n.t("ScribeDog: 1 entry of scribedog.shortcuts was ignored.")
+          : vscode.l10n.t("ScribeDog: {0} entries of scribedog.shortcuts were ignored.", lines.length),
+        show
+      )
+      .then((choice) => {
+        if (choice === show) {
+          this.log.show(true);
+        }
+      });
   }
 
   forgetSession(session: EditorSession): void {

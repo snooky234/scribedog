@@ -74,6 +74,8 @@ export type WebviewToHost =
    * them has already been sent.
    */
   | { type: "sendToCodeAgent"; startLine: number; endLine: number }
+  /** Entries of `scribedog.shortcuts` the webview dropped, one line each. */
+  | { type: "shortcutProblems"; lines: string[] }
   /** Diagnostics for the output channel "ScribeDog". */
   | { type: "log"; message: string };
 
@@ -86,6 +88,8 @@ export type HostToWebview =
       language: string;
       theme: ThemeKind;
       themeSetting: ThemeSetting;
+      /** The setting `scribedog.shortcuts` as VS Code returns it; the webview validates it. */
+      shortcuts: unknown;
       isDirty: boolean;
     }
   /** The document changed outside the webview (undo from the menu, git, the text editor). */
@@ -96,6 +100,7 @@ export type HostToWebview =
   | { type: "dirty"; isDirty: boolean }
   | { type: "theme"; theme: ThemeKind }
   | { type: "themeSetting"; setting: ThemeSetting }
+  | { type: "shortcuts"; shortcuts: unknown }
   | { type: "command"; name: "toggleZen" | "toggleDetails" | "find" | "sendToCodeAgent" }
   /** A note was created, deleted or renamed in the workspace. */
   | { type: "filesChanged" }

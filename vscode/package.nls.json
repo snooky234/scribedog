@@ -25,5 +25,7 @@
   "config.codeAgent.claudeCode": "Adds a reference to the lines to the current session",
   "config.codeAgent.codex": "Adds the lines to the current chat",
   "config.codeAgent.clipboard.label": "Clipboard",
-  "config.codeAgent.clipboard": "Copies the file, the line numbers and the text"
+  "config.codeAgent.clipboard": "Copies the file, the line numbers and the text",
+  "config.shortcuts": "The editor's own shortcuts (bold, headings, lists, ...), rebound: action name to key combination, written like VS Code's keybindings, for example `\"bold\": \"ctrl+alt+b\"`. A combination needs Ctrl, Cmd or Alt. Entries that cannot apply are ignored and listed in the output \"ScribeDog\". Zen mode, the details panel and \"Send to Code Agent\" are VS Code keybindings: change them in Keyboard Shortcuts.",
+  "config.shortcuts.entry": "Key combination, for example `ctrl+alt+b`, `alt+shift+up` or `ctrl+.`"
 }

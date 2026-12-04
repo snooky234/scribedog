@@ -18,6 +18,7 @@ import { mapLineRange } from "./lineMap";
 import { installKeyboardBridge } from "./keyboard";
 import type { HostToWebview } from "./protocol";
 import { searchInVsCode } from "./search";
+import { applyShortcutSetting } from "./shortcutBridge";
 import { setThemeKind, setThemeSetting } from "./themeBridge";
 
 type InitMessage = Extract<HostToWebview, { type: "init" }>;
@@ -203,6 +204,9 @@ export function VsCodeEditorShell({ init }: { init: InitMessage }) {
             return;
           case "themeSetting":
             setThemeSetting(message.setting);
+            return;
+          case "shortcuts":
+            applyShortcutSetting(message.shortcuts);
             return;
           case "filesChanged":
             void loadVaultFiles(init.folderPath, init.filePath);
