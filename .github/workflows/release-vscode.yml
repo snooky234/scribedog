@@ -168,7 +168,7 @@ jobs:
           name: vsix
 
       - name: Publish to the VS Code Marketplace
-        run: npx --yes @vscode/vsce@3 publish --oidc --packagePath "scribedog-${{ needs.package.outputs.version }}.vsix"
+        run: npx --yes @vscode/vsce@4 publish --oidc --packagePath "scribedog-${{ needs.package.outputs.version }}.vsix"
 
   open-vsx:
     needs: package
