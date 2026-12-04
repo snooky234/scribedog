@@ -41,6 +41,8 @@ export function calloutMarkerFor(variant: CalloutVariant, originalMarker: unknow
 
 // Accepts the four canonical markers plus common synonyms from other tools so
 // documents written elsewhere still round-trip into the right banner.
+// CAUTION is red on GitHub and the marker a danger callout gets
+// (CALLOUT_MARKERS), so it has to read back as danger.
 const VARIANT_ALIASES: Record<string, CalloutVariant> = {
   success: "success",
   tip: "success",
@@ -49,8 +51,8 @@ const VARIANT_ALIASES: Record<string, CalloutVariant> = {
   info: "info",
   note: "info",
   warning: "warning",
-  caution: "warning",
   warn: "warning",
+  caution: "danger",
   danger: "danger",
   error: "danger",
   important: "danger",

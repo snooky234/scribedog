@@ -180,6 +180,19 @@ describe("callout markers", () => {
     ]);
   });
 
+  it.each(["success", "info", "warning", "danger"] as CalloutVariant[])(
+    "reopens a %s callout made in the editor as the same variant",
+    (variant) => {
+      const editor = createEditor("text\n");
+      placeCursorIn(editor, "text");
+      editor.commands.setCallout({ variant });
+
+      const reopened = createEditor(getMarkdown(editor));
+
+      expect(reopened.getJSON().content?.[0].attrs?.variant).toBe(variant);
+    }
+  );
+
   it("keeps an alias only while it still names the variant", () => {
     expect(calloutMarkerFor("danger", "IMPORTANT")).toBe("IMPORTANT");
     expect(calloutMarkerFor("info", "IMPORTANT")).toBe("NOTE");
