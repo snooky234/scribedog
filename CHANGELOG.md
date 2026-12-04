@@ -3,6 +3,24 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.28.0] - 2026-12-04
+
+### Highlights
+- The ScribeDog editor as a VS Code extension
+- Send a passage to a code agent (GitHub Copilot, Claude Code or Codex) from the VS Code extension
+- Take the editor's colours from the VS Code theme
+- Rebind the editor's shortcuts in VS Code's settings.json
+
+### Bug Fixes
+- Put Mermaid edge labels on the page colour
+- Keep the link around an image and a row of images on save
+- Keep the escape at the start of a line after a break
+- Break lines in the export where the editor does
+- Read [!CAUTION] as a danger callout
+- Keep a callout's marker and write GitHub's alert names
+- Keep a plain line break inside a paragraph
+- Keep a tight checklist tight on save
+
 ## [0.27.3] - 2026-12-03
 
 ### Highlights
