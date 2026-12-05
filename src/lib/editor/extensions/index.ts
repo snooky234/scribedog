@@ -37,6 +37,7 @@ import { Heading, Paragraph, Reminders } from "./reminder";
 import { HardBreak, Table, TableCell, TableHeader, TableRow } from "./table";
 import { TaskItem, TaskList, TaskListMarkdown } from "./taskList";
 import { Text } from "./text";
+import { TrailingNode } from "./trailingNode";
 import { Underline } from "./underline";
 
 // Everything that defines the document model itself, in the order TipTap loads
@@ -64,8 +65,12 @@ function buildContentExtensions(): Extensions {
       orderedList: false,
       paragraph: false,
       text: false,
+      // Replaced below: the paragraph it adds to a freshly opened note is
+      // not an undo step (trailingNode.ts).
+      trailingNode: false,
       underline: false
     }),
+    TrailingNode,
     // Replaces StarterKit's text node: tiptap-markdown's serializer for it
     // would escape "<" and ">" into entities on every save (text.ts).
     Text,
