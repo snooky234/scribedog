@@ -3,6 +3,16 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.28.1] - 2026-12-05
+
+### Highlights
+- Show raw HTML in a note rendered, like on GitHub
+
+### Bug Fixes
+- Keep a note's final newline on save
+- Leave Undo off in a note that was only opened
+- Refuse writes to dot folders in the VS Code extension and draw the script nonce from crypto
+
 ## [0.28.0] - 2026-12-04
 
 ### Highlights
