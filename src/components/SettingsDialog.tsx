@@ -428,6 +428,8 @@ export function SettingsDialog({
   const reopenLastNote = useEditorSettingsStore((state) => state.reopenLastNote);
   const pasteMarkdown = useEditorSettingsStore((state) => state.pasteMarkdown);
   const setPasteMarkdown = useEditorSettingsStore((state) => state.setPasteMarkdown);
+  const renderHtml = useEditorSettingsStore((state) => state.renderHtml);
+  const setRenderHtml = useEditorSettingsStore((state) => state.setRenderHtml);
   const aiFeaturesVisible = useEditorSettingsStore((state) => state.aiFeaturesVisible);
   const setAiFeaturesVisible = useEditorSettingsStore((state) => state.setAiFeaturesVisible);
   const setReopenLastNote = useEditorSettingsStore((state) => state.setReopenLastNote);
@@ -727,6 +729,19 @@ export function SettingsDialog({
                       type="checkbox"
                       checked={pasteMarkdown}
                       onChange={(event) => setPasteMarkdown(event.target.checked)}
+                    />
+                  </SettingRow>
+
+                  <SettingRow
+                    layout="switch"
+                    label={t("settingsDialog.renderHtml")}
+                    hint={t("settingsDialog.renderHtmlShort")}
+                    info={t("settingsDialog.renderHtmlHint")}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={renderHtml}
+                      onChange={(event) => setRenderHtml(event.target.checked)}
                     />
                   </SettingRow>
 

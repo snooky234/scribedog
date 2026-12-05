@@ -31,6 +31,8 @@ const stopWaiting = onHostMessage((message: HostToWebview) => {
   // A plain editor, no AI: the app's own switch hides the AI buttons in the
   // toolbar and the selection menu, so no component had to change for it.
   useEditorSettingsStore.getState().setAiFeaturesVisible(false);
+  // VS Code's setting decides, before the first note is parsed.
+  useEditorSettingsStore.getState().setRenderHtml(message.renderHtml);
   initTheme({ setting: message.themeSetting, kind: message.theme });
   applyShortcutSetting(message.shortcuts);
   void i18n.changeLanguage(languageOf(message.language));

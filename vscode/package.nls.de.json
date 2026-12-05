@@ -17,6 +17,7 @@
   "config.theme.fjord": "Fjord",
   "config.theme.fireside": "Kaminabend",
   "config.theme.midnight": "Mitternacht",
+  "config.renderHtml": "Abschnitte aus Roh-HTML (ein zentriertes Logo, ein Bild mit Breitenangabe, ein Kommentar) gerendert statt als Text anzeigen. Ein Klick auf einen Abschnitt öffnet seinen Quelltext zum Bearbeiten. Die Datei behält das HTML genau so, wie es geschrieben ist, und Skripte oder eingebettete Seiten werden nie ausgeführt.",
   "command.sendToCodeAgent": "An Code-Agent senden",
   "config.codeAgent": "Der Code-Agent, an den **An Code-Agent senden** (Ctrl+Shift+A oder das Kontextmenü des Editors) die markierten Zeilen übergibt, als Kontext für eine Anweisung, die du in seinem Chat schreibst. Claude Code und Codex lesen die Datei von der Festplatte, deshalb wird eine Notiz mit ungespeicherten Änderungen vorher gespeichert.",
   "config.codeAgent.auto.label": "Automatisch",

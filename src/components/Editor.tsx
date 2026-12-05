@@ -66,7 +66,7 @@ import {
 } from "@/lib/chat/vaultStaging";
 import { CODE_LINK_ATTR } from "@/lib/editor/codeBlockLinks";
 import { buildStagedPreview } from "@/lib/editor/stagedPreview";
-import { replaceDocumentKeepingSelection } from "@/lib/editor/replaceDocument";
+import { replaceChangedBlocks, replaceDocumentKeepingSelection } from "@/lib/editor/replaceDocument";
 import { normalizeImageSrc } from "@/lib/chat/imageAttachments";
 import { EditorFileContext } from "@/lib/editorFileContext";
 import { canDrawOnMimeType, createDrawingBackground } from "@/lib/drawing/drawingBackground";
@@ -2293,6 +2293,57 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       onCanonicalMarkdownRef.current?.(filePath, canonicalMarkdown);
     }
   }, [markdown, editor, filePath]);
+
+  // Raw HTML sections are recognized while the note is parsed
+  // (lib/editor/extensions/htmlBlock.ts), so switching "Show HTML rendered"
+  // parses the open note again. The Markdown is the same either way: only
+  // the blocks that differ are replaced and nothing is reported as an edit.
+  const renderHtml = useEditorSettingsStore((state) => state.renderHtml);
+  const renderHtmlRef = useRef(renderHtml);
+  // Set while a switch could not be applied yet: a locked editor (staged
+  // review) shows a document computed against a baseline and is read again
+  // once the lock ends, which is why this effect also runs on stagedChange.
+  const renderHtmlPendingRef = useRef(false);
+
+  useEffect(() => {
+    const currentEditor = editorRef.current;
+
+    if (renderHtmlRef.current !== renderHtml) {
+      renderHtmlRef.current = renderHtml;
+      renderHtmlPendingRef.current = true;
+    }
+
+    if (!renderHtmlPendingRef.current || !currentEditor || currentEditor.isDestroyed) {
+      return;
+    }
+
+    // Outside React's commit: the blocks are React node views, and creating
+    // them from inside an effect makes React warn about flushSync. By then
+    // the staged review's effect below has also set the lock for this render.
+    queueMicrotask(() => {
+      if (currentEditor.isDestroyed || !currentEditor.isEditable || !renderHtmlPendingRef.current) {
+        return;
+      }
+
+      renderHtmlPendingRef.current = false;
+
+      // Only a faithful serialization may be read back: a placeholder for a
+      // node the serializer cannot write would replace that node for good.
+      const { markdown, lost } = serializeGuarded(currentEditor, "");
+
+      if (lost.length > 0) {
+        return;
+      }
+
+      try {
+        if (!replaceChangedBlocks(currentEditor, markdown)) {
+          currentEditor.commands.setContent(markdown, { emitUpdate: false });
+        }
+      } catch {
+        // The note stays as it was parsed; the next load picks the setting up.
+      }
+    });
+  }, [renderHtml, editor, stagedChange]);
 
   // Declared last on purpose. Every effect above can still move the document
   // out from under a proposal on the very mount that opens the file — the

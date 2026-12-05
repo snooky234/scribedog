@@ -111,3 +111,32 @@ describe("findTextRange", () => {
     expect(findTextRange(doc, 0, doc.content.size, "")).toBeNull();
   });
 });
+
+describe("findTextRange with a section of raw HTML", () => {
+  const htmlSchema = new Schema({
+    nodes: {
+      doc: { content: "block+" },
+      paragraph: { content: "inline*", group: "block" },
+      htmlBlock: { group: "block", atom: true, attrs: { source: { default: "" } } },
+      text: { group: "inline" }
+    }
+  });
+
+  const doc = htmlSchema.node("doc", null, [
+    htmlSchema.node("paragraph", null, [htmlSchema.text("Before")]),
+    htmlSchema.node("htmlBlock", { source: '<p align="center">\n  <b>Bold</b>\n</p>' }),
+    htmlSchema.node("paragraph", null, [htmlSchema.text("After")])
+  ]);
+  const blockPos = doc.child(0).nodeSize;
+
+  it("finds a passage inside the source and addresses the whole block", () => {
+    expect(findTextRange(doc, 0, doc.content.size, "<b>Bold</b>")).toEqual({ from: blockPos, to: blockPos + 1 });
+  });
+
+  it("finds a passage that runs from the source into the next paragraph", () => {
+    const range = findTextRange(doc, 0, doc.content.size, "</p>\nAfter");
+
+    expect(range?.from).toBe(blockPos);
+    expect(doc.textBetween(blockPos + 1, range?.to ?? 0)).toBe("After");
+  });
+});

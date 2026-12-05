@@ -143,6 +143,31 @@ describe("cleanupOrphanedImages", () => {
 
     expect(removed).toEqual(["/vault/images/a.png"]);
   });
+
+  it("keeps an image the note now shows through an <img> tag", async () => {
+    files["/vault/note.md"] = '<img src="images/a.png" width="160">\n';
+
+    await cleanupOrphanedImages(VAULT, "/vault/note.md", "![x](images/a.png)", '<img src="images/a.png" width="160">\n');
+
+    expect(removed).toEqual([]);
+  });
+
+  it("keeps an image that another note shows through an <img> tag", async () => {
+    files["/vault/note.md"] = "# Title\n";
+    files["/vault/other.md"] = "<p align=\"center\"><img alt='x' src='images/a.png'></p>";
+
+    await cleanupOrphanedImages(VAULT, "/vault/note.md", "![x](images/a.png)", "# Title\n");
+
+    expect(removed).toEqual([]);
+  });
+
+  it("never deletes an image because an <img> tag was removed", async () => {
+    files["/vault/note.md"] = "# Title\n";
+
+    await cleanupOrphanedImages(VAULT, "/vault/note.md", '<img src="images/a.png">', "# Title\n");
+
+    expect(removed).toEqual([]);
+  });
 });
 
 describe("images on the clipboard", () => {

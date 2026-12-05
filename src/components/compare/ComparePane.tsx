@@ -67,6 +67,8 @@ export function ComparePane({ folderPath, filePath, mainMarkdown, onRequestFileO
   const fileMtime = useAppStore((state) => state.fileMtimeMs[filePath]);
   const aiFeaturesVisible = useEditorSettingsStore((state) => state.aiFeaturesVisible);
   const paperSurface = useEditorSettingsStore((state) => state.paperSurface);
+  // Read when the note is parsed (htmlBlock.ts), so a change parses it again.
+  const renderHtml = useEditorSettingsStore((state) => state.renderHtml);
   const [markdown, setMarkdown] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [hunks, setHunks] = useState<CompareHunk[]>([]);
@@ -153,7 +155,7 @@ export function ComparePane({ folderPath, filePath, mainMarkdown, onRequestFileO
     return () => {
       cancelled = true;
     };
-  }, [editor, markdown]);
+  }, [editor, markdown, renderHtml]);
 
   useEffect(() => {
     editor?.view.dom.classList.toggle("editor-view__surface--paper", paperSurface);

@@ -73,6 +73,7 @@ export const RESTORE_WORKING_SET_STORAGE_KEY = "scribedog-restore-working-set";
 export const AUTO_ADMIT_WORKING_SET_STORAGE_KEY = "scribedog-auto-admit-working-set";
 export const OPEN_ON_DOUBLE_CLICK_STORAGE_KEY = "scribedog-open-on-double-click";
 export const PASTE_MARKDOWN_STORAGE_KEY = "scribedog-paste-markdown";
+export const RENDER_HTML_STORAGE_KEY = "scribedog-render-html";
 export const AI_FEATURES_VISIBLE_STORAGE_KEY = "scribedog-ai-features-visible";
 
 // Zoom level is an offset in percent relative to normal size (0 = 100%).
@@ -327,6 +328,23 @@ function getStoredPasteMarkdown(): boolean {
     return window.localStorage.getItem(PASTE_MARKDOWN_STORAGE_KEY) !== "false";
   } catch {
     return true;
+  }
+}
+
+// Off by default: raw HTML in a note stays editable text, as it always was.
+function getStoredRenderHtml(): boolean {
+  try {
+    return window.localStorage.getItem(RENDER_HTML_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function persistRenderHtml(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(RENDER_HTML_STORAGE_KEY, String(enabled));
+  } catch {
+    // localStorage may be unavailable in some environments.
   }
 }
 
@@ -623,6 +641,13 @@ type EditorSettingsState = {
   pasteMarkdown: boolean;
   setPasteMarkdown: (enabled: boolean) => void;
   /**
+   * Show sections of raw HTML rendered (lib/editor/extensions/htmlBlock.ts)
+   * instead of as text. Read when a note is parsed; open notes are read
+   * again when it changes.
+   */
+  renderHtml: boolean;
+  setRenderHtml: (enabled: boolean) => void;
+  /**
    * Show the AI features: toolbar buttons, chat, the AI entries in menus and
    * shortcuts, and the AI settings pages. Off hides them and keeps the
    * knowledge base from updating in the background; the settings survive.
@@ -856,6 +881,11 @@ export const useEditorSettingsStore = create<EditorSettingsState>((set, get) => 
   setPasteMarkdown: (enabled: boolean) => {
     persistPasteMarkdown(enabled);
     set({ pasteMarkdown: enabled });
+  },
+  renderHtml: getStoredRenderHtml(),
+  setRenderHtml: (enabled: boolean) => {
+    persistRenderHtml(enabled);
+    set({ renderHtml: enabled });
   },
   aiFeaturesVisible: getStoredAiFeaturesVisible(),
   setAiFeaturesVisible: (visible: boolean) => {

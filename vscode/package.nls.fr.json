@@ -17,6 +17,7 @@
   "config.theme.fjord": "Fjord",
   "config.theme.fireside": "Coin du feu",
   "config.theme.midnight": "Minuit",
+  "config.renderHtml": "Afficher les sections de HTML (un logo centré, une image avec une largeur, un commentaire) rendues plutôt qu'en texte. Cliquez sur une section pour modifier son code source. Le fichier garde le HTML exactement tel qu'il est écrit, et les scripts ou pages intégrées ne s'exécutent jamais.",
   "command.sendToCodeAgent": "Envoyer à l'agent de code",
   "config.codeAgent": "L'agent de code auquel **Envoyer à l'agent de code** (Ctrl+Shift+A ou le menu contextuel de l'éditeur) transmet les lignes sélectionnées, comme contexte pour une instruction que vous saisissez dans son chat. Claude Code et Codex lisent le fichier sur le disque : une note avec des modifications non enregistrées est donc enregistrée d'abord.",
   "config.codeAgent.auto.label": "Automatique",

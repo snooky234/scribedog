@@ -310,6 +310,18 @@ export function findTextRange(
       positions.push(-1);
     }
 
+    // A section of raw HTML keeps its text as source in an attribute
+    // (htmlBlock.ts). Its characters all point at the block, so a passage
+    // that touches it addresses the whole block: an atom has no inside.
+    if (node.type.name === "htmlBlock" && pos >= from && pos + node.nodeSize <= to) {
+      const source = String(node.attrs.source ?? "");
+
+      for (const character of source) {
+        text += character;
+        positions.push(pos);
+      }
+    }
+
     return true;
   });
 

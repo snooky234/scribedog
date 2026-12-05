@@ -12,6 +12,7 @@ const schema = new Schema({
     listItem: { content: "paragraph+" },
     image: { group: "block", attrs: { src: { default: "" } } },
     horizontalRule: { group: "block" },
+    htmlBlock: { group: "block", atom: true, attrs: { source: { default: "" } } },
     text: {}
   }
 });
@@ -65,6 +66,14 @@ describe("collectCompareBlocks", () => {
       "image:images/a.png",
       "[horizontalRule]"
     ]);
+  });
+
+  it("keys a section of raw HTML by its source", () => {
+    const keys = collectCompareBlocks(
+      doc(schema.node("htmlBlock", { source: '<div align="center">' }), schema.node("htmlBlock", { source: "</div>" }))
+    ).map((block) => block.key);
+
+    expect(keys).toEqual(['htmlBlock:<div align="center">', "htmlBlock:</div>"]);
   });
 
   it("tells a heading from a paragraph and heading levels apart", () => {

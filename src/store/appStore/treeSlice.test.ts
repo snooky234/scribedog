@@ -105,6 +105,16 @@ describe("moveTreeEntry image path rewriting", () => {
     });
   });
 
+  it("rewrites the src of an <img> tag along with the Markdown images", async () => {
+    const html = '# Title\n\n<p align="center"><img src="images/image-3.png" width="160"> ![eye](images/image-3.png)</p>\n';
+    const rewritten = '# Title\n\n<p align="center"><img src="../images/image-3.png" width="160"> ![eye](../images/image-3.png)</p>\n';
+    primeStore({ content: html, baseContent: html });
+
+    await moveNoteIntoSub();
+
+    expect(useAppStore.getState().fileDocuments[MOVED_NOTE].content).toBe(rewritten);
+  });
+
   // Regression: the rewrite used to happen in memory only for files that had
   // been opened at least once. Since the document stays clean, nothing would
   // ever save it, and the folder watcher's refresh reloads clean documents

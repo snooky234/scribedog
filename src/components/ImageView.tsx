@@ -12,6 +12,7 @@ import { isScribeDogDrawingSvg } from "@/lib/drawing/drawingSvg";
 import { ImageContextMenu, imageScaleLabel, type ImageContextMenuState } from "@/components/editor/ImageContextMenu";
 import { useContextMenuState } from "@/components/fileTree/useContextMenuState";
 import { EditorFileContext } from "@/lib/editorFileContext";
+import { IMAGE_ROW_ITEM_CLASS } from "@/lib/editor/htmlLayout";
 import { startImageLongPress } from "@/lib/editor/imageLongPressDrag";
 import { subscribeImageFileChanged } from "@/lib/editor/imageRevisions";
 import {
@@ -146,9 +147,15 @@ export function ImageView({ node, editor, getPos, updateAttributes, selected }: 
   // The page width the percentages refer to: the box the wrapper sits in
   // (Tiptap's node view container), which is also what the image's
   // max-width: 100% resolves against, so inside a list item or a table cell
-  // it is that item's or cell's width.
+  // it is that item's or cell's width. An image in a row of images
+  // (htmlLayout.ts) sits in a container only as wide as itself; the row's
+  // own box is the page there.
   const measurePageWidth = (): number | null => {
-    const column = imgRef.current?.parentElement?.parentElement ?? null;
+    let column = imgRef.current?.parentElement?.parentElement ?? null;
+
+    if (column?.classList.contains(IMAGE_ROW_ITEM_CLASS)) {
+      column = column.parentElement;
+    }
 
     if (!column) {
       return null;

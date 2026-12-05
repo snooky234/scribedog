@@ -36,6 +36,16 @@ function themeSetting(): ThemeSetting {
   return isThemeSetting(value) ? value : DEFAULT_THEME_SETTING;
 }
 
+/**
+ * `scribedog.renderHtml`, on by default: a README opened here is expected to
+ * look like VS Code's Markdown preview and GitHub show it. A value that is not
+ * a boolean (a hand-edited settings.json) is the default.
+ */
+function renderHtmlSetting(): boolean {
+  const value = vscode.workspace.getConfiguration("scribedog").get<unknown>("renderHtml");
+  return typeof value === "boolean" ? value : true;
+}
+
 /** `scribedog.shortcuts` as it is; the webview checks every entry. */
 function shortcutSetting(): unknown {
   return vscode.workspace.getConfiguration("scribedog").get<unknown>("shortcuts") ?? {};
@@ -112,6 +122,10 @@ class EditorSession implements vscode.Disposable {
           this.post({ type: "themeSetting", setting: themeSetting() });
         }
 
+        if (event.affectsConfiguration("scribedog.renderHtml")) {
+          this.post({ type: "renderHtml", enabled: renderHtmlSetting() });
+        }
+
         if (event.affectsConfiguration("scribedog.shortcuts")) {
           this.post({ type: "shortcuts", shortcuts: shortcutSetting() });
         }
@@ -162,6 +176,7 @@ class EditorSession implements vscode.Disposable {
           language: vscode.env.language,
           theme: themeKindOf(vscode.window.activeColorTheme.kind),
           themeSetting: themeSetting(),
+          renderHtml: renderHtmlSetting(),
           shortcuts: shortcutSetting(),
           isDirty: this.document.isDirty
         });

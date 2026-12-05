@@ -6222,7 +6222,7 @@ SOFTWARE.
 
 </details>
 
-### @xmldom/xmldom@0.8.13
+### @xmldom/xmldom@0.8.15
 
 - License: MIT
 - Repository: https://github.com/xmldom/xmldom
@@ -8997,7 +8997,7 @@ SOFTWARE.
 
 </details>
 
-### dompurify@3.4.16
+### dompurify@3.5.1
 
 - License: (MPL-2.0 OR Apache-2.0)
 - Repository: https://github.com/cure53/DOMPurify
@@ -11815,7 +11815,7 @@ THE SOFTWARE.
 
 </details>
 
-### lodash-es@4.17.23
+### lodash-es@4.18.1
 
 - License: MIT
 - Repository: https://github.com/lodash/lodash
@@ -12198,7 +12198,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 </details>
 
-### markdown-it@14.3.0
+### markdown-it@14.3.3
 
 - License: MIT
 - Repository: https://github.com/markdown-it/markdown-it

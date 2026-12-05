@@ -17,6 +17,7 @@
   "config.theme.fjord": "フィヨルド",
   "config.theme.fireside": "暖炉",
   "config.theme.midnight": "真夜中",
+  "config.renderHtml": "HTML のまとまり（中央揃えのロゴ、幅を指定した画像、コメントなど）をテキストではなくレンダリングして表示します。クリックするとソースを編集できます。ファイル内の HTML は書かれたとおりに保たれ、スクリプトや埋め込みページは実行されません。",
   "command.sendToCodeAgent": "コードエージェントに送信",
   "config.codeAgent": "**コードエージェントに送信**（Ctrl+Shift+A またはエディターの右クリックメニュー）が選択行を渡すコードエージェント。行はチャットで入力する指示のコンテキストになります。Claude Code と Codex はディスク上のファイルを読むため、未保存の変更があるノートは先に保存されます。",
   "config.codeAgent.auto.label": "自動",

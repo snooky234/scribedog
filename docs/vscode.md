@@ -246,6 +246,25 @@ you made in the ScribeDog app are not available in the extension.
 The editor's language is VS Code's display language, or English when
 ScribeDog does not have that language.
 
+## HTML in a note
+
+A README often starts with HTML: a centred logo, badges, an image with a
+width. The editor shows each section of HTML rendered, close to VS Code's
+Markdown preview. The setting **ScribeDog: Render Html**
+(`scribedog.renderHtml`) switches that off, and the HTML is then editable
+text, as in the ScribeDog app by default:
+
+```json
+"scribedog.renderHtml": false
+```
+
+Click a rendered section to edit its source. The file keeps the HTML exactly
+as written; scripts, embedded pages and `javascript:` links are never run.
+Images from the workspace load like Markdown images, images with a web
+address (shields.io badges, for example) are fetched from that server. HTML
+in the middle of a sentence stays text. More in
+[Writing: HTML in a note](writing.md#html-in-a-note).
+
 ## What is not included
 
 | Not in the extension | Instead |

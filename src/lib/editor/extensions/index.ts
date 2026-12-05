@@ -12,6 +12,7 @@ import { CompareHighlight } from "@/lib/editor/compareHighlight";
 import { IconGlyphs } from "@/lib/editor/iconGlyphs";
 import { HeadingFold } from "@/lib/editor/headingFold";
 import { HeadingNumbering } from "@/lib/editor/headingNumbering";
+import { HtmlLayout } from "@/lib/editor/htmlLayout";
 import { InactiveSelection } from "@/lib/inactiveSelection";
 import { OutlineHighlight } from "@/lib/editor/outlineHighlight";
 import { PageLines } from "@/lib/editor/pageLines";
@@ -26,6 +27,7 @@ import { CodeBlock } from "./codeBlock";
 import { DetailsExtensions } from "./details";
 import { EndGapCursor } from "./endGapCursor";
 import { Highlight } from "./highlight";
+import { HtmlBlock } from "./htmlBlock";
 import { EditorImage } from "./image";
 import { ListBackspace } from "./listBackspace";
 import { ListItem } from "./listItem";
@@ -80,6 +82,12 @@ function buildContentExtensions(): Extensions {
     // Expandable sections, <details>/<summary> on disk (details.ts).
     DetailsExtensions,
     PageBreak,
+    // A section of raw HTML, kept as its source and shown rendered while the
+    // setting is on (htmlBlock.ts).
+    HtmlBlock,
+    // Centring between <div align="center"> and </div>, rows of badges: a
+    // view of the document only (htmlLayout.ts).
+    HtmlLayout,
     TaskList,
     TaskItem.configure({ nested: true }),
     TaskListMarkdown,
@@ -98,9 +106,10 @@ function buildContentExtensions(): Extensions {
       linkOnPaste: false,
       openOnClick: false
     }),
-    // html: false — raw HTML in a note stays visible text instead of being
-    // parsed into the document; the price is the placeholder fallback the
-    // table serializer works around.
+    // html: false — raw HTML in a note is never parsed into the document:
+    // nodes it has no schema for would be unwrapped and lost on save. It
+    // stays visible text, or becomes an htmlBlock holding its source; the
+    // price is the placeholder fallback the table serializer works around.
     Markdown.configure({
       html: false,
       breaks: true

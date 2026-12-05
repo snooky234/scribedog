@@ -156,6 +156,14 @@ them. Variable fonts and WOFF2 are refused, because a PDF cannot embed them.
 Which font is selected is kept per browser. See
 [Fonts](../../docs/customizing.md#fonts).
 
+**Can a note show its HTML, like a README on GitHub?**
+Yes. Switch on **Settings, Application, Show HTML rendered**. It is off by
+default and kept per browser. Sections of raw HTML then appear rendered,
+and the file keeps them exactly as written. Click a section to edit its
+source. An image with a web address in such a section is loaded by your
+browser from that server, as a Markdown image with a web address is. See
+[HTML in a note](../../docs/writing.md#html-in-a-note).
+
 **Can several people share a vault?**
 Yes, in the multi-instance setup: next to their own vault, people can keep
 shared vaults that only the chosen members see, with a trash that keeps a

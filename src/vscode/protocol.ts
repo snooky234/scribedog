@@ -88,6 +88,8 @@ export type HostToWebview =
       language: string;
       theme: ThemeKind;
       themeSetting: ThemeSetting;
+      /** The setting `scribedog.renderHtml`: raw HTML sections shown rendered. */
+      renderHtml: boolean;
       /** The setting `scribedog.shortcuts` as VS Code returns it; the webview validates it. */
       shortcuts: unknown;
       isDirty: boolean;
@@ -100,6 +102,7 @@ export type HostToWebview =
   | { type: "dirty"; isDirty: boolean }
   | { type: "theme"; theme: ThemeKind }
   | { type: "themeSetting"; setting: ThemeSetting }
+  | { type: "renderHtml"; enabled: boolean }
   | { type: "shortcuts"; shortcuts: unknown }
   | { type: "command"; name: "toggleZen" | "toggleDetails" | "find" | "sendToCodeAgent" }
   /** A note was created, deleted or renamed in the workspace. */

@@ -17,6 +17,7 @@
   "config.theme.fjord": "Fjord",
   "config.theme.fireside": "Fireside",
   "config.theme.midnight": "Midnight",
+  "config.renderHtml": "Show sections of raw HTML (a centred logo, an image with a width, a comment) rendered instead of as text. Click a section to edit its source. The file keeps the HTML exactly as written, and scripts or embedded pages never run.",
   "command.sendToCodeAgent": "Send to Code Agent",
   "config.codeAgent": "The code agent **Send to Code Agent** (Ctrl+Shift+A, or the editor's right-click menu) hands the selected lines to, as context for an instruction you type in its chat. Claude Code and Codex read the file from disk, so a note with unsaved changes is saved first.",
   "config.codeAgent.auto.label": "Automatic",

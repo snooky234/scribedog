@@ -54,6 +54,11 @@ function blockKey(node: ProseMirrorNode): string | null | undefined {
     return `image:${String(node.attrs.src ?? "")}`;
   }
 
+  // A section of raw HTML is a leaf too, but its source is what differs.
+  if (node.type.name === "htmlBlock") {
+    return `htmlBlock:${String(node.attrs.source ?? "")}`;
+  }
+
   if (node.isBlock && node.isAtom) {
     return `[${node.type.name}]`;
   }

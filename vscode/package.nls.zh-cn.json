@@ -17,6 +17,7 @@
   "config.theme.fjord": "峡湾",
   "config.theme.fireside": "炉边",
   "config.theme.midnight": "午夜",
+  "config.renderHtml": "将原始 HTML 段落（居中的徽标、指定宽度的图片、注释）渲染显示，而不是显示为文本。点击段落即可编辑其源代码。文件中的 HTML 会按原样保留，脚本和嵌入页面永远不会运行。",
   "command.sendToCodeAgent": "发送到代码代理",
   "config.codeAgent": "**发送到代码代理**（Ctrl+Shift+A 或编辑器的右键菜单）将所选行交给的代码代理，作为你在其聊天中输入的指令的上下文。Claude Code 和 Codex 从磁盘读取文件，因此有未保存更改的笔记会先保存。",
   "config.codeAgent.auto.label": "自动",

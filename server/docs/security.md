@@ -100,6 +100,18 @@ trusting this CA would accept for another site. The CA additionally limits
 itself to the installation's addresses (Name Constraints); not every system
 enforces that, Android does not.
 
+## HTML in notes
+
+With **Show HTML rendered** switched on, the raw HTML in a note appears
+rendered in the browser. A note in a shared vault may have been written by
+someone else, so the app cleans the markup before it shows it: scripts,
+event handlers, `javascript:` links, embedded pages, forms, players, style
+sheets and class names are left out. The note's file is not changed.
+
+Images are not blocked. An image with a web address, in HTML or in
+Markdown, is fetched by the browser from that server, which then sees the
+address of whoever opens the note.
+
 ## What is not protected
 
 The notes are plain Markdown files in a folder on the host, on purpose:

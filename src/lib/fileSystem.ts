@@ -443,9 +443,43 @@ export async function getRelativeImageMarkdownPath(
 }
 
 const IMAGE_MARKDOWN_PATTERN = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+// The src of an <img> in raw HTML, which the editor shows rendered and loads
+// from the vault like a Markdown image (lib/editor/extensions/htmlBlock.ts).
+const IMAGE_HTML_PATTERN = /<img\b[^>]*?\ssrc\s*=\s*(["'])([^"'<>]+)\1/gi;
 
-function extractImageReferences(markdown: string): string[] {
-  return Array.from(markdown.matchAll(IMAGE_MARKDOWN_PATTERN), (match) => match[1]);
+type ImageReferenceMatch = { src: string; start: number };
+
+/** Every image reference with the offset of its path in the text. */
+function imageReferenceMatches(markdown: string, includeHtml: boolean): ImageReferenceMatch[] {
+  const matches: ImageReferenceMatch[] = [];
+
+  for (const match of markdown.matchAll(IMAGE_MARKDOWN_PATTERN)) {
+    if (match.index !== undefined) {
+      matches.push({ src: match[1], start: match.index + match[0].indexOf("(") + 1 });
+    }
+  }
+
+  if (includeHtml) {
+    for (const match of markdown.matchAll(IMAGE_HTML_PATTERN)) {
+      if (match.index !== undefined) {
+        // The path ends right before the closing quote that ends the match.
+        matches.push({ src: match[2], start: match.index + match[0].length - 1 - match[2].length });
+      }
+    }
+  }
+
+  return matches.sort((a, b) => a.start - b.start);
+}
+
+/**
+ * The image paths a note references. `includeHtml` adds <img src> from raw
+ * HTML. Those only ever protect an image: the cleanup takes the images that
+ * may go from the Markdown references alone, so turning ![](x.png) into
+ * <img src="x.png" width="160"> keeps the file, and removing an <img> at
+ * worst leaves an unused file behind instead of deleting one.
+ */
+function extractImageReferences(markdown: string, includeHtml = true): string[] {
+  return imageReferenceMatches(markdown, includeHtml).map((match) => match.src);
 }
 
 type ResolvedImageRefs = {
@@ -461,9 +495,10 @@ type ResolvedImageRefs = {
 async function resolveImageRootRelativePaths(
   markdown: string,
   fileDirPath: string,
-  folderPath: string
+  folderPath: string,
+  includeHtml = true
 ): Promise<ResolvedImageRefs> {
-  return resolveImageSources(extractImageReferences(markdown), fileDirPath, folderPath);
+  return resolveImageSources(extractImageReferences(markdown, includeHtml), fileDirPath, folderPath);
 }
 
 async function resolveImageSources(
@@ -506,7 +541,7 @@ export async function rewriteRelativeImagePaths(
   newFilePath: string,
   folderPath: string
 ): Promise<string> {
-  const matches = Array.from(markdown.matchAll(IMAGE_MARKDOWN_PATTERN));
+  const matches = imageReferenceMatches(markdown, true);
 
   if (matches.length === 0) {
     return markdown;
@@ -514,15 +549,11 @@ export async function rewriteRelativeImagePaths(
 
   const replacements: Array<{ start: number; end: number; value: string }> = [];
 
-  for (const match of matches) {
-    const rawSrc = match[1];
-    const matchIndex = match.index;
-
-    if (matchIndex === undefined || ABSOLUTE_URL_PATTERN.test(rawSrc)) {
+  for (const { src: rawSrc, start: srcStart } of matches) {
+    if (ABSOLUTE_URL_PATTERN.test(rawSrc)) {
       continue;
     }
 
-    const srcStart = matchIndex + match[0].indexOf("(") + 1;
     const srcEnd = srcStart + rawSrc.length;
 
     try {
@@ -595,7 +626,9 @@ export async function cleanupOrphanedImages(
   openDocuments: OpenDocument[] = []
 ): Promise<void> {
   const fileDirPath = await dirname(filePath);
-  const previousRefs = await resolveImageRootRelativePaths(previousMarkdown, fileDirPath, folderPath);
+  // Markdown references only: an <img> never makes an image a candidate for
+  // deletion (extractImageReferences).
+  const previousRefs = await resolveImageRootRelativePaths(previousMarkdown, fileDirPath, folderPath, false);
   const nextRefs = await resolveImageRootRelativePaths(nextMarkdown, fileDirPath, folderPath);
 
   // Deleting an image cannot be undone, so never act on a document whose image
@@ -627,7 +660,7 @@ export async function cleanupImagesOfDeletedFiles(
 
   for (const document of deletedDocuments) {
     const fileDirPath = await dirname(document.filePath);
-    const refs = await resolveImageRootRelativePaths(document.markdown, fileDirPath, folderPath);
+    const refs = await resolveImageRootRelativePaths(document.markdown, fileDirPath, folderPath, false);
     refs.paths.forEach((ref) => removedRefs.add(ref));
   }
 

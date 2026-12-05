@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { buildPreviewExtensions } from "@/lib/editor/extensions";
 
-import { replaceDocumentKeepingSelection } from "./replaceDocument";
+import { useEditorSettingsStore } from "@/store/useEditorSettingsStore";
+
+import { differingBlockRuns, replaceChangedBlocks, replaceDocumentKeepingSelection } from "./replaceDocument";
 
 function markdownOf(editor: Editor): string {
   return ((editor.storage as { markdown?: { getMarkdown?: () => string } }).markdown?.getMarkdown?.() ?? "").trim();
@@ -86,5 +88,59 @@ describe("replaceDocumentKeepingSelection", () => {
     replaceDocumentKeepingSelection(target, "aaa");
 
     expect(markdownOf(target)).toBe("aaa");
+  });
+});
+
+describe("differingBlockRuns", () => {
+  const items = (values: string) => values.split("").map((value) => ({ eq: (other: never) => (other as { value: string }).value === value, value }));
+
+  it("finds nothing for equal lists", () => {
+    expect(differingBlockRuns(items("abc"), items("abc"))).toEqual([]);
+  });
+
+  it("returns each differing run on its own", () => {
+    expect(differingBlockRuns(items("XbcY"), items("1bc23"))).toEqual([
+      { fromA: 0, toA: 1, fromB: 0, toB: 1 },
+      { fromA: 3, toA: 4, fromB: 3, toB: 5 }
+    ]);
+  });
+
+  it("handles insertions and removals at the edges", () => {
+    expect(differingBlockRuns(items("bc"), items("abcd"))).toEqual([
+      { fromA: 0, toA: 0, fromB: 0, toB: 1 },
+      { fromA: 2, toA: 2, fromB: 3, toB: 4 }
+    ]);
+  });
+});
+
+describe("replaceChangedBlocks", () => {
+  afterEach(() => useEditorSettingsStore.getState().setRenderHtml(false));
+
+  it("re-reads raw HTML blocks and leaves the blocks between them alone", () => {
+    const markdown = '<div align="center">\n\n# Title\n\nMiddle paragraph.\n\n</div>';
+    const target = createEditor(markdown);
+    caretAfter(target, "Middle");
+    const middleBefore = target.state.doc.child(2);
+
+    useEditorSettingsStore.getState().setRenderHtml(true);
+    expect(replaceChangedBlocks(target, markdown)).toBe(true);
+
+    const types = Array.from({ length: target.state.doc.childCount }, (_, index) => target.state.doc.child(index).type.name);
+    // The editor keeps an empty paragraph after a block at the very end.
+    expect(types.slice(0, 4)).toEqual(["htmlBlock", "heading", "paragraph", "htmlBlock"]);
+    // The very same node object: nothing between the two HTML blocks was replaced.
+    expect(target.state.doc.child(2)).toBe(middleBefore);
+    expect(textBeforeCaret(target, 6)).toBe("Middle");
+    expect(markdownOf(target)).toBe(markdown);
+  });
+
+  it("adds no undo step", () => {
+    const markdown = "<div>\n\nText\n\n</div>";
+    const target = createEditor(markdown);
+
+    useEditorSettingsStore.getState().setRenderHtml(true);
+    replaceChangedBlocks(target, markdown);
+
+    expect(target.can().undo()).toBe(false);
   });
 });

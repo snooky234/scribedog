@@ -198,10 +198,59 @@ plain text, since tools disagree on formatting inside it.
 Sections written by other tools open in ScribeDog as well, also without the
 blank lines or with the title on the `<details>` line. A section ScribeDog
 cannot read safely, for example one with other attributes or with formatting
-in the title, stays visible as text, like any other HTML in a note.
+in the title, is treated like any other [HTML in a note](#html-in-a-note).
 
 When you export, the HTML file keeps the sections collapsible. PDF, DOCX, ODT,
 EPUB and the print show them open, with the title in bold.
+
+## HTML in a note
+
+Markdown allows raw HTML, and READMEs use it a lot: a centred logo, an image
+with a fixed width, a comment. By default ScribeDog shows such HTML as text
+you can edit, exactly as it is in the file.
+
+Switch on **Show HTML rendered** in the application settings to see it the
+way GitHub shows it. In the [VS Code extension](vscode.md#html-in-a-note) it
+is on by default. Each section of HTML then appears as a block with the
+logo, the image or the centred line. Click the block to edit its source,
+press `Esc` or click elsewhere to see it rendered again. A link inside the
+block opens like any other link.
+
+| What you write | What you see |
+|---|---|
+| `<img src="images/logo.png" width="160">` on its own line | The image, 160 pixels wide |
+| `<p align="center">...</p>` | The centred paragraph |
+| `<a href="..."><img src="badge.svg"></a>` | The image, as a link |
+| `<!-- a comment -->` | Nothing, as in a browser |
+| `<div align="center">`, Markdown, `</div>` | The Markdown in between, centred |
+| Badges on consecutive lines, `[![...](...)](...)` | The badges side by side |
+
+> [!NOTE]
+> The file is never changed by this. ScribeDog keeps the HTML exactly as you
+> wrote it and only cleans what it puts on screen: scripts, event handlers,
+> embedded pages, forms and `javascript:` links are left out.
+
+A few things to know:
+
+- A section counts as HTML when it starts a line and has a blank line above
+  and below it, as Markdown defines an HTML block. A paragraph made of
+  nothing but tags, such as a linked image or a row of badges, counts too.
+  HTML in the middle of a sentence, such as `Press <kbd>Ctrl</kbd>`, stays
+  text for now, and so does a paragraph with even one character of text
+  between its tags.
+- Tags and comments that show nothing take no room. Point at the spot to see
+  their source, or move the caret onto them with the arrow keys, and click
+  to edit them.
+- Images on consecutive lines without a blank line between them stand side
+  by side, as on GitHub. A hard line break (`\` at the end of the line)
+  keeps them on lines of their own. With the setting off, every image
+  stands on a line of its own.
+- Images with a path relative to the note are loaded from your vault, like
+  Markdown images. An image with a web address, such as a badge, behaves
+  like a Markdown image with a web address. An image that cannot be loaded
+  shows its path in a dashed frame, as a missing Markdown image does.
+- Exports are not affected: PDF, DOCX, ODT, EPUB and HTML treat raw HTML the
+  same way with the setting on or off.
 
 ## Highlighting
 

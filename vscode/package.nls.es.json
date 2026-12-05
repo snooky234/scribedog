@@ -17,6 +17,7 @@
   "config.theme.fjord": "Fiordo",
   "config.theme.fireside": "Chimenea",
   "config.theme.midnight": "Medianoche",
+  "config.renderHtml": "Mostrar las secciones de HTML (un logotipo centrado, una imagen con ancho, un comentario) renderizadas en lugar de como texto. Haz clic en una sección para editar su código. El archivo conserva el HTML tal como está escrito, y nunca se ejecutan scripts ni páginas incrustadas.",
   "command.sendToCodeAgent": "Enviar al agente de código",
   "config.codeAgent": "El agente de código al que **Enviar al agente de código** (Ctrl+Shift+A o el menú contextual del editor) pasa las líneas seleccionadas, como contexto para una instrucción que escribes en su chat. Claude Code y Codex leen el archivo del disco, por lo que una nota con cambios sin guardar se guarda antes.",
   "config.codeAgent.auto.label": "Automático",

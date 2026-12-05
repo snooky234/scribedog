@@ -205,6 +205,10 @@ export function VsCodeEditorShell({ init }: { init: InitMessage }) {
           case "themeSetting":
             setThemeSetting(message.setting);
             return;
+          case "renderHtml":
+            // The editor parses the open note again (Editor.tsx).
+            useEditorSettingsStore.getState().setRenderHtml(message.enabled);
+            return;
           case "shortcuts":
             applyShortcutSetting(message.shortcuts);
             return;

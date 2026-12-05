@@ -1955,3 +1955,168 @@ body.is-resizing-page {
   border-radius: 2px;
   background: rgb(var(--warning-rgb));
 }
+
+/* A section of raw HTML (lib/editor/extensions/htmlBlock.ts), shown rendered
+   and cleaned. contain keeps whatever the markup positions (fixed, absolute,
+   oversized) inside the block's own box, so a note cannot paint over the app. */
+.html-block {
+  position: relative;
+  margin: 0.5em 0;
+  border-radius: 4px;
+}
+
+.html-block__rendered {
+  contain: layout paint;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+  cursor: text;
+}
+
+.html-block__rendered > :first-child {
+  margin-top: 0;
+}
+
+.html-block__rendered > :last-child {
+  margin-bottom: 0;
+}
+
+.html-block__rendered img {
+  display: inline;
+  max-width: 100%;
+  height: auto;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.html-block:hover .html-block__rendered {
+  background: rgba(var(--surface-hover-rgb), 0.6);
+}
+
+.html-block--selected .html-block__rendered,
+.html-block--selected .html-block__plain {
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+/* Between <div align="center"> and </div>, and rows of images written on
+   consecutive lines (lib/editor/htmlLayout.ts). */
+.editor-view__surface .html-align-center {
+  text-align: center;
+}
+
+.editor-view__surface .html-align-right {
+  text-align: right;
+}
+
+.editor-view__surface .html-align-justify {
+  text-align: justify;
+}
+
+.editor-view__surface .html-align-center .editor-image-wrapper {
+  margin-inline: auto;
+}
+
+.editor-view__surface .html-align-right .editor-image-wrapper {
+  margin-inline-start: auto;
+}
+
+.editor-view__surface .image-row-item {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  margin-inline-end: 0.25rem;
+}
+
+.editor-view__surface .image-row-item .editor-image-wrapper {
+  margin: 0.15rem 0;
+}
+
+.html-block__plain,
+.html-block__source {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid rgba(var(--muted-rgb), 0.35);
+  border-radius: 4px;
+  background: rgba(var(--surface-raised-rgb), 1);
+  color: rgb(var(--text-rgb));
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.html-block__plain {
+  cursor: text;
+}
+
+.html-block__source {
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  border-color: rgba(var(--accent-rgb), 0.6);
+}
+
+.html-block__label {
+  margin-bottom: 0.25rem;
+  color: rgba(var(--muted-rgb), 0.9);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  user-select: none;
+}
+
+/* A section with nothing to show (a lone opening or closing tag, a comment)
+   takes no room, as in a browser. Its source shows on hover and while it is
+   selected, small and muted, so it can still be found and edited. */
+.html-block.html-block--empty {
+  height: 0.6rem;
+  margin: 0;
+  cursor: text;
+}
+
+.html-block__marker {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  z-index: 1;
+  max-width: 100%;
+  padding: 0 0.35rem;
+  transform: translateY(-50%);
+  opacity: 0;
+  /* Taller than its strip: hidden, it would still take the clicks meant for
+     the empty block next to it. The strip itself takes the click. */
+  pointer-events: none;
+  background: rgba(var(--surface-raised-rgb), 1);
+  text-align: start;
+  transition: opacity 120ms ease;
+  overflow: hidden;
+  color: rgba(var(--muted-rgb), 0.85);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75em;
+  line-height: 1.6;
+  white-space: pre;
+  text-overflow: ellipsis;
+  cursor: text;
+  border-radius: 4px;
+}
+
+/* Selected counts only while the editor has the focus: a note that opens
+   with the caret at its start would otherwise show its first tag. */
+.html-block--empty:hover .html-block__marker,
+.ProseMirror-focused .html-block--empty.html-block--selected .html-block__marker {
+  opacity: 1;
+}
+
+.ProseMirror-focused .html-block--empty.html-block--selected .html-block__marker {
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+.html-block--empty .html-block__rendered {
+  outline: none;
+}
