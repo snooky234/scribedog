@@ -68,17 +68,6 @@ without touching the file.
 
 [Read more →](docs/writing.md)
 
-### HTML in a note, shown like on GitHub
-
-READMEs often use HTML for a centred logo, badges or an image with a set width.
-Switch on **Show HTML rendered** to see it the way GitHub shows it, while the
-file keeps every line as you wrote it. In the VS Code extension it is on by
-default.
-
-<img src="docs/images/scribe-dog-html-in-note.png" alt="A note in ScribeDog with a centred logo, a heading and a row of badges written in HTML" width="700">
-
-[Read more →](docs/writing.md#html-in-a-note)
-
 ### Sketch right in your note
 
 Draw with the mouse, a finger or a pen, pick a line width and colour, and
@@ -167,6 +156,15 @@ remapped.
 <img src="docs/images/scribe-dog-themebuilder.png" alt="ScribeDog theme builder" width="700">
 
 [Read more →](docs/customizing.md)
+
+### HTML in a note, shown like on GitHub
+
+READMEs often use HTML for a centred logo, badges or an image with a set width.
+Switch on **Show HTML rendered** to see it the way GitHub shows it, while the
+file keeps every line as you wrote it. In the VS Code extension it is on by
+default.
+
+[Read more →](docs/writing.md#html-in-a-note)
 
 ---
 
