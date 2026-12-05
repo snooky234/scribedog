@@ -111,7 +111,7 @@ import { looksLikeMarkdown, pasteMarkdown } from "@/lib/editor/pasteMarkdown";
 import { normalizePastedSlice } from "@/lib/editor/pasteNormalize";
 import { adoptPastedImages } from "@/lib/editor/pastedImages";
 import { selectionPlainText } from "@/lib/editor/plainTextClipboard";
-import { getEditorMarkdown, getSelectionLines, getSelectionMarkdown } from "@/lib/editor/markdownStorage";
+import { getEditorMarkdown, getSelectionLines, getSelectionMarkdown, keepFinalNewline } from "@/lib/editor/markdownStorage";
 import { serializeGuarded } from "@/lib/editor/serializationGuard";
 import {
   copySelectionAsMarkdown,
@@ -1087,7 +1087,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
   // for some node (issue #56: "[table]" for a table with a list in a cell),
   // and the document must not reach the store, let alone the disk, in that
   // form. The banner it raises stays until a later serialization comes back
-  // clean.
+  // clean. `fallback` is also the note's current text, whose final newline
+  // the result keeps (keepFinalNewline).
   const guardSerialization = (currentEditor: TipTapEditor, fallback: string): string | null => {
     const { markdown: serialized, lost } = serializeGuarded(currentEditor, fallback);
 
@@ -1100,7 +1101,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       return null;
     }
 
-    return serialized;
+    return keepFinalNewline(serialized, fallback);
   };
 
   // The tools below back the chat agent's document read/edit tool calls (see
@@ -1540,7 +1541,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
       lastSyncedMarkdownRef.current = markdown;
     },
     onUpdate: ({ editor, transaction }) => {
-      const nextMarkdown = guardSerialization(editor, markdown);
+      // The last text the store and the editor agreed on, not this
+      // callback's `markdown`, which can be a render behind.
+      const nextMarkdown = guardSerialization(editor, lastSyncedMarkdownRef.current);
 
       if (nextMarkdown === null) {
         // The store keeps the last good form; the banner asks the user to
@@ -2253,7 +2256,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(
 
     if (
       markdown !== lastSyncedMarkdownRef.current &&
-      markdown !== getEditorMarkdown(currentEditor, "")
+      markdown !== keepFinalNewline(getEditorMarkdown(currentEditor, ""), markdown)
     ) {
       // Only the differing part is replaced, so content arriving from
       // outside (someone else's edit merged in on save, a reload from disk)

@@ -6,7 +6,7 @@ import { Editor } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 
 import { buildPreviewExtensions } from "@/lib/editor/extensions";
-import { getSelectionMarkdown } from "@/lib/editor/markdownStorage";
+import { getSelectionMarkdown, keepFinalNewline } from "@/lib/editor/markdownStorage";
 
 function open(markdown: string) {
   return new Editor({
@@ -77,5 +77,27 @@ describe("getSelectionMarkdown", () => {
     editor.destroy();
 
     expect(markdown).toBe("- one\n- two");
+  });
+});
+
+describe("keepFinalNewline", () => {
+  it("keeps the final newline the note had", () => {
+    expect(keepFinalNewline("# Title\n\nText", "# Title\n\nText\n")).toBe("# Title\n\nText\n");
+  });
+
+  it("adds none to a note that had none", () => {
+    expect(keepFinalNewline("# Title", "# Title")).toBe("# Title");
+  });
+
+  it("writes one newline for several blank lines at the end", () => {
+    expect(keepFinalNewline("Text", "Text\n\n\n")).toBe("Text\n");
+  });
+
+  it("leaves an empty document empty", () => {
+    expect(keepFinalNewline("", "Text\n")).toBe("");
+  });
+
+  it("follows the note's text, not the serializer, after an edit", () => {
+    expect(keepFinalNewline("Text and more", "Text\n")).toBe("Text and more\n");
   });
 });

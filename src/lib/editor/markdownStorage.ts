@@ -19,6 +19,23 @@ export function getEditorMarkdown(editor: TipTapEditor, fallback: string): strin
   return storage.markdown?.getMarkdown?.() ?? fallback;
 }
 
+/**
+ * The serialized document with the final newline the note had. The
+ * serializer writes none, and a file that ended with one (most do: git,
+ * .editorconfig and other editors write it) lost it on every save and showed
+ * "\ No newline at end of file" in a git diff. The note keeps what it had
+ * instead of following a rule of the app's own: one without a final newline
+ * does not gain one, so no note changes by a byte just for being saved again.
+ * Several blank lines at the end count as one newline.
+ */
+export function keepFinalNewline(serialized: string, previous: string): string {
+  if (serialized.length === 0 || serialized.endsWith("\n") || !previous.endsWith("\n")) {
+    return serialized;
+  }
+
+  return `${serialized}\n`;
+}
+
 const LIST_TYPES = new Set(["bulletList", "orderedList", "taskList"]);
 
 /** The current selection serialized to markdown, or "" if it can't be. */
