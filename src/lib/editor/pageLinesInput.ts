@@ -1,6 +1,7 @@
 import type { Editor as TipTapEditor } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
+import { sourceTextOf } from "@/lib/editor/extensions/sourcePreservation";
 import { getEditorMarkdown } from "@/lib/editor/markdownStorage";
 import {
   locateNodeLines,
@@ -24,7 +25,7 @@ export function serializeTopLevelNodes(editor: TipTapEditor): { markdown: string
     let piece = "";
 
     try {
-      piece = serializer?.serialize(schema.topNodeType.create(null, node)) ?? "";
+      piece = sourceTextOf(editor, node) ?? serializer?.serialize(schema.topNodeType.create(null, node)) ?? "";
     } catch {
       // An unserializable node gets no page line; the rest still do.
     }

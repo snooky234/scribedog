@@ -1,6 +1,7 @@
 import { Fragment } from "@tiptap/pm/model";
 import type { Editor as TipTapEditor } from "@tiptap/react";
 
+import { serializeEditorDocument } from "./extensions/sourcePreservation";
 import { selectionLineRange, type LineRange } from "./selectionLines";
 
 // tiptap-markdown attaches its serializer to editor.storage.markdown but does
@@ -102,5 +103,12 @@ export function getSelectionLines(editor: TipTapEditor): LineRange | null {
   }
 
   const { from, to } = editor.state.selection;
-  return selectionLineRange(editor.state.doc, from, to, (doc) => serializer.serialize(doc));
+  // Through the source preservation, so the lines are those the file has:
+  // the markers only touch the selected blocks, the others keep their text.
+  return selectionLineRange(
+    editor.state.doc,
+    from,
+    to,
+    (doc) => serializeEditorDocument(editor, doc) ?? serializer.serialize(doc)
+  );
 }

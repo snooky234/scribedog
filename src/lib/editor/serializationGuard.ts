@@ -1,6 +1,8 @@
 import type { Editor as TipTapEditor } from "@tiptap/react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
+import { serializeEditorDocument } from "@/lib/editor/extensions/sourcePreservation";
+
 // tiptap-markdown has no error path for a node it can't express in Markdown:
 // with html mode off its HTMLNode serializer writes the literal placeholder
 // "[<node name>]" and carries on, and the editor keeps showing the node, so
@@ -136,7 +138,9 @@ export function serializeGuarded(editor: TipTapEditor, fallback: string): Guarde
 
   seen.clear();
 
-  const markdown = serializer.serialize(editor.state.doc);
+  // Blocks nobody edited come back in their source text (sourcePreservation);
+  // the rest goes through the watched serializer, as before.
+  const markdown = serializeEditorDocument(editor, editor.state.doc) ?? serializer.serialize(editor.state.doc);
 
   return { markdown, lost: [...seen] };
 }

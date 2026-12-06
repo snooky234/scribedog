@@ -1,5 +1,7 @@
 import { createDocument, type Editor } from "@tiptap/core";
 
+import { captureEditorSource } from "@/lib/editor/extensions/sourcePreservation";
+
 type MarkdownStorage = { markdown?: { parser?: { parse(markdown: string): string } } };
 
 /**
@@ -17,6 +19,17 @@ type MarkdownStorage = { markdown?: { parser?: { parse(markdown: string): string
  * markdown parser registered); the caller falls back to setContent.
  */
 export function replaceDocumentKeepingSelection(editor: Editor, markdown: string): boolean {
+  const replaced = replaceDocumentDiff(editor, markdown);
+
+  // The nodes that stayed may now come from text formatted differently.
+  if (replaced) {
+    captureEditorSource(editor, markdown);
+  }
+
+  return replaced;
+}
+
+function replaceDocumentDiff(editor: Editor, markdown: string): boolean {
   const parser = (editor.storage as MarkdownStorage).markdown?.parser;
 
   if (!parser) {
@@ -133,6 +146,16 @@ export function differingBlockRuns(
  * cannot be parsed here or the document is too large for the matching.
  */
 export function replaceChangedBlocks(editor: Editor, markdown: string): boolean {
+  const replaced = replaceChangedBlocksDiff(editor, markdown);
+
+  if (replaced) {
+    captureEditorSource(editor, markdown);
+  }
+
+  return replaced;
+}
+
+function replaceChangedBlocksDiff(editor: Editor, markdown: string): boolean {
   const parser = (editor.storage as MarkdownStorage).markdown?.parser;
 
   if (!parser) {

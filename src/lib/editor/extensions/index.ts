@@ -34,6 +34,7 @@ import { ListItem } from "./listItem";
 import { BulletList, OrderedList } from "./lists";
 import { PageBreak } from "./pageBreak";
 import { Heading, Paragraph, Reminders } from "./reminder";
+import { SourcePreservation } from "./sourcePreservation";
 import { HardBreak, Table, TableCell, TableHeader, TableRow } from "./table";
 import { TaskItem, TaskList, TaskListMarkdown } from "./taskList";
 import { Text } from "./text";
@@ -131,6 +132,9 @@ export function buildEditorExtensions(): Extensions {
   return [
     ...buildContentExtensions(),
     EditorImage,
+    // Blocks nobody edited are written back in their source text
+    // (lib/editor/sourcePreservation.ts).
+    SourcePreservation,
     // A caret below an image that ends a list item (endGapCursor.ts).
     EndGapCursor,
     AiStreamWidget,
