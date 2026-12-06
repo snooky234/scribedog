@@ -900,6 +900,7 @@ export function Toolbar({
   const compact = vscodeShell && !expanded;
   const [moreOpen, setMoreOpen] = useState(false);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const moreGroupRef = useRef<HTMLDivElement | null>(null);
 
   // The buttons start where the page starts: the document column can be
   // narrower than the window (and centred), and a toolbar at the window's
@@ -913,10 +914,18 @@ export function Toolbar({
     }
 
     const surface = editor.view.dom;
+    // The "..." panel ends where the "..." button ends: its right edge, as a
+    // distance from the toolbar's right padding edge.
     const align = () => {
-      const offset = surface.getBoundingClientRect().left - toolbar.getBoundingClientRect().left;
+      const toolbarRect = toolbar.getBoundingClientRect();
+      const offset = surface.getBoundingClientRect().left - toolbarRect.left;
+      const more = moreGroupRef.current;
+      const moreEnd = more
+        ? toolbarRect.right - toolbar.clientLeft - more.getBoundingClientRect().right
+        : 0;
 
       toolbar.style.setProperty("--toolbar-indent", `${Math.max(0, Math.round(offset))}px`);
+      toolbar.style.setProperty("--toolbar-more-end", `${Math.max(0, Math.round(moreEnd))}px`);
     };
     const observer = new ResizeObserver(align);
 
@@ -927,7 +936,7 @@ export function Toolbar({
     return () => {
       observer.disconnect();
     };
-  }, [editor, vscodeShell]);
+  }, [editor, vscodeShell, compact]);
 
   // The panel closes on Escape and on a press in the document. A press in a
   // menu or popover that a button of the panel opened must not close it, and
@@ -1442,7 +1451,10 @@ export function Toolbar({
       {vscodeShell ? (
         <>
           <div className="editor-toolbar__separator" aria-hidden="true" />
-          <div className="editor-toolbar__group editor-toolbar__group--more">
+          <div
+            ref={moreGroupRef}
+            className="editor-toolbar__group editor-toolbar__group--more"
+          >
             <Button
               type="button"
               size="icon-sm"
@@ -1474,6 +1486,10 @@ export function Toolbar({
       {compact && moreOpen ? (
         <div className="editor-toolbar__more-panel">
           {renderButtons("rare")}
+          <div
+            className="editor-toolbar__separator editor-toolbar__separator--pin"
+            aria-hidden="true"
+          />
           <div className="editor-toolbar__group editor-toolbar__group--pin">
             <Button
               type="button"
