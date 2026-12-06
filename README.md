@@ -306,7 +306,9 @@ between you and your coding agent: specs, plans and design notes read like a
 document, an outline beside them takes you through long specs, and
 Ctrl+Shift+A hands the selected lines to GitHub Copilot, Claude Code or Codex.
 VS Code still does the saving, so git, auto-save and Hot Exit
-work as usual, and the editor takes its colours from your VS Code theme.
+work as usual, and an edit rewrites only the block you touched, never the rest
+of a file written in another style. The editor takes its colours from your VS
+Code theme.
 
 <img src="docs/images/scribe-dog-vscode-code-agent.gif" alt="Three acceptance criteria of a spec are selected in ScribeDog, Ctrl+Shift+A sends them to Claude Code as a reference to lines 26 to 28 of the file, and an instruction is typed into Claude Code's chat" width="700">
 

@@ -48,7 +48,7 @@ The toolbar shows the buttons you need most often in one short row. Everything e
 
 ## Made for git
 
-VS Code still does the saving, so Ctrl+S, `files.autoSave`, Hot Exit and the git gutter work as usual, and the diff shows only the lines you changed. Opening a file changes nothing. The status bar shows whether ScribeDog would write the file back exactly as it is ("Round trip lossless") or how many lines it would change, and a click opens the diff.
+VS Code still does the saving, so Ctrl+S, `files.autoSave`, Hot Exit and the git gutter work as usual, and the diff shows only the lines you changed. Opening a file changes nothing, and editing one paragraph of a README written in another style leaves the rest of it exactly as it was: ScribeDog writes back only the blocks you touched. The status bar shows whether ScribeDog would write the file back exactly as it is ("Round trip lossless") or how many lines it would change, and a click opens the diff.
 
 To review a change the way it reads, click the eye icon in the title bar of any Markdown diff, or right click the file in Source Control: **Show Changes Rendered** puts the old and the new version side by side as formatted pages, with removed text in red and added text in green.
 

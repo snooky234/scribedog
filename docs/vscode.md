@@ -88,18 +88,12 @@ diff show the lines you changed, not the whole file.
 
 ## Round trip
 
-The status bar shows how ScribeDog would write the open file back:
+ScribeDog writes back only the blocks you edit. Every other paragraph, list,
+table and heading keeps the exact text it had in the file. A README written in
+another style stays in that style, and the diff shows your change and nothing
+else.
 
-| Status | Meaning |
-|---|---|
-| **Round trip lossless** | Saving writes the file exactly as it is |
-| **Round trip changes N lines** | The first edit rewrites N lines in ScribeDog's form |
-
-A click on it, or **ScribeDog: Show Round Trip Differences** in the command
-palette, opens the diff between the file and what ScribeDog would write.
-
-A note written in ScribeDog stays as it is. A file written elsewhere, such as
-a README, is normalized on the first edit:
+The block you edit is written in ScribeDog's form:
 
 | In the file | ScribeDog writes |
 |---|---|
@@ -107,11 +101,33 @@ a README, is normalized on the first edit:
 | `*` bullets | `-` bullets |
 | `1)` numbering | `1.` numbering |
 | `__bold__`, `_italic_` | `**bold**`, `*italic*` |
+| `\|---\|---\|` under a table header | `\| --- \| --- \|` |
 | Code indented by four spaces | A fenced code block |
 
-> [!TIP]
-> Check the status bar before you edit a file that others maintain. If it
-> says the round trip changes lines, those changes land in your commit too.
+Change one word in a `*` list and that list comes back with `-` bullets. The
+paragraphs, tables and other lists around it stay as they were. Reference
+links (`[text][1]` with `[1]: https://...` further down) keep working: the
+definitions stay in place, or move to the end of the file when the blocks
+around them change.
+
+The status bar shows how ScribeDog would write the open file back right now:
+
+| Status | Meaning |
+|---|---|
+| **Round trip lossless** | Saving writes the file exactly as it is |
+| **Round trip changes N lines** | N lines cannot be kept as they are and are written in ScribeDog's form on the first edit |
+
+A click on it, or **ScribeDog: Show Round Trip Differences** in the command
+palette, opens the diff between the file and what ScribeDog would write.
+
+Lines that cannot be kept are rare. ScribeDog keeps a block's text only when
+reading that text again gives exactly the same block. When it cannot be sure,
+it writes the block in its own form, which is the safe choice.
+
+> [!NOTE]
+> Delete the paragraph between two lists and the two lists meet. ScribeDog
+> writes both in its own form then, so they do not run together into one
+> list the next time the file is opened.
 
 ## Changes, rendered
 
