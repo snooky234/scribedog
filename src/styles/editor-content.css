@@ -169,6 +169,15 @@
   color: var(--foreground);
 }
 
+/* Hidden while an outline jump marks the heading (outlineHighlight.ts): the
+   marker box starts in the same strip of the left padding, and without the
+   block gutter there is no room for both. The first click into the editor
+   clears the marker and brings the chevron back. */
+.editor-view__surface .heading-foldable.outline-jump-target > .heading-fold-toggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* No hover on a touch screen: the chevron stays visible, dimmed. */
 @media (hover: none) {
   .editor-view__surface .heading-fold-toggle {

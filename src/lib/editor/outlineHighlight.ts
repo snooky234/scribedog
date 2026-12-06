@@ -33,8 +33,9 @@ type OutlineHighlightState = {
 };
 
 const OVERLAY_CLASS = "outline-jump-highlight";
-// Breathing room around the title, in px at the root font size (0.5rem/0.2rem).
-const INFLATE_X_REM = 0.5;
+const TARGET_CLASS = "outline-jump-target";
+// Breathing room around the title, in rem (0.75rem left and right, 0.2rem above and below).
+const INFLATE_X_REM = 0.75;
 const INFLATE_Y_REM = 0.2;
 
 function rootFontSizePx(): number {
@@ -45,6 +46,47 @@ function rootFontSizePx(): number {
 function isHeadingAt(doc: ProseMirrorNode, pos: number): boolean {
   const node = doc.nodeAt(pos);
   return Boolean(node && node.type.name === "heading" && node.content.size > 0);
+}
+
+type TextRect = { left: number; right: number; top: number; height: number };
+
+/**
+ * Union of the rects of the title's own content. Widgets inside the heading
+ * (contentEditable false) are left out: the fold chevron (headingFold.ts) is
+ * absolutely positioned in the page's left padding, and counting it stretched
+ * the box out to the page edge, where the editor's card cut it off along with
+ * its accent bar and rounded corners.
+ */
+function measureTitleText(heading: HTMLElement): TextRect | null {
+  let left = Infinity;
+  let right = -Infinity;
+  let top = Infinity;
+  let bottom = -Infinity;
+  const range = document.createRange();
+
+  for (const child of Array.from(heading.childNodes)) {
+    if (child instanceof HTMLElement && child.contentEditable === "false") {
+      continue;
+    }
+
+    range.selectNode(child);
+    const rect = range.getBoundingClientRect();
+
+    if (rect.width === 0 && rect.height === 0) {
+      continue;
+    }
+
+    left = Math.min(left, rect.left);
+    right = Math.max(right, rect.right);
+    top = Math.min(top, rect.top);
+    bottom = Math.max(bottom, rect.bottom);
+  }
+
+  if (!(right > left) || !(bottom > top)) {
+    return null;
+  }
+
+  return { left, right, top, height: bottom - top };
 }
 
 /**
@@ -67,12 +109,9 @@ function placeOverlay(view: EditorView, overlay: HTMLElement, pos: number | null
     return;
   }
 
-  const range = document.createRange();
-  range.setStart(heading, 0);
-  range.setEnd(heading, heading.childNodes.length);
-  const text = range.getBoundingClientRect();
+  const text = measureTitleText(heading);
 
-  if (text.width === 0 || text.height === 0) {
+  if (!text) {
     overlay.hidden = true;
     return;
   }
@@ -91,17 +130,20 @@ function placeOverlay(view: EditorView, overlay: HTMLElement, pos: number | null
 
   const width = text.right - left;
 
-  // The widget sits inside view.dom, which is the overlay's containing block
-  // (position: relative in editor-content.css), so viewport coordinates are
-  // translated into that box, border excluded.
-  const surface = view.dom.getBoundingClientRect();
+  // The widget sits inside the heading, so its containing block is whatever
+  // positioned box is nearest: view.dom (position: relative in
+  // editor-content.css), or the heading itself once heading folding makes it
+  // relative. Viewport coordinates are translated into that box, border
+  // excluded. offsetParent is only known while the overlay is displayed.
+  overlay.hidden = false;
+  const container = overlay.offsetParent instanceof HTMLElement ? overlay.offsetParent : view.dom;
+  const origin = container.getBoundingClientRect();
   const rem = rootFontSizePx();
   const inflateX = INFLATE_X_REM * rem;
   const inflateY = INFLATE_Y_REM * rem;
 
-  overlay.hidden = false;
-  overlay.style.left = `${left - surface.left - view.dom.clientLeft - inflateX}px`;
-  overlay.style.top = `${text.top - surface.top - view.dom.clientTop - inflateY}px`;
+  overlay.style.left = `${left - origin.left - container.clientLeft - inflateX}px`;
+  overlay.style.top = `${text.top - origin.top - container.clientTop - inflateY}px`;
   overlay.style.width = `${width + inflateX * 2}px`;
   overlay.style.height = `${text.height + inflateY * 2}px`;
 }
@@ -111,11 +153,22 @@ function buildDecorations(doc: ProseMirrorNode, pos: number | null, overlay: HTM
     return DecorationSet.empty;
   }
 
-  // Anchored just before the heading block so the widget lives next to the
-  // title it marks and disappears with it; its own layout is absolute, so it
-  // takes no space in the flow.
+  // Anchored at the start of the heading's own content, not before the block:
+  // a sibling element there, absolute or not, takes the heading out of the
+  // sibling selectors the prose styles key its top margin on (`:first-child`,
+  // `h2 + *`, `hr + *`), so the first title of a note jumped down by a whole
+  // margin the moment it was highlighted. Inside the heading it lives and
+  // disappears with the title it marks; its own layout is absolute, so it
+  // takes no space in the line.
+  // The class on the heading itself hides the fold chevron while the box is
+  // up (editor-content.css): the chevron sits in the page's left padding
+  // right where the box and its accent bar start, and without the block
+  // gutter that padding has no room for both side by side.
+  const heading = doc.nodeAt(pos);
+
   return DecorationSet.create(doc, [
-    Decoration.widget(pos, () => overlay, {
+    Decoration.node(pos, pos + (heading?.nodeSize ?? 0), { class: TARGET_CLASS }),
+    Decoration.widget(pos + 1, () => overlay, {
       key: OVERLAY_CLASS,
       side: -1,
       ignoreSelection: true
@@ -127,8 +180,11 @@ export const OutlineHighlight = Extension.create({
   name: "outlineHighlight",
 
   addProseMirrorPlugins() {
-    const overlay = document.createElement("div");
+    // A span, since it sits inside a heading; non-editable so the caret
+    // passes it and measureTitleText leaves it out.
+    const overlay = document.createElement("span");
     overlay.className = OVERLAY_CLASS;
+    overlay.contentEditable = "false";
     overlay.setAttribute("aria-hidden", "true");
     overlay.hidden = true;
 
