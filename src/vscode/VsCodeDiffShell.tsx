@@ -2,7 +2,16 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -114,6 +123,34 @@ function buildSideDecorations(
   }
 
   return DecorationSet.create(doc, decorations);
+}
+
+/** A change in the overview ruler: where it lies, as shares of its side's whole height. */
+type OverviewMark = { top: number; height: number };
+
+/**
+ * Where a side's tinted blocks lie, as shares of its scroll height, for the
+ * overview ruler. Both sides are lined up, so their shares agree.
+ */
+function overviewMarks(editor: Editor, container: HTMLElement): OverviewMark[] {
+  const total = container.scrollHeight;
+
+  if (total <= 0) {
+    return [];
+  }
+
+  const containerTop = container.getBoundingClientRect().top - container.scrollTop;
+  const marks: OverviewMark[] = [];
+
+  editor.view.dom.querySelectorAll<HTMLElement>(".rdiff-block").forEach((element) => {
+    const rect = element.getBoundingClientRect();
+
+    if (rect.height > 0) {
+      marks.push({ top: (rect.top - containerTop) / total, height: rect.height / total });
+    }
+  });
+
+  return marks;
 }
 
 const heightOf = (element: HTMLElement | undefined) => (element ? Number.parseFloat(element.style.height) || 0 : 0);
@@ -237,6 +274,39 @@ export function VsCodeDiffShell({ init, diff: initialDiff }: { init: InitMessage
   // being the two ends; each has a spacer in front of it on both sides.
   const pairsRef = useRef<[number, number][]>([]);
   const alignFrame = useRef<number | null>(null);
+  const [overview, setOverview] = useState<{ original: OverviewMark[]; modified: OverviewMark[] }>({
+    original: [],
+    modified: []
+  });
+  const overviewTrack = useRef<HTMLDivElement>(null);
+  const overviewSlider = useRef<HTMLDivElement>(null);
+  // Where in the slider it was grabbed, in pixels, while it is dragged.
+  const dragOffset = useRef<number | null>(null);
+
+  /** The slider shows which part of the pages is on screen. Set directly: it moves with every scroll. */
+  const placeSlider = useCallback(() => {
+    const container = modifiedScroll.current;
+    const slider = overviewSlider.current;
+
+    if (!container || !slider || container.scrollHeight <= 0) {
+      return;
+    }
+
+    slider.style.top = `${(container.scrollTop / container.scrollHeight) * 100}%`;
+    slider.style.height = `${Math.min(1, container.clientHeight / container.scrollHeight) * 100}%`;
+  }, []);
+
+  const measureOverview = useCallback(() => {
+    const left = originalScroll.current;
+    const right = modifiedScroll.current;
+
+    if (!originalEditor || !modifiedEditor || !left || !right) {
+      return;
+    }
+
+    setOverview({ original: overviewMarks(originalEditor, left), modified: overviewMarks(modifiedEditor, right) });
+    placeSlider();
+  }, [originalEditor, modifiedEditor, placeSlider]);
 
   useEffect(
     () =>
@@ -311,7 +381,8 @@ export function VsCodeDiffShell({ init, diff: initialDiff }: { init: InitMessage
     }
 
     pointsRef.current = null;
-  }, [originalEditor, modifiedEditor]);
+    measureOverview();
+  }, [originalEditor, modifiedEditor, measureOverview]);
 
   const scheduleAlign = useCallback(() => {
     if (alignFrame.current !== null) {
@@ -384,6 +455,11 @@ export function VsCodeDiffShell({ init, diff: initialDiff }: { init: InitMessage
     observer.observe(originalEditor.view.dom);
     observer.observe(modifiedEditor.view.dom);
 
+    // The window's height changes what share of the pages is on screen.
+    if (modifiedScroll.current) {
+      observer.observe(modifiedScroll.current);
+    }
+
     return () => observer.disconnect();
   }, [originalEditor, modifiedEditor]);
 
@@ -448,6 +524,41 @@ export function VsCodeDiffShell({ init, diff: initialDiff }: { init: InitMessage
     [measure]
   );
 
+  /**
+   * The ruler scrolls like VS Code's: a click centres the screen on that
+   * point, a drag moves the slider. The right side scrolls, the left follows.
+   */
+  const scrollFromRuler = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const track = overviewTrack.current;
+    const container = modifiedScroll.current;
+
+    if (!track || !container || dragOffset.current === null) {
+      return;
+    }
+
+    const rect = track.getBoundingClientRect();
+    container.scrollTop = ((event.clientY - rect.top - dragOffset.current) / rect.height) * container.scrollHeight;
+  };
+
+  const handleRulerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const slider = overviewSlider.current;
+
+    if (event.button !== 0 || !slider) {
+      return;
+    }
+
+    const sliderRect = slider.getBoundingClientRect();
+    const onSlider = event.clientY >= sliderRect.top && event.clientY <= sliderRect.bottom;
+    dragOffset.current = onSlider ? event.clientY - sliderRect.top : sliderRect.height / 2;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+    scrollFromRuler(event);
+  };
+
+  const handleRulerUp = () => {
+    dragOffset.current = null;
+  };
+
   const jumpTo = (index: number) => {
     pinnedUntilRef.current = performance.now() + 200;
     leaderRef.current = null;
@@ -505,7 +616,10 @@ export function VsCodeDiffShell({ init, diff: initialDiff }: { init: InitMessage
       <div
         className="scroll-area rdiff__scroll"
         ref={side === "original" ? originalScroll : modifiedScroll}
-        onScroll={() => follow(side)}
+        onScroll={() => {
+          follow(side);
+          placeSlider();
+        }}
         data-testid={`rdiff-${side}`}
       >
         <EditorContent editor={editor} className="rdiff__content" onClick={handleClick} />
@@ -546,6 +660,29 @@ export function VsCodeDiffShell({ init, diff: initialDiff }: { init: InitMessage
         <div className="rdiff__columns">
           {column("original", originalEditor, diff.originalLabel)}
           {column("modified", modifiedEditor, diff.modifiedLabel)}
+          {/* Where the changes are on the whole page; the buttons above are the keyboard's way there. */}
+          <div className="rdiff__overview" aria-hidden="true">
+            <div className="rdiff__label rdiff__overview-head" />
+            <div
+              className="rdiff__overview-track"
+              ref={overviewTrack}
+              onPointerDown={handleRulerDown}
+              onPointerMove={scrollFromRuler}
+              onPointerUp={handleRulerUp}
+              onPointerCancel={handleRulerUp}
+            >
+              {(["original", "modified"] as const).map((side) =>
+                overview[side].map((mark, index) => (
+                  <div
+                    key={`${side}-${index}`}
+                    className={`rdiff__overview-mark rdiff__overview-mark--${side}`}
+                    style={{ top: `${mark.top * 100}%`, height: `${mark.height * 100}%` }}
+                  />
+                ))
+              )}
+              <div className="rdiff__overview-slider" ref={overviewSlider} />
+            </div>
+          </div>
         </div>
       </EditorFileContext.Provider>
     </main>

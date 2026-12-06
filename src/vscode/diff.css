@@ -1,12 +1,26 @@
 /* The rendered diff (VsCodeDiffShell.tsx): the old version left, the new one
    right, each a read-only page in the editor's own surface and prose
-   styles. Red and green are the diff tokens every other review in the app
-   uses: lighter for a block, stronger for the words that differ inside it,
+   styles. Red and green (--rdiff-*, below) are lighter for a block,
+   stronger for the words that differ inside it,
    as a code diff tints a line and the characters in it. */
 
 .rdiff {
+  /* Fuller than the app's diff tokens, which are soft enough for an inline
+     review inside running text: here the colour is all there is to find a
+     change by, on a whole page and in the overview ruler. */
+  --rdiff-removed: rgb(207, 34, 46);
+  --rdiff-added: rgb(26, 127, 55);
+  --rdiff-block-share: 13%;
+  --rdiff-word-share: 32%;
   display: flex;
   flex-direction: column;
+}
+
+.dark .rdiff {
+  --rdiff-removed: rgb(248, 81, 73);
+  --rdiff-added: rgb(46, 160, 67);
+  --rdiff-block-share: 18%;
+  --rdiff-word-share: 40%;
 }
 
 .rdiff__bar {
@@ -27,7 +41,7 @@
 .rdiff__columns {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14px;
   min-height: 0;
 }
 
@@ -42,6 +56,62 @@
   border-left: 1px solid rgba(var(--overlay-rgb), 0.12);
 }
 
+/* The overview ruler at the right edge, as in VS Code's diff: where the
+   changes are on the whole page, red on the left lane, green on the right,
+   and the part on screen as a slider. Its head keeps it below the labels. */
+.rdiff__overview {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid rgba(var(--overlay-rgb), 0.12);
+}
+
+.rdiff__label.rdiff__overview-head {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.rdiff__overview-head::before {
+  content: "\00a0";
+}
+
+.rdiff__overview-track {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+}
+
+.rdiff__overview-mark {
+  position: absolute;
+  width: 50%;
+  min-height: 2px;
+}
+
+.rdiff__overview-mark--original {
+  left: 0;
+  background: var(--rdiff-removed);
+}
+
+.rdiff__overview-mark--modified {
+  right: 0;
+  background: var(--rdiff-added);
+}
+
+.rdiff__overview-slider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(var(--overlay-rgb), 0.16);
+}
+
+.rdiff__overview-track:hover .rdiff__overview-slider {
+  background: rgba(var(--overlay-rgb), 0.24);
+}
+
 .rdiff__label {
   overflow: hidden;
   padding: 0.3rem 0.85rem;
@@ -54,11 +124,11 @@
 }
 
 .rdiff__label--original {
-  box-shadow: inset 0 -2px 0 var(--diff-removed-accent);
+  box-shadow: inset 0 -2px 0 var(--rdiff-removed);
 }
 
 .rdiff__label--modified {
-  box-shadow: inset 0 -2px 0 var(--diff-added-accent);
+  box-shadow: inset 0 -2px 0 var(--rdiff-added);
 }
 
 .rdiff__scroll {
@@ -96,13 +166,13 @@
 }
 
 .rdiff-block--removed {
-  background: color-mix(in srgb, var(--diff-removed-bg) 55%, transparent);
-  box-shadow: inset 3px 0 0 var(--diff-removed-accent);
+  background: color-mix(in srgb, var(--rdiff-removed) var(--rdiff-block-share), transparent);
+  box-shadow: inset 3px 0 0 var(--rdiff-removed);
 }
 
 .rdiff-block--added {
-  background: color-mix(in srgb, var(--diff-added-bg) 55%, transparent);
-  box-shadow: inset 3px 0 0 var(--diff-added-accent);
+  background: color-mix(in srgb, var(--rdiff-added) var(--rdiff-block-share), transparent);
+  box-shadow: inset 3px 0 0 var(--rdiff-added);
 }
 
 /* Text blocks get room for the bar at the left edge, without moving the text. */
@@ -116,11 +186,11 @@
 }
 
 .rdiff-word--removed {
-  background: color-mix(in srgb, var(--diff-removed-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--rdiff-removed) var(--rdiff-word-share), transparent);
 }
 
 .rdiff-word--added {
-  background: color-mix(in srgb, var(--diff-added-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--rdiff-added) var(--rdiff-word-share), transparent);
 }
 
 /* A diagram shows its drawing only, as in the editor. A changed one keeps
@@ -171,11 +241,11 @@
 /* Where the other side has blocks this one has none of, the filler also
    carries a line in their colour. */
 .rdiff-spacer--added {
-  box-shadow: inset 0 2px 0 var(--diff-added-accent);
+  box-shadow: inset 0 2px 0 var(--rdiff-added);
 }
 
 .rdiff-spacer--removed {
-  box-shadow: inset 0 2px 0 var(--diff-removed-accent);
+  box-shadow: inset 0 2px 0 var(--rdiff-removed);
 }
 
 /* The same line where no filler can go (inside a list or a table). */
@@ -193,9 +263,9 @@
 }
 
 .rdiff-gap--removed {
-  border-color: var(--diff-removed-accent);
+  border-color: var(--rdiff-removed);
 }
 
 .rdiff-gap--added {
-  border-color: var(--diff-added-accent);
+  border-color: var(--rdiff-added);
 }
