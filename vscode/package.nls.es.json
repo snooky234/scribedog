@@ -7,6 +7,7 @@
   "command.openAsText": "Abrir como texto",
   "command.showRoundtripDiff": "Mostrar diferencias de ida y vuelta",
   "command.showRenderedDiff": "Mostrar cambios renderizados",
+  "command.showTextDiff": "Mostrar diff de texto",
   "command.toggleZen": "Alternar modo Zen",
   "command.insertIntoNote": "Insertar en la nota de ScribeDog",
   "command.insertImage": "Insertar imagen…",

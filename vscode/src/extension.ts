@@ -9,7 +9,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   const provider = new ScribeDogEditorProvider(context.extensionUri, roundtrip, statusItem);
   const renderedDiffs = new RenderedDiffs(provider);
-  provider.onDiffOpened = (original, modified, tab) => renderedDiffs.replaceDiffTab(original, modified, tab);
+  provider.onDiffOpened = (first, second, tab) => renderedDiffs.replaceDiffTab(first, second, tab);
 
   context.subscriptions.push(
     roundtrip,
@@ -66,6 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
     // From a text diff's title bar, a change in Source Control, or for the
     // open note against its last commit.
     vscode.commands.registerCommand("scribedog.showRenderedDiff", (argument?: unknown) => renderedDiffs.show(argument)),
+    vscode.commands.registerCommand("scribedog.showTextDiff", () => renderedDiffs.showTextDiff()),
     // The reliable way in from the explorer, independent of whether VS Code
     // lets a drag reach the webview: right click, "Insert into ScribeDog
     // note", inserted at the caret of the ScribeDog tab used last.

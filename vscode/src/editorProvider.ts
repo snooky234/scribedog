@@ -415,17 +415,18 @@ export class ScribeDogEditorProvider implements vscode.CustomTextEditorProvider 
   /** The last session resolved, while it may still be the first side of a diff. */
   private lastResolved: { session: EditorSession; at: number } | null = null;
 
-  /** Called when ScribeDog was picked as the editor of a diff, with both sides. */
-  onDiffOpened: ((original: vscode.Uri, modified: vscode.Uri, tab: vscode.Tab) => void) | null = null;
+  /** Called when ScribeDog was picked as the editor of a diff, with both sides in the order they resolved. */
+  onDiffOpened: ((first: vscode.Uri, second: vscode.Uri, tab: vscode.Tab) => void) | null = null;
 
   /**
    * Picked in a diff's editor menu, ScribeDog would show two plain editors
    * side by side, each unaware of the other, the old side even editable.
    * VS Code tells an extension neither that a panel is one side of a diff
-   * nor what the other side is, but how it opens one is recognizable: the
-   * old side resolves first, the new one right after it, in the same group,
-   * whose active tab is a diff the API cannot describe (no input). Such a
-   * pair is handed on and replaced by the rendered diff.
+   * nor what the other side is, but how it opens one is recognizable: both
+   * sides resolve right after each other (in no fixed order), in the same
+   * group, whose active tab is a diff the API cannot describe (no input).
+   * Such a pair is handed on and replaced by the rendered diff, which sorts
+   * out which side is the old one.
    */
   private detectDiffSide(session: EditorSession): void {
     const now = Date.now();

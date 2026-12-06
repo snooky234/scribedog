@@ -115,6 +115,36 @@ async function readSide(uri: vscode.Uri | null): Promise<string> {
   return fromDocumentText(document.getText());
 }
 
+/**
+ * How recent a side is: a commit, the index, the working tree. Null for a
+ * scheme this does not know (a code agent's proposal, a compare of two files).
+ */
+function recency(uri: vscode.Uri): number | null {
+  if (uri.scheme === "file") {
+    return 2;
+  }
+
+  const ref = gitRef(uri);
+
+  if (ref === null) {
+    return null;
+  }
+
+  return ref === "" || ref === "~" ? 1 : 0;
+}
+
+/**
+ * The two sides of a diff that ScribeDog was picked for, old first. VS Code
+ * resolves them in no fixed order, so what they are decides where it can
+ * (git's revisions and the working tree), the order they came in elsewhere.
+ */
+function inDiffOrder(first: vscode.Uri, second: vscode.Uri): [vscode.Uri, vscode.Uri] {
+  const a = recency(first);
+  const b = recency(second);
+
+  return a !== null && b !== null && a > b ? [second, first] : [first, second];
+}
+
 /** The two sides of a diff as they are. */
 function pairSource(original: vscode.Uri, modified: vscode.Uri): DiffSource {
   return {
@@ -198,7 +228,7 @@ class DiffPanel implements vscode.Disposable {
   constructor(
     private readonly provider: ScribeDogEditorProvider,
     readonly key: string,
-    private readonly source: DiffSource,
+    readonly source: DiffSource,
     readonly panel: vscode.WebviewPanel,
     private readonly onDispose: () => void
   ) {
@@ -337,9 +367,55 @@ class DiffPanel implements vscode.Disposable {
 export class RenderedDiffs {
   private readonly panels = new Map<string, DiffPanel>();
 
+  /**
+   * Back from the rendered diff to VS Code's text diff of the same two
+   * versions, in its place: the counterpart of the eye icon in a text diff,
+   * for a change that only shows in the source (spacing, markdown spelling).
+   */
+  async showTextDiff(): Promise<void> {
+    const diffPanel = [...this.panels.values()].find((candidate) => candidate.panel.active);
+
+    if (!diffPanel) {
+      return;
+    }
+
+    const { source, panel } = diffPanel;
+    const viewColumn = panel.viewColumn ?? vscode.ViewColumn.Active;
+
+    if (source.original && source.modified) {
+      const title = `${nameOf(source.file)} (${source.originalLabel} ↔ ${source.modifiedLabel})`;
+
+      try {
+        // With ScribeDog as the diff editor for Markdown
+        // (workbench.diffEditorAssociations), vscode.diff would open the
+        // rendered diff again. The command behind it accepts the editor
+        // override that vscode.diff does not pass on: "default" is VS Code's
+        // own text diff. It counts the panel's column from 0, as the
+        // workbench does internally.
+        await vscode.commands.executeCommand("_workbench.diff", source.original, source.modified, title, [
+          viewColumn > 0 ? viewColumn - 1 : viewColumn,
+          { override: "default" }
+        ]);
+      } catch {
+        await vscode.commands.executeCommand("vscode.diff", source.original, source.modified, title, { viewColumn });
+      }
+    } else {
+      // A new or a deleted file has one side only: that side as text.
+      const uri = source.modified ?? source.original;
+
+      if (uri) {
+        await vscode.window.showTextDocument(uri, { viewColumn });
+      }
+    }
+
+    panel.dispose();
+  }
+
   constructor(private readonly provider: ScribeDogEditorProvider) {}
 
   async show(argument: unknown): Promise<void> {
+    // Read before anything opens: the diff the eye icon was clicked in.
+    const activeTab = vscode.window.tabGroups.activeTabGroup.activeTab;
     const source = await resolveSource(argument);
 
     if (source === "notMarkdown") {
@@ -357,6 +433,14 @@ export class RenderedDiffs {
       return;
     }
 
+    // From a text diff the rendered one takes its place, as the way back
+    // (showTextDiff) does, so switching between the two does not pile up tabs.
+    if (!isScmResource(argument) && activeTab?.input instanceof vscode.TabInputTextDiff) {
+      this.open(source, activeTab.group.viewColumn);
+      void vscode.window.tabGroups.close(activeTab, true);
+      return;
+    }
+
     this.open(source, vscode.ViewColumn.Active);
   }
 
@@ -364,7 +448,8 @@ export class RenderedDiffs {
    * ScribeDog was picked as the editor of a diff (editorProvider.ts): the
    * rendered diff takes the diff's place in its group.
    */
-  replaceDiffTab(original: vscode.Uri, modified: vscode.Uri, tab: vscode.Tab): void {
+  replaceDiffTab(first: vscode.Uri, second: vscode.Uri, tab: vscode.Tab): void {
+    const [original, modified] = inDiffOrder(first, second);
     this.open(pairSource(original, modified), tab.group.viewColumn);
     void vscode.window.tabGroups.close(tab, true);
   }

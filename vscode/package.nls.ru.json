@@ -7,6 +7,7 @@
   "command.openAsText": "Открыть как текст",
   "command.showRoundtripDiff": "Показать различия при сохранении",
   "command.showRenderedDiff": "Показать изменения в отформатированном виде",
+  "command.showTextDiff": "Показать текстовое сравнение",
   "command.toggleZen": "Переключить режим Zen",
   "command.insertIntoNote": "Вставить в заметку ScribeDog",
   "command.insertImage": "Вставить изображение…",
