@@ -3,6 +3,15 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.28.3] - 2026-12-07
+
+### Highlights
+- Saving rewrites only the blocks you edited, the rest of the file keeps its original Markdown
+
+### Bug Fixes
+- Keep the outline jump highlight inside the page
+- Align the overflow panel with the "..." button
+
 ## [0.28.2] - 2026-12-06
 
 ### Highlights
