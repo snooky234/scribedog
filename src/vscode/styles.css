@@ -36,3 +36,27 @@ body {
 .scribedog-vscode-colors .editor-view__surface .pm-inactive-selection {
   background: var(--vscode-editor-inactiveSelectionBackground, rgba(var(--selection-rgb), 0.26));
 }
+
+/* With the VS Code theme the document is set like VS Code's own Markdown
+   preview (its defaults for markdown.preview.fontFamily, fontSize and
+   lineHeight: 14px, 1.6), so a note reads the same here and in the
+   preview. System fonts, named and not bundled. !important because the
+   editor settings store writes the document font as an inline style on
+   <html>. Other themes keep ScribeDog's own look, and so does Zen mode,
+   which is a reading view of its own. */
+.scribedog-vscode-colors {
+  --font-document: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif !important;
+}
+
+/* The size keeps the zoom: the scale is 1 at the default and moves with the
+   settings slider and Ctrl+wheel, as before. */
+.scribedog-vscode-colors .workspace-grid:not(.workspace-grid--zen) .editor-view__surface.prose {
+  font-size: calc(14px * var(--document-font-scale, 1));
+  line-height: 1.6;
+}
+
+/* The task checkbox centres itself on the first line: half of 1.6. */
+.scribedog-vscode-colors .workspace-grid:not(.workspace-grid--zen) .editor-view__surface ul[data-type="taskList"] li > label {
+  top: calc(0.8em - 0.5rem);
+}
+
