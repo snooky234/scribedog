@@ -2,7 +2,7 @@
   "name": "scribedog",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.28.1",
+  "version": "0.28.2",
   "publisher": "snooky234",
   "license": "MIT",
   "icon": "icon.png",

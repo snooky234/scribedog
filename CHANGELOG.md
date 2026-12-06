@@ -3,6 +3,15 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.28.2] - 2026-12-06
+
+### Highlights
+- Show changes to a note rendered, side by side, in VS Code
+- Switch from the rendered diff back to the text diff
+- Overview ruler and fuller colours in the rendered diff
+- Compact toolbar in VS Code with the rarely used buttons behind "..."
+- Set notes in the font and size of VS Code's Markdown preview
+
 ## [0.28.1] - 2026-12-05
 
 ### Highlights
