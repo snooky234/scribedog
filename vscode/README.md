@@ -53,7 +53,7 @@ VS Code still does the saving, so Ctrl+S, `files.autoSave`, Hot Exit and the git
 To review a change the way it reads, click the eye icon in the title bar of any Markdown diff, or right click the file in Source Control: **Show Changes Rendered** puts the old and the new version side by side as formatted pages, with removed text in red and added text in green.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/snooky234/scribedog/main/docs/images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green" width="800">
+  <img src="https://raw.githubusercontent.com/snooky234/scribedog/main/docs/images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green, and a strip at the right edge marking where the changes lie" width="800">
 </p>
 
 ## How to open a file

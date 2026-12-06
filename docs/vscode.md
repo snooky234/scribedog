@@ -119,7 +119,7 @@ VS Code's diff shows Markdown as text. **ScribeDog: Show Changes Rendered**
 shows the same change as two formatted pages side by side: the old version
 on the left, the new one on the right.
 
-<img src="images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green" width="800">
+<img src="images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green, and a strip at the right edge marking where the changes lie" width="800">
 
 | Mark | Meaning |
 |---|---|
@@ -132,7 +132,14 @@ As in VS Code's text diff, both sides are padded so that every passage
 stands level with its counterpart, and scrolling one side scrolls the other.
 Inside a list or a table only the start is lined up; a row or an item that
 only one side has is marked with a thin line instead. The arrows at the top
-jump from change to change.
+jump from change to change. The strip at the right edge shows where the
+changes lie in the whole note, red for the old side and green for the new
+one, with the visible part as a slider: click or drag it to get there.
+
+The view replaces the text diff it was opened from. To see the Markdown
+source after all, for a change the rendered view does not show (spacing, a
+`*` that became `-`), click **Show Text Diff** (the `<>` icon) at the top
+right: the text diff of the same two versions takes its place again.
 
 There are three ways to open it:
 

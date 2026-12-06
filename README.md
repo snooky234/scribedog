@@ -321,7 +321,7 @@ and the new version of a note side by side as formatted pages, removed text
 in red, added text in green. It opens from any Markdown diff or from Source
 Control.
 
-<img src="docs/images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green" width="700">
+<img src="docs/images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green, and a strip at the right edge marking where the changes lie" width="700">
 
 [Read more →](docs/vscode.md)
 
