@@ -316,6 +316,13 @@ is under **…**, and you can pin it there to see all buttons at once.
 
 <img src="docs/images/scribe-dog-vscode.png" alt="A design note from a project's docs folder open in the ScribeDog editor inside VS Code, with the full toolbar pinned above a callout, a Mermaid diagram, a table and a checklist" width="700">
 
+To review a change the way it reads, **Show Changes Rendered** puts the old
+and the new version of a note side by side as formatted pages, removed text
+in red, added text in green. It opens from any Markdown diff or from Source
+Control.
+
+<img src="docs/images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green" width="700">
+
 [Read more →](docs/vscode.md)
 
 ---

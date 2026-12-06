@@ -113,6 +113,43 @@ a README, is normalized on the first edit:
 > Check the status bar before you edit a file that others maintain. If it
 > says the round trip changes lines, those changes land in your commit too.
 
+## Changes, rendered
+
+VS Code's diff shows Markdown as text. **ScribeDog: Show Changes Rendered**
+shows the same change as two formatted pages side by side: the old version
+on the left, the new one on the right.
+
+<img src="images/scribe-dog-vscode-rendered-diff.png" alt="A changed design note opened from Source Control as a rendered diff: the committed version on the left with the old values in red, the working copy on the right with a new table row, a new diagram node and a new section in green" width="800">
+
+| Mark | Meaning |
+|---|---|
+| Red block on the left | Removed, or changed |
+| Green block on the right | Added, or changed |
+| Stronger red or green inside a block | The words that differ |
+| Hatched space with a coloured edge | The other side has blocks here that this one lacks |
+
+As in VS Code's text diff, both sides are padded so that every passage
+stands level with its counterpart, and scrolling one side scrolls the other.
+Inside a list or a table only the start is lined up; a row or an item that
+only one side has is marked with a thin line instead. The arrows at the top
+jump from change to change.
+
+There are three ways to open it:
+
+| From | Compares |
+|---|---|
+| The eye icon in the title bar of a text diff, or **ScribeDog** in the diff's editor menu at the top right | The two sides of that diff, for example a git change or a code agent's proposed edit |
+| Right click on a file in **Source Control** | The same two versions as Git's own diff |
+| The command palette or **…** in the ScribeDog editor | The open note against its last commit, unsaved edits included |
+
+The view compares what you see, not the Markdown source. A bullet written
+`*` instead of `-` or a reflowed paragraph is not a change. A word made bold,
+a checked task or a new heading level is. A changed Mermaid diagram shows its
+source with the changed lines marked, and the drawing below it; an unchanged
+one shows only the drawing.
+
+The view is read-only and follows edits to the open note while it is open.
+
 ## Images and links
 
 Relative image paths load from the workspace, also with spaces or umlauts in
