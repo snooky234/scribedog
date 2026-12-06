@@ -1,0 +1,201 @@
+/* The rendered diff (VsCodeDiffShell.tsx): the old version left, the new one
+   right, each a read-only page in the editor's own surface and prose
+   styles. Red and green are the diff tokens every other review in the app
+   uses: lighter for a block, stronger for the words that differ inside it,
+   as a code diff tints a line and the characters in it. */
+
+.rdiff {
+  display: flex;
+  flex-direction: column;
+}
+
+.rdiff__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.85rem;
+  border-bottom: 1px solid rgba(var(--overlay-rgb), 0.12);
+  font-size: 0.78rem;
+  color: rgba(var(--muted-rgb), 0.95);
+}
+
+.rdiff__count {
+  flex: 1;
+  min-width: 0;
+}
+
+.rdiff__columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.rdiff__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rdiff__side + .rdiff__side {
+  border-left: 1px solid rgba(var(--overlay-rgb), 0.12);
+}
+
+.rdiff__label {
+  overflow: hidden;
+  padding: 0.3rem 0.85rem;
+  border-bottom: 1px solid rgba(var(--overlay-rgb), 0.08);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(var(--text-rgb), 0.85);
+}
+
+.rdiff__label--original {
+  box-shadow: inset 0 -2px 0 var(--diff-removed-accent);
+}
+
+.rdiff__label--modified {
+  box-shadow: inset 0 -2px 0 var(--diff-added-accent);
+}
+
+.rdiff__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.rdiff__content {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+.rdiff__content > .rdiff__surface {
+  flex: 1;
+}
+
+/* The page fills its column: no rounded card inside the split. */
+.rdiff__surface.editor-view__surface {
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+}
+
+/* With the VS Code theme the page is set like VS Code's Markdown preview,
+   as in the editor (styles.css). */
+.scribedog-vscode-colors .rdiff .editor-view__surface.prose {
+  font-size: calc(14px * var(--document-font-scale, 1));
+  line-height: 1.6;
+}
+
+.rdiff-block {
+  border-radius: 0.2rem;
+}
+
+.rdiff-block--removed {
+  background: color-mix(in srgb, var(--diff-removed-bg) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--diff-removed-accent);
+}
+
+.rdiff-block--added {
+  background: color-mix(in srgb, var(--diff-added-bg) 55%, transparent);
+  box-shadow: inset 3px 0 0 var(--diff-added-accent);
+}
+
+/* Text blocks get room for the bar at the left edge, without moving the text. */
+.rdiff__surface :is(p, h1, h2, h3, h4, h5, h6, pre).rdiff-block {
+  padding-left: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+.rdiff-word {
+  border-radius: 0.15rem;
+}
+
+.rdiff-word--removed {
+  background: color-mix(in srgb, var(--diff-removed-accent) 45%, transparent);
+}
+
+.rdiff-word--added {
+  background: color-mix(in srgb, var(--diff-added-accent) 45%, transparent);
+}
+
+/* A diagram shows its drawing only, as in the editor. A changed one keeps
+   its source above the drawing: a drawing cannot be compared line by line,
+   the source shows which line changed. */
+.rdiff__surface .node-codeBlock:not(.rdiff-block) > .code-block-wrapper:has(> .mermaid-diagram) > pre {
+  display: none;
+}
+
+/* Nothing in a diff can be changed: of a code block's badges only "Copy" stays. */
+.rdiff__surface .code-block-wrapper__badge > .code-block-wrapper__badge-button:first-child {
+  display: none;
+}
+
+/* The filler that keeps both sides level (alignSides in VsCodeDiffShell.tsx),
+   hatched like the empty rows of a code diff once it is tall enough to be
+   seen as space. Without a height it takes no room and shows nothing. */
+.rdiff-spacer {
+  height: 0;
+  /* Never collapsed through, whatever its height: otherwise the margins
+     above and below it would merge at height 0 and add up at any other,
+     and a spacer would move the page by more than its height. */
+  padding-top: 0.02px;
+  margin-left: -0.5rem;
+  border-radius: 0.2rem;
+  user-select: none;
+}
+
+.rdiff-spacer--filled {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    rgba(var(--overlay-rgb), 0.08) 6px 8px
+  );
+}
+
+/* With the margins no longer merging across a spacer, the block above it
+   gives up its bottom margin and the one below keeps its top margin, which
+   is the larger of the two between most blocks, as when they merge. */
+.rdiff__surface > :has(+ .rdiff-spacer) {
+  margin-bottom: 0;
+}
+
+.rdiff__surface > .rdiff-spacer:first-child + * {
+  margin-top: 0;
+}
+
+/* Where the other side has blocks this one has none of, the filler also
+   carries a line in their colour. */
+.rdiff-spacer--added {
+  box-shadow: inset 0 2px 0 var(--diff-added-accent);
+}
+
+.rdiff-spacer--removed {
+  box-shadow: inset 0 2px 0 var(--diff-removed-accent);
+}
+
+/* The same line where no filler can go (inside a list or a table). */
+.rdiff-gap {
+  height: 0;
+  margin: 0.2rem 0 0.2rem -0.5rem;
+  border-top: 2px solid;
+  user-select: none;
+}
+
+/* Inside a table the line would land in one cell of the next row; the
+   tinted row on the other side shows the change on its own. */
+.rdiff__surface :is(td, th) .rdiff-gap {
+  display: none;
+}
+
+.rdiff-gap--removed {
+  border-color: var(--diff-removed-accent);
+}
+
+.rdiff-gap--added {
+  border-color: var(--diff-added-accent);
+}

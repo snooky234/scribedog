@@ -6,6 +6,7 @@
   "command.openInScribeDog": "ScribeDog で開く",
   "command.openAsText": "テキストとして開く",
   "command.showRoundtripDiff": "ラウンドトリップの差分を表示",
+  "command.showRenderedDiff": "変更をレンダリング表示",
   "command.toggleZen": "Zen モードの切り替え",
   "command.insertIntoNote": "ScribeDog ノートに挿入",
   "command.insertImage": "画像を挿入…",

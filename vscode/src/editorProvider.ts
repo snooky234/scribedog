@@ -23,15 +23,18 @@ import { VaultBridge, vaultPathOf } from "./vaultBridge";
 
 export const VIEW_TYPE = "scribedog.markdownEditor";
 
+/** How close together the two sides of a diff are resolved. */
+const DIFF_PAIR_WINDOW_MS = 1000;
+
 /** How long a save waits for the webview to hand over its pending edit. */
 const FLUSH_TIMEOUT_MS = 1200;
 
-function themeKindOf(kind: vscode.ColorThemeKind): ThemeKind {
+export function themeKindOf(kind: vscode.ColorThemeKind): ThemeKind {
   return kind === vscode.ColorThemeKind.Light || kind === vscode.ColorThemeKind.HighContrastLight ? "light" : "dark";
 }
 
 /** `scribedog.theme`; an unknown value (a hand-edited settings.json) is the default. */
-function themeSetting(): ThemeSetting {
+export function themeSetting(): ThemeSetting {
   const value = vscode.workspace.getConfiguration("scribedog").get<unknown>("theme");
   return isThemeSetting(value) ? value : DEFAULT_THEME_SETTING;
 }
@@ -41,13 +44,13 @@ function themeSetting(): ThemeSetting {
  * look like VS Code's Markdown preview and GitHub show it. A value that is not
  * a boolean (a hand-edited settings.json) is the default.
  */
-function renderHtmlSetting(): boolean {
+export function renderHtmlSetting(): boolean {
   const value = vscode.workspace.getConfiguration("scribedog").get<unknown>("renderHtml");
   return typeof value === "boolean" ? value : true;
 }
 
 /** `scribedog.shortcuts` as it is; the webview checks every entry. */
-function shortcutSetting(): unknown {
+export function shortcutSetting(): unknown {
   return vscode.workspace.getConfiguration("scribedog").get<unknown>("shortcuts") ?? {};
 }
 
@@ -57,6 +60,42 @@ function nonce(): string {
 
 function rangeOf(document: vscode.TextDocument, replacement: TextReplacement): vscode.Range {
   return new vscode.Range(document.positionAt(replacement.start), document.positionAt(replacement.end));
+}
+
+/** The page every ScribeDog webview loads: the editor and the rendered diff are one bundle. */
+export function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
+  const dist = vscode.Uri.joinPath(extensionUri, "dist", "webview");
+  const script = webview.asWebviewUri(vscode.Uri.joinPath(dist, "webview.js"));
+  const style = webview.asWebviewUri(vscode.Uri.joinPath(dist, "webview.css"));
+  const scriptNonce = nonce();
+  const source = webview.cspSource;
+  const csp = [
+    "default-src 'none'",
+    `img-src ${source} blob: data: https:`,
+    `media-src ${source} blob:`,
+    `font-src ${source} data:`,
+    // React and ProseMirror set inline styles (widths, positions).
+    `style-src ${source} 'unsafe-inline'`,
+    // The entry by nonce, its lazily loaded chunks from the dist folder.
+    `script-src 'nonce-${scriptNonce}' ${source}`,
+    `connect-src ${source} blob: data:`,
+    "worker-src blob:"
+  ].join("; ");
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="${csp}" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="${style.toString()}" />
+    <title>ScribeDog</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" nonce="${scriptNonce}" src="${script.toString()}"></script>
+  </body>
+</html>`;
 }
 
 /**
@@ -93,7 +132,7 @@ class EditorSession implements vscode.Disposable {
       enableScripts: true,
       localResourceRoots: [vscode.Uri.joinPath(provider.extensionUri, "dist", "webview")]
     };
-    webview.html = this.html(webview);
+    webview.html = webviewHtml(webview, provider.extensionUri);
 
     this.disposables.push(
       webview.onDidReceiveMessage((message: WebviewToHost) => {
@@ -353,41 +392,6 @@ class EditorSession implements vscode.Disposable {
     this.expectedText = target;
     return [vscode.TextEdit.replace(rangeOf(this.document, replacement), replacement.text)];
   }
-
-  private html(webview: vscode.Webview): string {
-    const dist = vscode.Uri.joinPath(this.provider.extensionUri, "dist", "webview");
-    const script = webview.asWebviewUri(vscode.Uri.joinPath(dist, "webview.js"));
-    const style = webview.asWebviewUri(vscode.Uri.joinPath(dist, "webview.css"));
-    const scriptNonce = nonce();
-    const source = webview.cspSource;
-    const csp = [
-      "default-src 'none'",
-      `img-src ${source} blob: data: https:`,
-      `media-src ${source} blob:`,
-      `font-src ${source} data:`,
-      // React and ProseMirror set inline styles (widths, positions).
-      `style-src ${source} 'unsafe-inline'`,
-      // The entry by nonce, its lazily loaded chunks from the dist folder.
-      `script-src 'nonce-${scriptNonce}' ${source}`,
-      `connect-src ${source} blob: data:`,
-      "worker-src blob:"
-    ].join("; ");
-
-    return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="${csp}" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" href="${style.toString()}" />
-    <title>ScribeDog</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" nonce="${scriptNonce}" src="${script.toString()}"></script>
-  </body>
-</html>`;
-  }
 }
 
 export class ScribeDogEditorProvider implements vscode.CustomTextEditorProvider {
@@ -403,7 +407,43 @@ export class ScribeDogEditorProvider implements vscode.CustomTextEditorProvider 
   ) {}
 
   resolveCustomTextEditor(document: vscode.TextDocument, panel: vscode.WebviewPanel): void {
-    this.sessions.add(new EditorSession(this, document, panel));
+    const session = new EditorSession(this, document, panel);
+    this.sessions.add(session);
+    this.detectDiffSide(session);
+  }
+
+  /** The last session resolved, while it may still be the first side of a diff. */
+  private lastResolved: { session: EditorSession; at: number } | null = null;
+
+  /** Called when ScribeDog was picked as the editor of a diff, with both sides. */
+  onDiffOpened: ((original: vscode.Uri, modified: vscode.Uri, tab: vscode.Tab) => void) | null = null;
+
+  /**
+   * Picked in a diff's editor menu, ScribeDog would show two plain editors
+   * side by side, each unaware of the other, the old side even editable.
+   * VS Code tells an extension neither that a panel is one side of a diff
+   * nor what the other side is, but how it opens one is recognizable: the
+   * old side resolves first, the new one right after it, in the same group,
+   * whose active tab is a diff the API cannot describe (no input). Such a
+   * pair is handed on and replaced by the rendered diff.
+   */
+  private detectDiffSide(session: EditorSession): void {
+    const now = Date.now();
+    const previous = this.lastResolved;
+    this.lastResolved = { session, at: now };
+
+    if (!previous || now - previous.at > DIFF_PAIR_WINDOW_MS || previous.session.panel.viewColumn !== session.panel.viewColumn) {
+      return;
+    }
+
+    const tab = vscode.window.tabGroups.all.find((group) => group.viewColumn === session.panel.viewColumn)?.activeTab;
+
+    if (!tab || tab.input !== undefined) {
+      return;
+    }
+
+    this.lastResolved = null;
+    this.onDiffOpened?.(previous.session.document.uri, session.document.uri, tab);
   }
 
   get active(): EditorSession | null {

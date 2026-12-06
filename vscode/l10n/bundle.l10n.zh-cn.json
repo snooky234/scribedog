@@ -13,5 +13,13 @@
   "{0} is not installed or cannot take the lines.": "{0} 未安装或无法接收这些行。",
   "Show Details": "显示详细信息",
   "ScribeDog: 1 entry of scribedog.shortcuts was ignored.": "ScribeDog：已忽略 scribedog.shortcuts 中的 1 个条目。",
-  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog：已忽略 scribedog.shortcuts 中的 {0} 个条目。"
+  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog：已忽略 scribedog.shortcuts 中的 {0} 个条目。",
+  "Working Tree": "工作树",
+  "Index": "索引",
+  "Original": "原始",
+  "Modified": "已修改",
+  "ScribeDog: Only Markdown files can be shown rendered.": "ScribeDog: 只有 Markdown 文件可以以渲染视图显示。",
+  "ScribeDog: This file is not in a Git repository.": "ScribeDog: 此文件不在 Git 仓库中。",
+  "ScribeDog: Open a Markdown file or a diff of one first.": "ScribeDog: 请先打开一个 Markdown 文件或其差异视图。",
+  "{0} (changes)": "{0} (更改)"
 }

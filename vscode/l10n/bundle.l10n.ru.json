@@ -13,5 +13,13 @@
   "{0} is not installed or cannot take the lines.": "{0} не установлен или не может принять строки.",
   "Show Details": "Показать подробности",
   "ScribeDog: 1 entry of scribedog.shortcuts was ignored.": "ScribeDog: 1 запись в scribedog.shortcuts пропущена.",
-  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog: записей в scribedog.shortcuts пропущено: {0}."
+  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog: записей в scribedog.shortcuts пропущено: {0}.",
+  "Working Tree": "Рабочее дерево",
+  "Index": "Индекс",
+  "Original": "Исходный",
+  "Modified": "Изменённый",
+  "ScribeDog: Only Markdown files can be shown rendered.": "ScribeDog: в отформатированном виде можно показать только файлы Markdown.",
+  "ScribeDog: This file is not in a Git repository.": "ScribeDog: этот файл не находится в репозитории Git.",
+  "ScribeDog: Open a Markdown file or a diff of one first.": "ScribeDog: сначала откройте файл Markdown или его сравнение.",
+  "{0} (changes)": "{0} (изменения)"
 }

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 
+import { RenderedDiffs } from "./diffPanel";
 import { ScribeDogEditorProvider, VIEW_TYPE } from "./editorProvider";
 import { ROUNDTRIP_SCHEME, RoundtripStore } from "./roundtrip";
 
@@ -7,10 +8,13 @@ export function activate(context: vscode.ExtensionContext): void {
   const roundtrip = new RoundtripStore();
   const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   const provider = new ScribeDogEditorProvider(context.extensionUri, roundtrip, statusItem);
+  const renderedDiffs = new RenderedDiffs(provider);
+  provider.onDiffOpened = (original, modified, tab) => renderedDiffs.replaceDiffTab(original, modified, tab);
 
   context.subscriptions.push(
     roundtrip,
     statusItem,
+    renderedDiffs,
     vscode.workspace.registerTextDocumentContentProvider(ROUNDTRIP_SCHEME, roundtrip),
     vscode.window.registerCustomEditorProvider(VIEW_TYPE, provider, {
       // Keeps the editor (and with it ProseMirror's undo history and the
@@ -59,6 +63,9 @@ export function activate(context: vscode.ExtensionContext): void {
         { preview: true }
       );
     }),
+    // From a text diff's title bar, a change in Source Control, or for the
+    // open note against its last commit.
+    vscode.commands.registerCommand("scribedog.showRenderedDiff", (argument?: unknown) => renderedDiffs.show(argument)),
     // The reliable way in from the explorer, independent of whether VS Code
     // lets a drag reach the webview: right click, "Insert into ScribeDog
     // note", inserted at the caret of the ScribeDog tab used last.

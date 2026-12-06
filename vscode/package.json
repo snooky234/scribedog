@@ -83,6 +83,12 @@
         "category": "ScribeDog"
       },
       {
+        "command": "scribedog.showRenderedDiff",
+        "title": "%command.showRenderedDiff%",
+        "category": "ScribeDog",
+        "icon": "$(eye)"
+      },
+      {
         "command": "scribedog.toggleZen",
         "title": "%command.toggleZen%",
         "category": "ScribeDog"
@@ -227,6 +233,23 @@
         {
           "command": "scribedog.openAsText",
           "when": "activeCustomEditorId == scribedog.markdownEditor",
+          "group": "navigation"
+        },
+        {
+          "command": "scribedog.showRenderedDiff",
+          "when": "isInDiffEditor && resourceLangId == markdown",
+          "group": "navigation"
+        },
+        {
+          "command": "scribedog.showRenderedDiff",
+          "when": "activeCustomEditorId == scribedog.markdownEditor",
+          "group": "1_scribedog"
+        }
+      ],
+      "scm/resourceState/context": [
+        {
+          "command": "scribedog.showRenderedDiff",
+          "when": "scmProvider == git",
           "group": "navigation"
         }
       ],

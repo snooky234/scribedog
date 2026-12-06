@@ -13,5 +13,13 @@
   "{0} is not installed or cannot take the lines.": "{0} não está instalado ou não pode receber as linhas.",
   "Show Details": "Mostrar detalhes",
   "ScribeDog: 1 entry of scribedog.shortcuts was ignored.": "ScribeDog: 1 entrada de scribedog.shortcuts foi ignorada.",
-  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog: {0} entradas de scribedog.shortcuts foram ignoradas."
+  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog: {0} entradas de scribedog.shortcuts foram ignoradas.",
+  "Working Tree": "Árvore de trabalho",
+  "Index": "Índice",
+  "Original": "Original",
+  "Modified": "Modificado",
+  "ScribeDog: Only Markdown files can be shown rendered.": "ScribeDog: Apenas arquivos Markdown podem ser mostrados renderizados.",
+  "ScribeDog: This file is not in a Git repository.": "ScribeDog: Este arquivo não está em um repositório Git.",
+  "ScribeDog: Open a Markdown file or a diff of one first.": "ScribeDog: Abra primeiro um arquivo Markdown ou um diff dele.",
+  "{0} (changes)": "{0} (alterações)"
 }

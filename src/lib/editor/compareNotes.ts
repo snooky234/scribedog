@@ -66,17 +66,30 @@ function blockKey(node: ProseMirrorNode): string | null | undefined {
   return undefined;
 }
 
+export type CompareBlockKeyOf = (node: ProseMirrorNode, parent: ProseMirrorNode | null) => string | null | undefined;
+
+const foldedBlockKey: CompareBlockKeyOf = (node) => {
+  const key = blockKey(node);
+
+  // Line breaks would split one key into two lines of the diff below.
+  return typeof key === "string" ? key.replace(/\s+/g, " ") : key;
+};
+
 /**
  * The blocks a comparison looks at, in document order: every textblock with
  * text, every image and every other leaf block (a rule, a page break). Empty
  * paragraphs are left out, since a blank line more or less is not a
  * difference anybody wants pointed at.
+ *
+ * `keyOf` decides what makes two blocks equal; the default folds text the way
+ * the passage search does. A key from another `keyOf` may hold line breaks
+ * only if the caller maps the keys to ids before `diffBlockKeys`.
  */
-export function collectCompareBlocks(doc: ProseMirrorNode): CompareBlock[] {
+export function collectCompareBlocks(doc: ProseMirrorNode, keyOf: CompareBlockKeyOf = foldedBlockKey): CompareBlock[] {
   const blocks: CompareBlock[] = [];
 
-  doc.descendants((node, pos) => {
-    const key = blockKey(node);
+  doc.descendants((node, pos, parent) => {
+    const key = keyOf(node, parent);
 
     if (key === undefined) {
       // A container (list, quote, table, callout): its children count.
@@ -84,8 +97,7 @@ export function collectCompareBlocks(doc: ProseMirrorNode): CompareBlock[] {
     }
 
     if (key !== null) {
-      // Line breaks would split one key into two lines of the diff below.
-      blocks.push({ from: pos, to: pos + node.nodeSize, key: key.replace(/\s+/g, " ") });
+      blocks.push({ from: pos, to: pos + node.nodeSize, key });
     }
 
     return false;

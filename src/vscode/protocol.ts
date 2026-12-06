@@ -50,6 +50,17 @@ export type DroppedFile = {
   kind: "image" | "markdown" | "other";
 };
 
+/**
+ * The two versions a rendered diff shows (LF line endings), and what to call
+ * them. The webview opened for it shows the diff instead of the editor.
+ */
+export type RenderedDiffTexts = {
+  original: string;
+  modified: string;
+  originalLabel: string;
+  modifiedLabel: string;
+};
+
 export type WebviewToHost =
   | { type: "ready" }
   /** The whole document as the editor serializes it (LF line endings). */
@@ -93,7 +104,11 @@ export type HostToWebview =
       /** The setting `scribedog.shortcuts` as VS Code returns it; the webview validates it. */
       shortcuts: unknown;
       isDirty: boolean;
+      /** Set for a rendered diff (read-only, two versions); `text` is then the modified one. */
+      diff?: RenderedDiffTexts;
     }
+  /** A side of the rendered diff changed (an edit in the open file). */
+  | { type: "diffUpdate"; diff: RenderedDiffTexts }
   /** The document changed outside the webview (undo from the menu, git, the text editor). */
   | { type: "update"; text: string }
   | { type: "flush"; requestId: number }

@@ -6,6 +6,7 @@
   "command.openInScribeDog": "Відкрити в ScribeDog",
   "command.openAsText": "Відкрити як текст",
   "command.showRoundtripDiff": "Показати відмінності під час збереження",
+  "command.showRenderedDiff": "Показати зміни у відформатованому вигляді",
   "command.toggleZen": "Перемкнути режим Zen",
   "command.insertIntoNote": "Вставити в нотатку ScribeDog",
   "command.insertImage": "Вставити зображення…",

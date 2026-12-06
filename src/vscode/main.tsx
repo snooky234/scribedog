@@ -9,6 +9,7 @@ import { onHostMessage, postToHost } from "@/platform/vscode/bridge";
 import type { HostToWebview } from "./protocol";
 import { applyShortcutSetting } from "./shortcutBridge";
 import { initTheme } from "./themeBridge";
+import { VsCodeDiffShell } from "./VsCodeDiffShell";
 import { VsCodeEditorShell } from "./VsCodeEditorShell";
 
 import "./styles.css";
@@ -39,7 +40,7 @@ const stopWaiting = onHostMessage((message: HostToWebview) => {
 
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      <VsCodeEditorShell init={message} />
+      {message.diff ? <VsCodeDiffShell init={message} diff={message.diff} /> : <VsCodeEditorShell init={message} />}
     </React.StrictMode>
   );
 });

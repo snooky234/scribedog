@@ -6,6 +6,7 @@
   "command.openInScribeDog": "In ScribeDog öffnen",
   "command.openAsText": "Als Text öffnen",
   "command.showRoundtripDiff": "Roundtrip-Unterschiede anzeigen",
+  "command.showRenderedDiff": "Änderungen gerendert anzeigen",
   "command.toggleZen": "Zen-Modus umschalten",
   "command.insertIntoNote": "In ScribeDog-Notiz einfügen",
   "command.insertImage": "Bild einfügen…",

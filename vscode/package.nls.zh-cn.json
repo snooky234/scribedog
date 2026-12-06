@@ -6,6 +6,7 @@
   "command.openInScribeDog": "在 ScribeDog 中打开",
   "command.openAsText": "以文本方式打开",
   "command.showRoundtripDiff": "显示往返差异",
+  "command.showRenderedDiff": "以渲染视图显示更改",
   "command.toggleZen": "切换 Zen 模式",
   "command.insertIntoNote": "插入到 ScribeDog 笔记",
   "command.insertImage": "插入图片…",

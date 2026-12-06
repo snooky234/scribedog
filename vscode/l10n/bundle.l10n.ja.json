@@ -13,5 +13,13 @@
   "{0} is not installed or cannot take the lines.": "{0} がインストールされていないか、行を受け取れません。",
   "Show Details": "詳細を表示",
   "ScribeDog: 1 entry of scribedog.shortcuts was ignored.": "ScribeDog: scribedog.shortcuts の 1 件のエントリが無視されました。",
-  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog: scribedog.shortcuts の {0} 件のエントリが無視されました。"
+  "ScribeDog: {0} entries of scribedog.shortcuts were ignored.": "ScribeDog: scribedog.shortcuts の {0} 件のエントリが無視されました。",
+  "Working Tree": "作業ツリー",
+  "Index": "インデックス",
+  "Original": "元",
+  "Modified": "変更後",
+  "ScribeDog: Only Markdown files can be shown rendered.": "ScribeDog: レンダリング表示できるのは Markdown ファイルだけです。",
+  "ScribeDog: This file is not in a Git repository.": "ScribeDog: このファイルは Git リポジトリにありません。",
+  "ScribeDog: Open a Markdown file or a diff of one first.": "ScribeDog: まず Markdown ファイルかその差分を開いてください。",
+  "{0} (changes)": "{0} (変更)"
 }
