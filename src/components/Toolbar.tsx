@@ -5,12 +5,14 @@ import {
   Brain,
   Check,
   ChevronDown,
+  ChevronsLeft,
   ChevronsDownUp,
   ChevronsUpDown,
   Code,
   Code2,
   CheckSquare,
   CircleCheck,
+  Ellipsis,
   EllipsisVertical,
   Focus,
   Heading,
@@ -38,6 +40,7 @@ import {
   PencilLine,
   PanelRight,
   PawPrint,
+  Pin,
   Pilcrow,
   Redo2,
   FileDown,
@@ -51,7 +54,7 @@ import {
   TriangleAlert,
   Underline,
   Undo2,
-  X
+  X,
 } from "lucide-react";
 import {
   useEffect,
@@ -59,7 +62,7 @@ import {
   useState,
   type ComponentType,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -67,6 +70,7 @@ import { useTranslation } from "react-i18next";
 import type { Editor } from "@tiptap/react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Menu,
   MenuCheckboxItem,
@@ -76,7 +80,7 @@ import {
   MenuPortal,
   MenuPositioner,
   MenuShortcut,
-  MenuTrigger
+  MenuTrigger,
 } from "@/components/ui/menu";
 import { Toggle } from "@/components/ui/toggle";
 import { useCoarsePointer, useLayoutMode } from "@/hooks/useLayoutMode";
@@ -86,7 +90,10 @@ import { PageLinesMenuItem } from "@/components/PageLinesMenuItem";
 import { TableGridPicker } from "@/components/TableGridPicker";
 import { TableMenu } from "@/components/TableMenu";
 import { ZoomControl } from "@/components/ZoomControl";
-import { CALLOUT_VARIANTS, type CalloutVariant } from "@/lib/editor/extensions/callout";
+import {
+  CALLOUT_VARIANTS,
+  type CalloutVariant,
+} from "@/lib/editor/extensions/callout";
 import { isHighlighterModeActive } from "@/lib/editor/extensions/highlight";
 import { findReminderBlock } from "@/lib/editor/extensions/reminder";
 import { setAllHeadingsFolded } from "@/lib/editor/headingFold";
@@ -132,7 +139,7 @@ function ToggleButton({
   title,
   onClick,
   disabled,
-  children
+  children,
 }: ToggleButtonProps) {
   return (
     <Toggle
@@ -152,8 +159,12 @@ function ToggleButton({
 // travelling through Toolbar props.
 function DetailsPanelToggle() {
   const { t } = useTranslation();
-  const detailsPanelVisible = useEditorSettingsStore((state) => state.detailsPanelVisible);
-  const setDetailsPanelVisible = useEditorSettingsStore((state) => state.setDetailsPanelVisible);
+  const detailsPanelVisible = useEditorSettingsStore(
+    (state) => state.detailsPanelVisible,
+  );
+  const setDetailsPanelVisible = useEditorSettingsStore(
+    (state) => state.setDetailsPanelVisible,
+  );
 
   return (
     <Toggle
@@ -177,7 +188,7 @@ function AiMobileMenu({
   onAiRequest,
   onAiCheckRequest,
   onChatToggle,
-  onAiSettingsRequest
+  onAiSettingsRequest,
 }: {
   isChatOpen: boolean;
   onAiRequest: () => void;
@@ -220,13 +231,19 @@ function AiMobileMenu({
               <SpellCheck className="size-4" />
               {t("toolbar.aiCheckButton")}
             </MenuItem>
-            <MenuCheckboxItem checked={isChatOpen} onCheckedChange={onChatToggle} data-testid="open-chat">
+            <MenuCheckboxItem
+              checked={isChatOpen}
+              onCheckedChange={onChatToggle}
+              data-testid="open-chat"
+            >
               <MessagesSquare className="size-4" />
               {t("chat.openButton")}
               <MenuCheckboxItemIndicator />
             </MenuCheckboxItem>
             <div className="editor-toolbar__menu-separator" role="separator" />
-            <MenuItem onClick={onAiSettingsRequest}>{t("toolbar.aiOpenSettings")}</MenuItem>
+            <MenuItem onClick={onAiSettingsRequest}>
+              {t("toolbar.aiOpenSettings")}
+            </MenuItem>
           </MenuPopup>
         </MenuPositioner>
       </MenuPortal>
@@ -235,7 +252,7 @@ function AiMobileMenu({
 }
 
 function AiQuickSettings({
-  onAiSettingsRequest
+  onAiSettingsRequest,
 }: {
   onAiSettingsRequest: () => void;
 }) {
@@ -252,7 +269,7 @@ function AiQuickSettings({
     void refreshModels({
       provider: settings.provider,
       apiUrl: settings.apiUrl,
-      apiKey: settings.apiKey
+      apiKey: settings.apiKey,
     });
   }, [refreshModels, settings.provider, settings.apiUrl, settings.apiKey]);
 
@@ -285,7 +302,9 @@ function AiQuickSettings({
             {t("toolbar.aiModelPlaceholder")}
           </option>
         )}
-        <option value={OPEN_AI_SETTINGS_VALUE}>{t("toolbar.aiOpenSettings")}</option>
+        <option value={OPEN_AI_SETTINGS_VALUE}>
+          {t("toolbar.aiOpenSettings")}
+        </option>
         {options.length > 0 ? (
           <optgroup label={t("toolbar.aiModelsGroup")}>
             {options.map((model) => (
@@ -300,7 +319,11 @@ function AiQuickSettings({
         pressed={thinkingEnabled}
         className="ai-thinking-toggle"
         aria-label={t("toolbar.aiThinking")}
-        title={thinkingEnabled ? t("toolbar.aiThinkingOn") : t("toolbar.aiThinkingOff")}
+        title={
+          thinkingEnabled
+            ? t("toolbar.aiThinkingOn")
+            : t("toolbar.aiThinkingOff")
+        }
         onClick={() => {
           updateSettings({ thinkingMode: thinkingEnabled ? "off" : "default" });
         }}
@@ -318,19 +341,28 @@ type MissingDictionary = {
 
 function EditorOptionsMenu({
   onPrintRequest,
-  onDownloadMarkdownRequest
+  onDownloadMarkdownRequest,
 }: {
   onPrintRequest: () => void;
   onDownloadMarkdownRequest: (() => void) | null;
 }) {
   const { t, i18n } = useTranslation();
-  const spellcheckEnabled = useEditorSettingsStore((state) => state.spellcheckEnabled);
-  const setSpellcheckEnabled = useEditorSettingsStore((state) => state.setSpellcheckEnabled);
-  const autoSaveEnabled = useEditorSettingsStore((state) => state.autoSaveEnabled);
-  const setAutoSaveEnabled = useEditorSettingsStore((state) => state.setAutoSaveEnabled);
+  const spellcheckEnabled = useEditorSettingsStore(
+    (state) => state.spellcheckEnabled,
+  );
+  const setSpellcheckEnabled = useEditorSettingsStore(
+    (state) => state.setSpellcheckEnabled,
+  );
+  const autoSaveEnabled = useEditorSettingsStore(
+    (state) => state.autoSaveEnabled,
+  );
+  const setAutoSaveEnabled = useEditorSettingsStore(
+    (state) => state.setAutoSaveEnabled,
+  );
   const spellcheckShortcut = useShortcutLabel("toggleSpellcheck");
   const printShortcut = useShortcutLabel("printFile");
-  const [missingDictionary, setMissingDictionary] = useState<MissingDictionary | null>(null);
+  const [missingDictionary, setMissingDictionary] =
+    useState<MissingDictionary | null>(null);
   const { autoSave, spellcheck, printing } = platform.features;
 
   const handleSpellcheckChange = (checked: boolean) => {
@@ -344,7 +376,10 @@ function EditorOptionsMenu({
 
     void checkSpellcheckDictionary(language).then((status) => {
       if (!status.available) {
-        setMissingDictionary({ language, installCommand: status.installCommand });
+        setMissingDictionary({
+          language,
+          installCommand: status.installCommand,
+        });
       }
     });
   };
@@ -394,7 +429,9 @@ function EditorOptionsMenu({
                   onCheckedChange={handleSpellcheckChange}
                 >
                   {t("toolbar.spellcheckToggle")}
-                  {spellcheckShortcut ? <MenuShortcut>{spellcheckShortcut}</MenuShortcut> : null}
+                  {spellcheckShortcut ? (
+                    <MenuShortcut>{spellcheckShortcut}</MenuShortcut>
+                  ) : null}
                   <MenuCheckboxItemIndicator />
                 </MenuCheckboxItem>
               ) : null}
@@ -403,7 +440,9 @@ function EditorOptionsMenu({
                 <MenuItem onClick={onPrintRequest}>
                   <Printer className="size-4" />
                   {t("toolbar.printButton")}
-                  {printShortcut ? <MenuShortcut>{printShortcut}</MenuShortcut> : null}
+                  {printShortcut ? (
+                    <MenuShortcut>{printShortcut}</MenuShortcut>
+                  ) : null}
                 </MenuItem>
               ) : null}
               {onDownloadMarkdownRequest ? (
@@ -421,9 +460,15 @@ function EditorOptionsMenu({
         ? createPortal(
             <div className="spellcheck-toast" role="status">
               <div className="spellcheck-toast__body">
-                <span>{t("toolbar.spellcheckDictionaryMissing", { code: missingDictionary.language })}</span>
+                <span>
+                  {t("toolbar.spellcheckDictionaryMissing", {
+                    code: missingDictionary.language,
+                  })}
+                </span>
                 {missingDictionary.installCommand ? (
-                  <code className="spellcheck-toast__command">{missingDictionary.installCommand}</code>
+                  <code className="spellcheck-toast__command">
+                    {missingDictionary.installCommand}
+                  </code>
                 ) : null}
               </div>
               <button
@@ -435,7 +480,7 @@ function EditorOptionsMenu({
                 <X aria-hidden="true" />
               </button>
             </div>,
-            document.body
+            document.body,
           )
         : null}
     </>
@@ -445,11 +490,19 @@ function EditorOptionsMenu({
 // Sets a reminder on the block under the caret, or opens the one it has.
 // Disabled where a reminder cannot go (a table cell, a code block, an empty
 // line) and in a note that is locked for review.
-function ReminderButton({ editor, onRequest }: { editor: Editor; onRequest: () => void }) {
+function ReminderButton({
+  editor,
+  onRequest,
+}: {
+  editor: Editor;
+  onRequest: () => void;
+}) {
   const { t } = useTranslation();
   const shortcut = useShortcutLabel("reminder");
   const block = editor.isEditable ? findReminderBlock(editor.state) : null;
-  const label = block?.reminder ? t("toolbar.reminderEdit") : t("toolbar.reminder");
+  const label = block?.reminder
+    ? t("toolbar.reminderEdit")
+    : t("toolbar.reminder");
 
   return (
     <Button
@@ -473,20 +526,25 @@ function ReminderButton({ editor, onRequest }: { editor: Editor; onRequest: () =
 const HEADING_LEVELS = [1, 2, 3, 4, 5, 6] as const;
 type HeadingLevel = (typeof HEADING_LEVELS)[number];
 
-const HEADING_ICONS: Record<HeadingLevel, ComponentType<{ className?: string }>> = {
+const HEADING_ICONS: Record<
+  HeadingLevel,
+  ComponentType<{ className?: string }>
+> = {
   1: Heading1,
   2: Heading2,
   3: Heading3,
   4: Heading4,
   5: Heading5,
-  6: Heading6
+  6: Heading6,
 };
 
 // Collapses the former H1–H3 buttons into a single dropdown that also offers
 // H4–H6 and a "normal text" reset. The active block gets a trailing check.
 function HeadingMenu({ editor }: { editor: Editor }) {
   const { t } = useTranslation();
-  const activeLevel = HEADING_LEVELS.find((level) => editor.isActive("heading", { level })) ?? null;
+  const activeLevel =
+    HEADING_LEVELS.find((level) => editor.isActive("heading", { level })) ??
+    null;
   const foldAllShortcut = useShortcutLabel("foldAllHeadings");
   const unfoldAllShortcut = useShortcutLabel("unfoldAllHeadings");
   const TriggerIcon = activeLevel ? HEADING_ICONS[activeLevel] : Heading;
@@ -515,10 +573,14 @@ function HeadingMenu({ editor }: { editor: Editor }) {
       <MenuPortal>
         <MenuPositioner align="start">
           <MenuPopup>
-            <MenuItem onClick={() => editor.chain().focus().setParagraph().run()}>
+            <MenuItem
+              onClick={() => editor.chain().focus().setParagraph().run()}
+            >
               <Pilcrow className="size-4" />
               {t("toolbar.paragraph")}
-              {editor.isActive("paragraph") ? <Check className="ml-auto size-4" /> : null}
+              {editor.isActive("paragraph") ? (
+                <Check className="ml-auto size-4" />
+              ) : null}
             </MenuItem>
             {HEADING_LEVELS.map((level) => {
               const Icon = HEADING_ICONS[level];
@@ -527,11 +589,15 @@ function HeadingMenu({ editor }: { editor: Editor }) {
                 <MenuItem
                   key={level}
                   title={`${t("common.keys.ctrl")}+${level}`}
-                  onClick={() => editor.chain().focus().toggleHeading({ level }).run()}
+                  onClick={() =>
+                    editor.chain().focus().toggleHeading({ level }).run()
+                  }
                 >
                   <Icon className="size-4" />
                   {t(`toolbar.heading${level}`)}
-                  {editor.isActive("heading", { level }) ? <Check className="ml-auto size-4" /> : null}
+                  {editor.isActive("heading", { level }) ? (
+                    <Check className="ml-auto size-4" />
+                  ) : null}
                 </MenuItem>
               );
             })}
@@ -544,7 +610,9 @@ function HeadingMenu({ editor }: { editor: Editor }) {
             >
               <ChevronsDownUp className="size-4" />
               {t("toolbar.headingFoldAll")}
-              {foldAllShortcut ? <MenuShortcut>{foldAllShortcut}</MenuShortcut> : null}
+              {foldAllShortcut ? (
+                <MenuShortcut>{foldAllShortcut}</MenuShortcut>
+              ) : null}
             </MenuItem>
             <MenuItem
               onClick={() => {
@@ -554,7 +622,9 @@ function HeadingMenu({ editor }: { editor: Editor }) {
             >
               <ChevronsUpDown className="size-4" />
               {t("toolbar.headingUnfoldAll")}
-              {unfoldAllShortcut ? <MenuShortcut>{unfoldAllShortcut}</MenuShortcut> : null}
+              {unfoldAllShortcut ? (
+                <MenuShortcut>{unfoldAllShortcut}</MenuShortcut>
+              ) : null}
             </MenuItem>
           </MenuPopup>
         </MenuPositioner>
@@ -563,24 +633,31 @@ function HeadingMenu({ editor }: { editor: Editor }) {
   );
 }
 
-const CALLOUT_ICONS: Record<CalloutVariant, ComponentType<{ className?: string }>> = {
+const CALLOUT_ICONS: Record<
+  CalloutVariant,
+  ComponentType<{ className?: string }>
+> = {
   success: CircleCheck,
   info: Info,
   warning: TriangleAlert,
-  danger: OctagonAlert
+  danger: OctagonAlert,
 };
 
 const CALLOUT_LABEL_KEYS: Record<CalloutVariant, string> = {
   success: "toolbar.calloutSuccess",
   info: "toolbar.calloutInfo",
   warning: "toolbar.calloutWarning",
-  danger: "toolbar.calloutDanger"
+  danger: "toolbar.calloutDanger",
 };
 
 // The image button. A mouse opens the file picker straight away, as it always
 // did; a touch screen in the browser gets a choice first, because Android's
 // photo picker behind a plain file input has no way to take a photo.
-function ImageButton({ onRequest }: { onRequest: (source?: ImageSource) => void }) {
+function ImageButton({
+  onRequest,
+}: {
+  onRequest: (source?: ImageSource) => void;
+}) {
   const { t } = useTranslation();
   const offerCamera = useCoarsePointer() && platform.features.cameraCapture;
 
@@ -592,7 +669,7 @@ function ImageButton({ onRequest }: { onRequest: (source?: ImageSource) => void 
     title: t("toolbar.insertImage"),
     onMouseDown: (event: ReactMouseEvent) => {
       event.preventDefault();
-    }
+    },
   } as const;
 
   if (!offerCamera) {
@@ -630,7 +707,9 @@ function ImageButton({ onRequest }: { onRequest: (source?: ImageSource) => void 
 function CalloutMenu({ editor }: { editor: Editor }) {
   const { t } = useTranslation();
   const inCallout = editor.isActive("callout");
-  const activeVariant = inCallout ? (editor.getAttributes("callout").variant as CalloutVariant | undefined) : undefined;
+  const activeVariant = inCallout
+    ? (editor.getAttributes("callout").variant as CalloutVariant | undefined)
+    : undefined;
 
   const applyVariant = (variant: CalloutVariant) => {
     if (inCallout) {
@@ -673,12 +752,17 @@ function CalloutMenu({ editor }: { editor: Editor }) {
                 >
                   <Icon className="size-4" />
                   {t(CALLOUT_LABEL_KEYS[variant])}
-                  {activeVariant === variant ? <Check className="ml-auto size-4" /> : null}
+                  {activeVariant === variant ? (
+                    <Check className="ml-auto size-4" />
+                  ) : null}
                 </MenuItem>
               );
             })}
             <div className="editor-toolbar__menu-separator" role="separator" />
-            <MenuItem disabled={!inCallout} onClick={() => editor.chain().focus().unsetCallout().run()}>
+            <MenuItem
+              disabled={!inCallout}
+              onClick={() => editor.chain().focus().unsetCallout().run()}
+            >
               <X className="size-4" />
               {t("toolbar.calloutRemove")}
             </MenuItem>
@@ -695,8 +779,11 @@ function DetailsMenu({ editor }: { editor: Editor }) {
   const { t } = useTranslation();
   const shortcut = useShortcutLabel("insertDetails");
   const inDetails = editor.isActive("details");
-  const openByDefault = inDetails && Boolean(editor.getAttributes("details").open);
-  const title = shortcut ? `${t("toolbar.detailsMenu")} (${shortcut})` : t("toolbar.detailsMenu");
+  const openByDefault =
+    inDetails && Boolean(editor.getAttributes("details").open);
+  const title = shortcut
+    ? `${t("toolbar.detailsMenu")} (${shortcut})`
+    : t("toolbar.detailsMenu");
 
   return (
     <Menu>
@@ -727,13 +814,22 @@ function DetailsMenu({ editor }: { editor: Editor }) {
             </MenuItem>
             <MenuItem
               disabled={!inDetails}
-              onClick={() => editor.chain().focus().setDetailsOpenByDefault(!openByDefault).run()}
+              onClick={() =>
+                editor
+                  .chain()
+                  .focus()
+                  .setDetailsOpenByDefault(!openByDefault)
+                  .run()
+              }
             >
               <Check className={`size-4${openByDefault ? "" : " invisible"}`} />
               {t("toolbar.detailsOpenByDefault")}
             </MenuItem>
             <div className="editor-toolbar__menu-separator" role="separator" />
-            <MenuItem disabled={!inDetails} onClick={() => editor.chain().focus().unsetDetails().run()}>
+            <MenuItem
+              disabled={!inDetails}
+              onClick={() => editor.chain().focus().unsetDetails().run()}
+            >
               <X className="size-4" />
               {t("toolbar.detailsRemove")}
             </MenuItem>
@@ -742,6 +838,34 @@ function DetailsMenu({ editor }: { editor: Editor }) {
       </MenuPortal>
     </Menu>
   );
+}
+
+type ToolbarPart = "all" | "main" | "rare";
+
+const TOOLBAR_EXPANDED_KEY = "scribedog-toolbar-expanded";
+
+// Whether the VS Code toolbar shows every button. Kept in the webview's
+// localStorage like the other view choices; the app's toolbar ignores it.
+function useToolbarExpanded(): [boolean, (expanded: boolean) => void] {
+  const [expanded, setExpandedState] = useState(() => {
+    try {
+      return window.localStorage.getItem(TOOLBAR_EXPANDED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const setExpanded = (next: boolean) => {
+    setExpandedState(next);
+
+    try {
+      window.localStorage.setItem(TOOLBAR_EXPANDED_KEY, next ? "1" : "0");
+    } catch {
+      // Not persisted: the choice then lasts until the editor is closed.
+    }
+  };
+
+  return [expanded, setExpanded];
 }
 
 export function Toolbar({
@@ -756,7 +880,7 @@ export function Toolbar({
   onPrintRequest,
   onDownloadMarkdownRequest,
   onSearchRequest,
-  onZenModeRequest
+  onZenModeRequest,
 }: ToolbarProps) {
   const { t } = useTranslation();
   const [, forceRerender] = useState(0);
@@ -764,8 +888,77 @@ export function Toolbar({
   // On phone and tablet this button is the only chat toggle, so whether the
   // panel is open has to be readable from it.
   const isChatOpen = useChatStore((state) => state.isOpen);
-  const aiFeaturesVisible = useEditorSettingsStore((state) => state.aiFeaturesVisible);
+  const aiFeaturesVisible = useEditorSettingsStore(
+    (state) => state.aiFeaturesVisible,
+  );
   const layout = useLayoutMode();
+
+  // In the VS Code editor the toolbar is one row of the buttons used all the
+  // time; the rest sits behind "...", or shows permanently once pinned.
+  const vscodeShell = platform.kind === "vscode";
+  const [expanded, setExpanded] = useToolbarExpanded();
+  const compact = vscodeShell && !expanded;
+  const [moreOpen, setMoreOpen] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+
+  // The buttons start where the page starts: the document column can be
+  // narrower than the window (and centred), and a toolbar at the window's
+  // edge would hang loose from the text. Measured, because the column's width
+  // lives on the editor element and not where the toolbar can read it.
+  useEffect(() => {
+    const toolbar = toolbarRef.current;
+
+    if (!vscodeShell || !toolbar) {
+      return;
+    }
+
+    const surface = editor.view.dom;
+    const align = () => {
+      const offset = surface.getBoundingClientRect().left - toolbar.getBoundingClientRect().left;
+
+      toolbar.style.setProperty("--toolbar-indent", `${Math.max(0, Math.round(offset))}px`);
+    };
+    const observer = new ResizeObserver(align);
+
+    align();
+    observer.observe(surface);
+    observer.observe(toolbar);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [editor, vscodeShell]);
+
+  // The panel closes on Escape and on a press in the document. A press in a
+  // menu or popover that a button of the panel opened must not close it, and
+  // those render outside the document surface, so only the surface counts.
+  useEffect(() => {
+    if (!moreOpen) {
+      return;
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest(".editor-view__surface")
+      ) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [moreOpen]);
 
   // Undo/redo re-focus the editor so the caret lands on the reverted edit
   // and the user can keep typing. On a touch screen that focus call is what
@@ -776,15 +969,19 @@ export function Toolbar({
   const historyPointerTypeRef = useRef("");
   const runHistory = (command: "undo" | "redo") => {
     const touch =
-      historyPointerTypeRef.current === "touch" || historyPointerTypeRef.current === "pen";
-    const chain = touch && !editor.isFocused ? editor.chain() : editor.chain().focus();
+      historyPointerTypeRef.current === "touch" ||
+      historyPointerTypeRef.current === "pen";
+    const chain =
+      touch && !editor.isFocused ? editor.chain() : editor.chain().focus();
     chain[command]().run();
   };
 
   // Indent controls act on the list item the cursor sits in; there is no
   // generic block indentation in a markdown document.
   const inList =
-    editor.isActive("bulletList") || editor.isActive("orderedList") || editor.isActive("taskList");
+    editor.isActive("bulletList") ||
+    editor.isActive("orderedList") ||
+    editor.isActive("taskList");
   const listItemType = editor.isActive("taskList") ? "taskItem" : "listItem";
   const changeIndent = (direction: "increase" | "decrease") => {
     if (direction === "increase") {
@@ -810,366 +1007,493 @@ export function Toolbar({
     };
   }, [editor]);
 
-  return (
-    <div className="editor-toolbar" aria-label={t("toolbar.formattingLabel")}>
-      {aiFeaturesVisible ? (
-        <>
-          <div className="editor-toolbar__group editor-toolbar__group--ai">
-            {layout !== "desktop" ? (
-              <AiMobileMenu
-                isChatOpen={isChatOpen}
-                onAiRequest={onAiRequest}
-                onAiCheckRequest={onAiCheckRequest}
-                onChatToggle={() => useChatStore.getState().togglePanel()}
-                onAiSettingsRequest={onAiSettingsRequest}
-              />
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  aria-label={t("toolbar.aiButton")}
-                  title={t("toolbar.aiButtonTitle")}
-                  className="editor-toolbar__ai-button"
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                  }}
-                  onClick={onAiRequest}
-                >
-                  <PawPrint />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  title={hasSelection ? t("toolbar.aiCheckButtonTitle") : t("toolbar.aiCheckButtonTitleDocument")}
-                  aria-label={t("toolbar.aiCheckButton")}
-                  className="editor-toolbar__ai-check-button"
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                  }}
-                  onClick={onAiCheckRequest}
-                >
-                  <SpellCheck />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon-sm"
-                  aria-label={t("chat.openButton")}
-                  aria-pressed={isChatOpen}
-                  title={`${t("chat.openButtonTitle")} (${t("common.keys.ctrl")}+${t("common.keys.shift")}+A)`}
-                  className="editor-toolbar__chat-button"
-                  data-testid="open-chat"
-                  onMouseDown={(event) => {
-                    event.preventDefault();
-                  }}
-                  onClick={() => useChatStore.getState().togglePanel()}
-                >
-                  <MessagesSquare />
-                </Button>
-                <AiQuickSettings onAiSettingsRequest={onAiSettingsRequest} />
-              </>
-            )}
-          </div>
+  const renderButtons = (part: ToolbarPart) => {
+    const showMain = part !== "rare";
+    const showRare = part !== "main";
 
-          <div className="editor-toolbar__separator" aria-hidden="true" />
-        </>
-      ) : null}
+    return (
+      <>
+        {showMain && aiFeaturesVisible ? (
+          <>
+            <div className="editor-toolbar__group editor-toolbar__group--ai">
+              {layout !== "desktop" ? (
+                <AiMobileMenu
+                  isChatOpen={isChatOpen}
+                  onAiRequest={onAiRequest}
+                  onAiCheckRequest={onAiCheckRequest}
+                  onChatToggle={() => useChatStore.getState().togglePanel()}
+                  onAiSettingsRequest={onAiSettingsRequest}
+                />
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    aria-label={t("toolbar.aiButton")}
+                    title={t("toolbar.aiButtonTitle")}
+                    className="editor-toolbar__ai-button"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
+                    onClick={onAiRequest}
+                  >
+                    <PawPrint />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    title={
+                      hasSelection
+                        ? t("toolbar.aiCheckButtonTitle")
+                        : t("toolbar.aiCheckButtonTitleDocument")
+                    }
+                    aria-label={t("toolbar.aiCheckButton")}
+                    className="editor-toolbar__ai-check-button"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
+                    onClick={onAiCheckRequest}
+                  >
+                    <SpellCheck />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    aria-label={t("chat.openButton")}
+                    aria-pressed={isChatOpen}
+                    title={`${t("chat.openButtonTitle")} (${t("common.keys.ctrl")}+${t("common.keys.shift")}+A)`}
+                    className="editor-toolbar__chat-button"
+                    data-testid="open-chat"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
+                    onClick={() => useChatStore.getState().togglePanel()}
+                  >
+                    <MessagesSquare />
+                  </Button>
+                  <AiQuickSettings onAiSettingsRequest={onAiSettingsRequest} />
+                </>
+              )}
+            </div>
 
-      <div className="editor-toolbar__group">
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.undo")}
-          title={t("toolbar.undoTitle")}
-          disabled={!editor.can().undo()}
-          onPointerDown={(event) => {
-            historyPointerTypeRef.current = event.pointerType;
-          }}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => {
-            runHistory("undo");
-          }}
-        >
-          <Undo2 />
-        </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.redo")}
-          title={t("toolbar.redoTitle")}
-          disabled={!editor.can().redo()}
-          onPointerDown={(event) => {
-            historyPointerTypeRef.current = event.pointerType;
-          }}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => {
-            runHistory("redo");
-          }}
-        >
-          <Redo2 />
-        </Button>
-      </div>
-
-      <div className="editor-toolbar__separator" aria-hidden="true" />
-
-      <div className="editor-toolbar__group">
-        <ToggleButton
-          pressed={editor.isActive("bold")}
-          label={t("toolbar.bold")}
-          title={t("toolbar.boldTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleBold().run();
-          }}
-        >
-          <Bold />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("italic")}
-          label={t("toolbar.italic")}
-          title={t("toolbar.italicTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleItalic().run();
-          }}
-        >
-          <Italic />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("strike")}
-          label={t("toolbar.strikethrough")}
-          title={t("toolbar.strikethroughTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleStrike().run();
-          }}
-        >
-          <Strikethrough />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("underline")}
-          label={t("toolbar.underline")}
-          title={t("toolbar.underlineTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleUnderline().run();
-          }}
-        >
-          <Underline />
-        </ToggleButton>
-        <ToggleButton
-          pressed={highlighterMode || editor.isActive("highlight")}
-          label={t("toolbar.highlight")}
-          title={highlighterMode ? t("toolbar.highlightModeTitle") : t("toolbar.highlightTitle")}
-          onClick={() => {
-            // With a selection the button is a plain format toggle like bold;
-            // without one it switches the marker tool on or off.
-            if (editor.state.selection.empty) {
-              editor.chain().focus().toggleHighlighterMode().run();
-            } else {
-              editor.chain().focus().toggleHighlight().run();
-            }
-          }}
-        >
-          <Highlighter />
-        </ToggleButton>
-      </div>
-
-      <div className="editor-toolbar__separator" aria-hidden="true" />
-
-      <div className="editor-toolbar__group">
-        <HeadingMenu editor={editor} />
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.indentDecrease")}
-          title={`${t("toolbar.indentDecrease")} (${t("common.keys.shift")}+Tab)`}
-          disabled={!inList}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => changeIndent("decrease")}
-        >
-          <IndentDecrease />
-        </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.indentIncrease")}
-          title={`${t("toolbar.indentIncrease")} (Tab)`}
-          disabled={!inList}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={() => changeIndent("increase")}
-        >
-          <IndentIncrease />
-        </Button>
-      </div>
-
-      <div className="editor-toolbar__separator" aria-hidden="true" />
-
-      <div className="editor-toolbar__group">
-        <ToggleButton
-          pressed={editor.isActive("bulletList")}
-          label={t("toolbar.bulletList")}
-          title={t("toolbar.bulletListTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleBulletList().run();
-          }}
-        >
-          <List />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("orderedList")}
-          label={t("toolbar.orderedList")}
-          title={t("toolbar.orderedListTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleOrderedList().run();
-          }}
-        >
-          <ListOrdered />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("taskList")}
-          label={t("toolbar.taskList")}
-          title={t("toolbar.taskListTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleTaskList().run();
-          }}
-        >
-          <CheckSquare />
-        </ToggleButton>
-      </div>
-
-      <div className="editor-toolbar__separator" aria-hidden="true" />
-
-      <div className="editor-toolbar__group">
-        <ToggleButton
-          pressed={editor.isActive("code")}
-          label={t("toolbar.inlineCode")}
-          title={t("toolbar.inlineCodeTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleCode().run();
-          }}
-        >
-          <Code />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("codeBlock")}
-          label={t("toolbar.codeBlock")}
-          title={t("toolbar.codeBlockTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleCodeBlock().run();
-          }}
-        >
-          <Code2 />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("blockquote")}
-          label={t("toolbar.blockquote")}
-          title={t("toolbar.blockquoteTitle")}
-          onClick={() => {
-            editor.chain().focus().toggleBlockquote().run();
-          }}
-        >
-          <Quote />
-        </ToggleButton>
-        <ToggleButton
-          pressed={editor.isActive("link")}
-          label={t("toolbar.insertLink")}
-          title={t("toolbar.insertLinkTitle")}
-          onClick={onLinkRequest}
-        >
-          <Link2 />
-        </ToggleButton>
-      </div>
-
-      <div className="editor-toolbar__separator" aria-hidden="true" />
-
-      <div className="editor-toolbar__group">
-        <TableGridPicker editor={editor} />
-        {editor.isActive("table") ? <TableMenu editor={editor} /> : null}
-        <EmojiPicker editor={editor} />
-        <ImageButton onRequest={onImageInsertRequest} />
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.insertDrawing")}
-          title={t("toolbar.insertDrawing")}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={onDrawingRequest}
-        >
-          <PencilLine />
-        </Button>
-        <CalloutMenu editor={editor} />
-        <DetailsMenu editor={editor} />
-        {platform.features.printing ? (
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="outline"
-            aria-label={t("toolbar.pageBreak")}
-            title={`${t("toolbar.pageBreak")} (${t("common.keys.ctrl")}+${t("common.keys.enter")})`}
-            onMouseDown={(event) => {
-              event.preventDefault();
-            }}
-            onClick={() => {
-              editor.chain().focus().setPageBreak().run();
-            }}
-          >
-            <SeparatorHorizontal />
-          </Button>
+            <div className="editor-toolbar__separator" aria-hidden="true" />
+          </>
         ) : null}
-        {platform.features.reminders ? <ReminderButton editor={editor} onRequest={onReminderRequest} /> : null}
-      </div>
 
-      {/* View controls: on phone and tablet these live in the document
+        <div className="editor-toolbar__group">
+          {showMain ? (
+            <>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("toolbar.undo")}
+                title={t("toolbar.undoTitle")}
+                disabled={!editor.can().undo()}
+                onPointerDown={(event) => {
+                  historyPointerTypeRef.current = event.pointerType;
+                }}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => {
+                  runHistory("undo");
+                }}
+              >
+                <Undo2 />
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("toolbar.redo")}
+                title={t("toolbar.redoTitle")}
+                disabled={!editor.can().redo()}
+                onPointerDown={(event) => {
+                  historyPointerTypeRef.current = event.pointerType;
+                }}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => {
+                  runHistory("redo");
+                }}
+              >
+                <Redo2 />
+              </Button>
+            </>
+          ) : null}
+        </div>
+
+        <div className="editor-toolbar__separator" aria-hidden="true" />
+
+        <div className="editor-toolbar__group">
+          {showMain ? (
+            <>
+              <ToggleButton
+                pressed={editor.isActive("bold")}
+                label={t("toolbar.bold")}
+                title={t("toolbar.boldTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleBold().run();
+                }}
+              >
+                <Bold />
+              </ToggleButton>
+              <ToggleButton
+                pressed={editor.isActive("italic")}
+                label={t("toolbar.italic")}
+                title={t("toolbar.italicTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleItalic().run();
+                }}
+              >
+                <Italic />
+              </ToggleButton>
+            </>
+          ) : null}
+          {showRare ? (
+            <>
+              <ToggleButton
+                pressed={editor.isActive("strike")}
+                label={t("toolbar.strikethrough")}
+                title={t("toolbar.strikethroughTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleStrike().run();
+                }}
+              >
+                <Strikethrough />
+              </ToggleButton>
+              <ToggleButton
+                pressed={editor.isActive("underline")}
+                label={t("toolbar.underline")}
+                title={t("toolbar.underlineTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleUnderline().run();
+                }}
+              >
+                <Underline />
+              </ToggleButton>
+              <ToggleButton
+                pressed={highlighterMode || editor.isActive("highlight")}
+                label={t("toolbar.highlight")}
+                title={
+                  highlighterMode
+                    ? t("toolbar.highlightModeTitle")
+                    : t("toolbar.highlightTitle")
+                }
+                onClick={() => {
+                  // With a selection the button is a plain format toggle like bold;
+                  // without one it switches the marker tool on or off.
+                  if (editor.state.selection.empty) {
+                    editor.chain().focus().toggleHighlighterMode().run();
+                  } else {
+                    editor.chain().focus().toggleHighlight().run();
+                  }
+                }}
+              >
+                <Highlighter />
+              </ToggleButton>
+            </>
+          ) : null}
+        </div>
+
+        <div className="editor-toolbar__separator" aria-hidden="true" />
+
+        <div className="editor-toolbar__group">
+          {showMain ? <HeadingMenu editor={editor} /> : null}
+          {showRare ? (
+            <>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("toolbar.indentDecrease")}
+                title={`${t("toolbar.indentDecrease")} (${t("common.keys.shift")}+Tab)`}
+                disabled={!inList}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => changeIndent("decrease")}
+              >
+                <IndentDecrease />
+              </Button>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("toolbar.indentIncrease")}
+                title={`${t("toolbar.indentIncrease")} (Tab)`}
+                disabled={!inList}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={() => changeIndent("increase")}
+              >
+                <IndentIncrease />
+              </Button>
+            </>
+          ) : null}
+        </div>
+
+        <div className="editor-toolbar__separator" aria-hidden="true" />
+
+        <div className="editor-toolbar__group">
+          {showMain ? (
+            <>
+              <ToggleButton
+                pressed={editor.isActive("bulletList")}
+                label={t("toolbar.bulletList")}
+                title={t("toolbar.bulletListTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleBulletList().run();
+                }}
+              >
+                <List />
+              </ToggleButton>
+              <ToggleButton
+                pressed={editor.isActive("orderedList")}
+                label={t("toolbar.orderedList")}
+                title={t("toolbar.orderedListTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleOrderedList().run();
+                }}
+              >
+                <ListOrdered />
+              </ToggleButton>
+              <ToggleButton
+                pressed={editor.isActive("taskList")}
+                label={t("toolbar.taskList")}
+                title={t("toolbar.taskListTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleTaskList().run();
+                }}
+              >
+                <CheckSquare />
+              </ToggleButton>
+            </>
+          ) : null}
+        </div>
+
+        <div className="editor-toolbar__separator" aria-hidden="true" />
+
+        <div className="editor-toolbar__group">
+          {showMain ? (
+            <>
+              <ToggleButton
+                pressed={editor.isActive("code")}
+                label={t("toolbar.inlineCode")}
+                title={t("toolbar.inlineCodeTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleCode().run();
+                }}
+              >
+                <Code />
+              </ToggleButton>
+            </>
+          ) : null}
+          {showRare ? (
+            <>
+              <ToggleButton
+                pressed={editor.isActive("codeBlock")}
+                label={t("toolbar.codeBlock")}
+                title={t("toolbar.codeBlockTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleCodeBlock().run();
+                }}
+              >
+                <Code2 />
+              </ToggleButton>
+              <ToggleButton
+                pressed={editor.isActive("blockquote")}
+                label={t("toolbar.blockquote")}
+                title={t("toolbar.blockquoteTitle")}
+                onClick={() => {
+                  editor.chain().focus().toggleBlockquote().run();
+                }}
+              >
+                <Quote />
+              </ToggleButton>
+            </>
+          ) : null}
+          {showMain ? (
+            <>
+              <ToggleButton
+                pressed={editor.isActive("link")}
+                label={t("toolbar.insertLink")}
+                title={t("toolbar.insertLinkTitle")}
+                onClick={onLinkRequest}
+              >
+                <Link2 />
+              </ToggleButton>
+            </>
+          ) : null}
+        </div>
+
+        <div className="editor-toolbar__separator" aria-hidden="true" />
+
+        <div className="editor-toolbar__group">
+          {showMain ? (
+            <>
+              <TableGridPicker editor={editor} />
+              {editor.isActive("table") ? <TableMenu editor={editor} /> : null}
+            </>
+          ) : null}
+          {showRare ? (
+            <>
+              <EmojiPicker editor={editor} />
+              <ImageButton onRequest={onImageInsertRequest} />
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("toolbar.insertDrawing")}
+                title={t("toolbar.insertDrawing")}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={onDrawingRequest}
+              >
+                <PencilLine />
+              </Button>
+              <CalloutMenu editor={editor} />
+              <DetailsMenu editor={editor} />
+              {platform.features.printing ? (
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="outline"
+                  aria-label={t("toolbar.pageBreak")}
+                  title={`${t("toolbar.pageBreak")} (${t("common.keys.ctrl")}+${t("common.keys.enter")})`}
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onClick={() => {
+                    editor.chain().focus().setPageBreak().run();
+                  }}
+                >
+                  <SeparatorHorizontal />
+                </Button>
+              ) : null}
+              {platform.features.reminders ? (
+                <ReminderButton editor={editor} onRequest={onReminderRequest} />
+              ) : null}
+            </>
+          ) : null}
+        </div>
+
+        {showMain ? (
+          <>
+            {/* View controls: on phone and tablet these live in the document
           header's menu (DocumentMenu), and the group is hidden with its
           separator (responsive.css). */}
-      <div className="editor-toolbar__separator editor-toolbar__separator--view" aria-hidden="true" />
+            <div
+              className="editor-toolbar__separator editor-toolbar__separator--view"
+              aria-hidden="true"
+            />
 
-      <div className="editor-toolbar__group editor-toolbar__group--view">
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("findReplace.openButton")}
-          title={t("findReplace.openButtonTitle")}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={onSearchRequest}
-        >
-          <Search />
-        </Button>
-        <DetailsPanelToggle />
-        {platform.features.viewZoom ? <ZoomControl /> : null}
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="outline"
-          aria-label={t("toolbar.zenModeButton")}
-          title={t("toolbar.zenModeButtonTitle")}
-          onMouseDown={(event) => {
-            event.preventDefault();
-          }}
-          onClick={onZenModeRequest}
-        >
-          <Focus />
-        </Button>
-        <EditorOptionsMenu
-          onPrintRequest={onPrintRequest}
-          onDownloadMarkdownRequest={onDownloadMarkdownRequest}
-        />
-      </div>
+            <div className="editor-toolbar__group editor-toolbar__group--view">
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("findReplace.openButton")}
+                title={t("findReplace.openButtonTitle")}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={onSearchRequest}
+              >
+                <Search />
+              </Button>
+              <DetailsPanelToggle />
+              {platform.features.viewZoom ? <ZoomControl /> : null}
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                aria-label={t("toolbar.zenModeButton")}
+                title={t("toolbar.zenModeButtonTitle")}
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                }}
+                onClick={onZenModeRequest}
+              >
+                <Focus />
+              </Button>
+              <EditorOptionsMenu
+                onPrintRequest={onPrintRequest}
+                onDownloadMarkdownRequest={onDownloadMarkdownRequest}
+              />
+            </div>
+          </>
+        ) : null}
+      </>
+    );
+  };
+
+  return (
+    <div
+      ref={toolbarRef}
+      className={cn("editor-toolbar", compact && "editor-toolbar--compact")}
+      aria-label={t("toolbar.formattingLabel")}
+    >
+      {renderButtons(compact ? "main" : "all")}
+      {vscodeShell ? (
+        <>
+          <div className="editor-toolbar__separator" aria-hidden="true" />
+          <div className="editor-toolbar__group editor-toolbar__group--more">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label={
+                expanded ? t("toolbar.fewerButtons") : t("toolbar.moreButtons")
+              }
+              title={
+                expanded ? t("toolbar.fewerButtons") : t("toolbar.moreButtons")
+              }
+              aria-expanded={expanded ? true : moreOpen}
+              data-active={!expanded && moreOpen ? "true" : undefined}
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              onClick={() => {
+                if (expanded) {
+                  setExpanded(false);
+                } else {
+                  setMoreOpen((open) => !open);
+                }
+              }}
+            >
+              {expanded ? <ChevronsLeft /> : <Ellipsis />}
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {compact && moreOpen ? (
+        <div className="editor-toolbar__more-panel">
+          {renderButtons("rare")}
+          <div className="editor-toolbar__group editor-toolbar__group--pin">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="outline"
+              aria-label={t("toolbar.showAllButtons")}
+              title={t("toolbar.showAllButtons")}
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              onClick={() => {
+                setExpanded(true);
+                setMoreOpen(false);
+              }}
+            >
+              <Pin />
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

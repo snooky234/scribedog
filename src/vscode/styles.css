@@ -60,3 +60,53 @@ body {
   top: calc(0.8em - 0.5rem);
 }
 
+/* The toolbar in the VS Code tab: one row of small buttons. The buttons used
+   rarely sit behind "..." (an overlay under the toolbar, so the text does not
+   jump) or show permanently once pinned. */
+.vscode-shell .editor-toolbar {
+  position: relative;
+  gap: 0.3rem;
+  border-radius: 0.7rem;
+  border-color: transparent;
+  background: transparent;
+  padding: 0.3rem 0.4rem;
+  /* --toolbar-indent: the page's left edge, set by Toolbar.tsx. */
+  padding-left: max(0.4rem, calc(var(--toolbar-indent, 0px) - 1px));
+}
+
+.vscode-shell .editor-toolbar__group {
+  gap: 0.2rem;
+}
+
+.vscode-shell .editor-toolbar__more-panel {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: max(0px, calc(var(--toolbar-indent, 0px) - 1px));
+  width: fit-content;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 100%;
+  border: 1px solid rgba(var(--overlay-rgb), 0.12);
+  border-radius: 0.7rem;
+  background: rgb(var(--surface-rgb));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  padding: 0.3rem 0.4rem;
+}
+
+/* The groups are separated by space here, not by rules; a group that holds
+   only buttons of the other part renders empty. */
+.vscode-shell .editor-toolbar__more-panel .editor-toolbar__separator,
+.vscode-shell .editor-toolbar__more-panel .editor-toolbar__group:empty {
+  display: none;
+}
+
+/* Equal space above and below the toolbar's buttons, and less of it: the
+   card's top padding plus the toolbar's own padding above, the gap plus the
+   toolbar's padding below. Zen mode has its own layout. */
+.workspace-grid:not(.workspace-grid--zen) .vscode-card {
+  padding-top: 0.4rem;
+  row-gap: 0.4rem;
+}
