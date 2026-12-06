@@ -1,5 +1,5 @@
 {
-  "displayName": "ScribeDog",
+  "displayName": "ScribeDog: Markdown WYSIWYG Editor",
   "description": "Un editor Markdown WYSIWYG leggero per specifiche e documentazione: leggi e modifica il Markdown come un documento e passa qualsiasi brano a GitHub Copilot, Claude Code o Codex con una scorciatoia.",
   "editor.displayName": "ScribeDog",
   "virtualWorkspaces": "ScribeDog legge immagini e note tramite il file system locale.",
