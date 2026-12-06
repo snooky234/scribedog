@@ -310,7 +310,11 @@ work as usual, and the editor takes its colours from your VS Code theme.
 
 <img src="docs/images/scribe-dog-vscode-code-agent.gif" alt="Three acceptance criteria of a spec are selected in ScribeDog, Ctrl+Shift+A sends them to Claude Code as a reference to lines 26 to 28 of the file, and an instruction is typed into Claude Code's chat" width="700">
 
-<img src="docs/images/scribe-dog-vscode.png" alt="A design note from a project's docs folder open in the ScribeDog editor inside VS Code, with a callout, a Mermaid diagram, a table and a checklist" width="700">
+The toolbar shows the buttons you need most often in one short row.
+Everything else, such as code blocks, emoji, images, drawings and callouts,
+is under **…**, and you can pin it there to see all buttons at once.
+
+<img src="docs/images/scribe-dog-vscode.png" alt="A design note from a project's docs folder open in the ScribeDog editor inside VS Code, with the full toolbar pinned above a callout, a Mermaid diagram, a table and a checklist" width="700">
 
 [Read more →](docs/vscode.md)
 

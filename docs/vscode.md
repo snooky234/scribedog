@@ -47,6 +47,31 @@ To open every Markdown file in ScribeDog, add this to your settings:
 "workbench.editorAssociations": { "*.md": "scribedog.markdownEditor" }
 ```
 
+## Toolbar
+
+The toolbar sits above the note, its buttons in line with the start of the
+page. It starts compact, as one row of the buttons used most:
+
+| Group | Buttons |
+|---|---|
+| History | Undo, redo |
+| Text | Bold, italic |
+| Structure | Heading level, bullet list, numbered list, checklist |
+| Code and links | Inline code, link |
+| Insert | Table |
+| View | Find and replace, details panel, Zen mode |
+
+The others are behind **…** at the end of the row: strikethrough, underline,
+highlight, indent and outdent, code block, quote, emoji, image, drawing,
+callout and collapsible section. They open in a panel under the toolbar,
+which closes with Esc or a click into the note.
+
+To keep every button in view, click the pin at the end of that panel. The
+toolbar then shows all of them in one row (two in a narrow tab), and **«** at
+its end folds it back. The choice is remembered.
+
+<img src="images/scribe-dog-vscode.png" alt="A design note from a project's docs folder open in the ScribeDog editor inside VS Code, with the full toolbar pinned above a callout, a Mermaid diagram, a table and a checklist" width="800">
+
 ## Saving
 
 VS Code saves the note, not ScribeDog. Ctrl+S, the dot on the tab, the

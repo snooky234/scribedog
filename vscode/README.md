@@ -40,6 +40,12 @@ Press **Ctrl+Shift+D** and the details panel opens beside the note. It stays the
 
 Tables, callouts, task lists, collapsible sections, Mermaid diagrams, images and drawings, find and replace and Zen mode. Links between notes open in ScribeDog again, and pasted images go into an `images/` folder. The editor takes its colours from your VS Code theme, or `scribedog.theme` picks one of ScribeDog's own.
 
+The toolbar shows the buttons you need most often in one short row. Everything else, such as underline, highlight, code blocks, emoji, images, drawings and callouts, is under **…**. Pin it there if you want all buttons visible, like in the screenshot below.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/snooky234/scribedog/main/docs/images/scribe-dog-vscode.png" alt="A design note from a project's docs folder open in the ScribeDog editor inside VS Code, with the full toolbar pinned above a callout, a Mermaid diagram, a table and a checklist" width="800">
+</p>
+
 ## Made for git
 
 VS Code still does the saving, so Ctrl+S, `files.autoSave`, Hot Exit and the git gutter work as usual, and the diff shows only the lines you changed. Opening a file changes nothing. The status bar shows whether ScribeDog would write the file back exactly as it is ("Round trip lossless") or how many lines it would change, and a click opens the diff.
