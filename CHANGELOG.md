@@ -3,6 +3,11 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.28.4] - 2026-12-07
+
+### Bug Fixes
+- Open notes reliably in the VS Code extension when clicking through them quickly
+
 ## [0.28.3] - 2026-12-07
 
 ### Highlights

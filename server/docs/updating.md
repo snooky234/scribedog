@@ -14,7 +14,7 @@ Images are published per version, with no `latest` tag: you pick a version
 and keep it until you decide to move. Put the one you want in `.env`,
 
 ```dotenv
-SCRIBEDOG_IMAGE=ghcr.io/snooky234/scribedog-server:0.28.3
+SCRIBEDOG_IMAGE=ghcr.io/snooky234/scribedog-server:0.28.4
 ```
 
 and update with
