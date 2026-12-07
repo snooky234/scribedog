@@ -115,6 +115,7 @@ class EditorSession implements vscode.Disposable {
   private flushSequence = 0;
   private readonly pendingFlushes = new Map<number, (text: string | null) => void>();
   private ready = false;
+  private disposed = false;
 
   constructor(
     private readonly provider: ScribeDogEditorProvider,
@@ -188,12 +189,20 @@ class EditorSession implements vscode.Disposable {
   }
 
   post(message: HostToWebview): void {
+    // A closed panel's webview throws on access; a reply to a message can
+    // still arrive after the tab was closed.
+    if (this.disposed) {
+      return;
+    }
+
     if (this.ready || message.type === "init") {
       void this.panel.webview.postMessage(message);
     }
   }
 
   dispose(): void {
+    this.disposed = true;
+
     for (const resolve of this.pendingFlushes.values()) {
       resolve(null);
     }
@@ -433,7 +442,16 @@ export class ScribeDogEditorProvider implements vscode.CustomTextEditorProvider 
     const previous = this.lastResolved;
     this.lastResolved = { session, at: now };
 
-    if (!previous || now - previous.at > DIFF_PAIR_WINDOW_MS || previous.session.panel.viewColumn !== session.panel.viewColumn) {
+    // A session whose panel is gone is not checked any further: clicking
+    // through notes in preview mode closes the previous one just before the
+    // next resolves, and reading a disposed panel's viewColumn throws, which
+    // made the open fail ("Unable to open ...: Assertion Failed").
+    if (
+      !previous ||
+      now - previous.at > DIFF_PAIR_WINDOW_MS ||
+      !this.sessions.has(previous.session) ||
+      previous.session.panel.viewColumn !== session.panel.viewColumn
+    ) {
       return;
     }
 
