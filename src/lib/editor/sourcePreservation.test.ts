@@ -302,5 +302,7 @@ describe("documentation round trip", () => {
       expect(added.some((line) => line.includes("Zq")), `block ${index}`).toBe(true);
       expect(added.length, `block ${index}: ${added.join(" / ")}`).toBeLessThan(40);
     }
-  });
+    // A long manual page takes a few seconds on its own, and far longer late
+    // in this file and on a busy CI runner, well past the default 5 s.
+  }, 120_000);
 });
