@@ -3,6 +3,15 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.28.5] - 2026-12-10
+
+### Highlights
+- Limit an assistant's reach to the open note or a folder note's subtree
+- Let the agent read a long note by section or line range
+
+### Bug Fixes
+- Shorten the assistant reset button so it fits on phones
+
 ## [0.28.4] - 2026-12-07
 
 ### Bug Fixes
