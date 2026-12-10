@@ -58,6 +58,12 @@ Because a closed file has no editor for a proposal to live in, the change is
    revision. This keeps the review accurate: you always judge the change
    against the text it was computed from.
 
+To find something in other notes, the agent lists them, searches their text
+and reads them. It does not need the [knowledge base](knowledge-base.md) for
+that, so this also works in the server edition. A long note is read in
+parts: the agent can read on from where a part ended, or read just one
+section by its heading.
+
 > **Consent:** Reading and writing the whole vault is off by default and has
 > its own switch in the agent settings. Deleting files is a separate switch.
 

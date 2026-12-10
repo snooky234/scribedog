@@ -14,6 +14,14 @@ import { useStagedChangesStore } from "@/store/useStagedChangesStore";
 
 import { isInAgentScope, type AgentScope } from "./agentScope";
 import {
+  findSection,
+  lastLineWithin,
+  outlineOf,
+  parseLineArgument,
+  SECTION_SEPARATOR,
+  type OutlineHeading
+} from "./noteSlice";
+import {
   assertVaultPath,
   normalizeVaultPath,
   stagedChangeKind,
@@ -46,6 +54,10 @@ const MAX_FILE_CHARS = 8_000;
 // model can work with, it is the context window gone.
 const MAX_LISTED_FILES = 400;
 
+// When read_file is asked for a section that is not there, the answer lists the
+// ones that are; a note with hundreds of headings would turn that into a
+// second context window problem.
+const MAX_LISTED_HEADINGS = 60;
 
 const MAX_SEARCH_RESULTS_DEFAULT = 50;
 const MAX_SEARCH_RESULTS_LIMIT = 200;
@@ -483,8 +495,55 @@ async function readFile(args: Record<string, unknown>): Promise<FileToolResult> 
     return { content: `"${relativePath}" is empty.` };
   }
 
-  const truncated = content.length > MAX_FILE_CHARS;
-  const body = truncated ? `${content.slice(0, MAX_FILE_CHARS)}\n\n[…file continues]` : content;
+  const lines = content.split(/\r?\n/);
+  const total = lines.length;
+  const section = typeof args.section === "string" ? args.section.trim() : "";
+  const startArg = parseLineArgument(args.start_line);
+  const endArg = parseLineArgument(args.end_line);
+  let from = 1;
+  let to = total;
+  let label = "";
+
+  if (section) {
+    const lookup = findSection(content, section);
+
+    if (lookup.kind === "missing") {
+      return missingSectionResult(relativePath, section, lookup.headings);
+    }
+
+    from = lookup.startLine;
+    to = lookup.endLine;
+    label =
+      ` — section "${lookup.trail}" (lines ${from}–${to} of ${total})` +
+      (lookup.occurrences > 1
+        ? ` [that heading occurs ${lookup.occurrences} times — this is the first; pass the full trail ` +
+          `("Parent${SECTION_SEPARATOR}Heading") for another]`
+        : "");
+  } else if (startArg !== null || endArg !== null) {
+    if (startArg !== null && startArg > total) {
+      return {
+        content: `Error: "${relativePath}" has only ${total} lines, so there is nothing from line ${startArg} on.`,
+        retryable: true
+      };
+    }
+
+    from = Math.max(1, startArg ?? 1);
+    to = Math.min(total, Math.max(from, endArg ?? total));
+    label = ` — lines ${from}–${to} of ${total}`;
+  }
+
+  const shownTo = lastLineWithin(lines, from, to, MAX_FILE_CHARS);
+  const cut = shownTo < to;
+  const partial = from > 1 || to < total;
+  // Says exactly how to go on: told only "the file continues", a model either
+  // gives up or reads the same first part again.
+  const continuation = cut
+    ? `\n\n[…cut off after line ${shownTo} of ${total}${section ? `, inside section "${section}"` : ""}. ` +
+      `Continue with read_file start_line: ${shownTo + 1}` +
+      (section ? "" : ", or read just the part you need with section (get_outline lists the headings)") +
+      ".]"
+    : "";
+  const body = lines.slice(from - 1, shownTo).join("\n") + continuation;
   // Saying which version this is matters: the model is about to quote a passage
   // back as old_text, and a mismatch between "what I read" and "what edit_file
   // searches" is the one failure it cannot diagnose from the error message.
@@ -493,13 +552,39 @@ async function readFile(args: Record<string, unknown>): Promise<FileToolResult> 
       "applied yet. Further edits build on the text above.]"
     : "";
 
-  // Only on the whole file: a truncated body can cut a ```mermaid fence in half,
+  // Only on the whole file: a cut body can split a ```mermaid fence in half,
   // and extractMermaidSources deliberately ignores an unclosed one — so the
   // diagram that got cut would silently read as "fine" while a later one shifts
-  // its number. Saying nothing beats saying something wrong.
-  const diagrams = truncated ? "" : await mermaidNoteFor(body);
+  // its number. A section or line range numbers its diagrams differently from
+  // the note as well. Saying nothing beats saying something wrong.
+  const diagrams = cut || partial ? "" : await mermaidNoteFor(body);
 
-  return { content: `${relativePath}:\n\n${body}${note}${diagrams}` };
+  return { content: `${relativePath}${label}:\n\n${body}${note}${diagrams}` };
+}
+
+/** A section that is not there, with the headings that are, so the next call can name one. */
+function missingSectionResult(relativePath: string, section: string, headings: OutlineHeading[]): FileToolResult {
+  if (headings.length === 0) {
+    return {
+      content:
+        `Error: "${relativePath}" has no headings, so there is no section "${section}". Read it by lines ` +
+        "instead (start_line / end_line).",
+      retryable: true
+    };
+  }
+
+  const listed = headings
+    .slice(0, MAX_LISTED_HEADINGS)
+    .map((heading) => `${"#".repeat(heading.level)} ${heading.title}`)
+    .join("\n");
+  const more = headings.length > MAX_LISTED_HEADINGS ? `\n[…${headings.length - MAX_LISTED_HEADINGS} more]` : "";
+
+  return {
+    content:
+      `Error: "${relativePath}" has no section "${section}". Pass one of its headings exactly as listed:\n` +
+      `${listed}${more}`,
+    retryable: true
+  };
 }
 
 async function writeFile(args: Record<string, unknown>): Promise<FileToolResult> {
@@ -938,34 +1023,6 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Headings straight off the markdown. The knowledge base's own heading trails
-// are built in the Rust index (src-tauri), which the frontend cannot call into
-// for a single file — and a fenced-code-aware "# " scan is short enough that
-// reaching across that boundary would cost more than it saves.
-export function outlineOf(content: string): { level: number; title: string; line: number }[] {
-  const headings: { level: number; title: string; line: number }[] = [];
-  let inFence = false;
-
-  content.split(/\r?\n/).forEach((line, index) => {
-    if (/^\s*(```|~~~)/.test(line)) {
-      inFence = !inFence;
-      return;
-    }
-
-    if (inFence) {
-      return;
-    }
-
-    const match = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-
-    if (match) {
-      headings.push({ level: match[1].length, title: match[2].trim(), line: index + 1 });
-    }
-  });
-
-  return headings;
-}
-
 async function getOutline(args: Record<string, unknown>): Promise<FileToolResult> {
   const context = vaultContext();
 
@@ -996,7 +1053,9 @@ async function getOutline(args: Record<string, unknown>): Promise<FileToolResult
 
   if (headings.length === 0) {
     return {
-      content: `"${relativePath}" has no headings (${lineCount} lines). Call read_file for its text.`
+      content:
+        `"${relativePath}" has no headings (${lineCount} lines). Call read_file for its text` +
+        (lineCount > 150 ? ", a part at a time with start_line / end_line." : ".")
     };
   }
 
@@ -1004,7 +1063,12 @@ async function getOutline(args: Record<string, unknown>): Promise<FileToolResult
     (heading) => `${"  ".repeat(heading.level - 1)}${"#".repeat(heading.level)} ${heading.title}  (line ${heading.line})`
   );
 
-  return { content: `Outline of "${relativePath}" (${lineCount} lines):\n${lines.join("\n")}` };
+  return {
+    content:
+      `Outline of "${relativePath}" (${lineCount} lines):\n${lines.join("\n")}\n\n` +
+      "To read one part, call read_file with section set to a heading above (a sub-heading that occurs " +
+      `twice is named with its parent: "Parent${SECTION_SEPARATOR}Heading").`
+  };
 }
 
 /**

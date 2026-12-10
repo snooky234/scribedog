@@ -1681,11 +1681,25 @@ const FILE_TOOL_SPECS = [
   {
     name: "read_file",
     description:
-      "Read one note of the vault in full, by its path. Use a path exactly as list_files or search_files reported it. For the document the user currently has open, call get_document instead.",
+      "Read one note of the vault by its path: the whole note, one section of it, or a range of lines. Use a path exactly as list_files or search_files reported it. A long note is cut off, and the result says which line to continue from. For the document the user currently has open, call get_document instead.",
     parameters: {
       type: "object",
       properties: {
-        path: { type: "string", description: "Vault-relative path, e.g. Projekte/Kunde A.md." }
+        path: { type: "string", description: "Vault-relative path, e.g. Projekte/Kunde A.md." },
+        section: {
+          type: "string",
+          description:
+            "Optional heading of the one section to read, as get_outline lists it, e.g. \"Entscheidungen\" or \"Kunde A > Entscheidungen\" when the heading occurs twice. Includes its sub-sections. Omit to read the whole note."
+        },
+        start_line: {
+          type: "integer",
+          description:
+            "Optional first line to read (1-based), e.g. the line a search_files hit or a cut-off result named. Ignored when section is given."
+        },
+        end_line: {
+          type: "integer",
+          description: "Optional last line to read (inclusive). Omit to read on to the end."
+        }
       },
       required: ["path"]
     }
@@ -1806,7 +1820,7 @@ const FILE_TOOL_SPECS = [
   {
     name: "get_outline",
     description:
-      "List only the headings of a note, with their line numbers. Use it to see how a long note is structured before deciding which part you actually need to read.",
+      "List only the headings of a note, with their line numbers. Use it to see how a long note is structured, then read just the part you need with read_file's section or start_line.",
     parameters: {
       type: "object",
       properties: {
@@ -2280,7 +2294,10 @@ const FILE_INSTRUCTION =
   "through your output, where it loses its formatting and can be cut off, and it throws away the note's " +
   "version history. You do not need to read a file to move it.\n" +
   "F10. Text arguments carry REAL line breaks. Never write \\n, \\r\\n or \\t as characters into content, " +
-  "new_text or old_text — the file would end up with those two characters where its line breaks belong.";
+  "new_text or old_text — the file would end up with those two characters where its line breaks belong.\n" +
+  "F11. A long note is cut off when you read it. Read on from the line the result names, or read a single " +
+  "section (read_file with section, headings from get_outline) — do not conclude something is missing " +
+  "from a note you have only read the start of.";
 
 // Added to the file rules for a folder-limited assistant. The listings are
 // already narrowed, but a model told nothing takes the short list for the
@@ -2376,7 +2393,10 @@ const READ_ONLY_FILE_INSTRUCTION =
   "back. A path you invented names a file that does not exist, and the tool will tell you so.\n" +
   "F2. For the document the user has OPEN, use get_document; the file tools do not read that one.\n" +
   "F3. Use get_outline to see how a long note is structured before reading it, and search_files to find " +
-  "the passages a question is about instead of reading file after file.";
+  "the passages a question is about instead of reading file after file.\n" +
+  "F4. When you do not know what a passage is called, read the note. A long one is cut off: read on from " +
+  "the line the result names, or read a single section (read_file with section) — do not conclude the " +
+  "information is missing from a note you have only read the start of.";
 
 // The read-only counterpart of NO_FILE_ACCESS_INSTRUCTION: here the missing
 // reach is reading, the switch that would grant it is the same.

@@ -68,7 +68,7 @@ vi.mock("@/store/useStagedChangesStore", () => ({
   }
 }));
 
-const { executeFileTool, findPassage, outlineOf, setAgentCapabilities } = await import(
+const { executeFileTool, findPassage, setAgentCapabilities } = await import(
   "./vaultFileTools"
 );
 
@@ -105,24 +105,6 @@ describe("findPassage", () => {
   it("answers null for a passage that is not there", () => {
     expect(findPassage("abc", "xyz")).toBeNull();
     expect(findPassage("abc", "")).toBeNull();
-  });
-});
-
-describe("outlineOf", () => {
-  it("lists headings with their level and line number", () => {
-    expect(outlineOf("# Eins\ntext\n\n## Zwei\n### Drei")).toEqual([
-      { level: 1, title: "Eins", line: 1 },
-      { level: 2, title: "Zwei", line: 4 },
-      { level: 3, title: "Drei", line: 5 }
-    ]);
-  });
-
-  // A "# comment" inside a shell snippet is not a heading.
-  it("ignores everything inside a code fence", () => {
-    expect(outlineOf("# Echt\n```sh\n# nur ein Kommentar\n```\n## Auch echt")).toEqual([
-      { level: 1, title: "Echt", line: 1 },
-      { level: 2, title: "Auch echt", line: 5 }
-    ]);
   });
 });
 
@@ -355,6 +337,75 @@ describe("list_files and read_file", () => {
 
     expect(result?.content).toContain("neu");
     expect(result?.content).toContain("YOUR proposed version");
+  });
+
+  // A long note used to end at the cap with no way to read on: whatever sat
+  // after it was out of reach.
+  it("cuts a long note at a line break and says where to go on", async () => {
+    const lines = Array.from({ length: 400 }, (_, index) => `Zeile ${index + 1} ${"x".repeat(40)}`);
+    addFile("Lang.md", lines.join("\n"));
+
+    const first = await executeFileTool("read_file", { path: "Lang.md" });
+
+    expect(first?.content).toMatch(/cut off after line \d+ of 400/);
+
+    // Following the advice read by read collects every line exactly once.
+    const seen: number[] = [];
+    let result = first;
+
+    for (let reads = 0; reads < 10 && result; reads += 1) {
+      seen.push(...[...result.content.matchAll(/^Zeile (\d+) /gm)].map((match) => Number(match[1])));
+
+      const next = /start_line: (\d+)/.exec(result.content)?.[1];
+
+      if (!next) {
+        break;
+      }
+
+      result = await executeFileTool("read_file", { path: "Lang.md", start_line: Number(next) });
+    }
+
+    expect(seen).toEqual(lines.map((_, index) => index + 1));
+  });
+
+  it("reads a range of lines", async () => {
+    addFile("A.md", "eins\nzwei\ndrei\nvier");
+
+    const result = await executeFileTool("read_file", { path: "A.md", start_line: "2", end_line: 3 });
+
+    expect(result?.content).toContain("lines 2–3 of 4");
+    expect(result?.content).toContain("zwei\ndrei");
+    expect(result?.content).not.toContain("eins");
+    expect(result?.content).not.toContain("vier");
+  });
+
+  it("refuses a start line past the end of the note", async () => {
+    addFile("A.md", "eins\nzwei");
+
+    const result = await executeFileTool("read_file", { path: "A.md", start_line: 9 });
+
+    expect(result?.content).toContain("only 2 lines");
+    expect(result?.retryable).toBe(true);
+  });
+
+  it("reads one section by its heading", async () => {
+    addFile("A.md", "# Plan\nIntro\n## Budget\n12k\n## Termine\nMai");
+
+    const result = await executeFileTool("read_file", { path: "A.md", section: "Budget" });
+
+    expect(result?.content).toContain('section "Plan > Budget" (lines 3–4 of 6)');
+    expect(result?.content).toContain("## Budget\n12k");
+    expect(result?.content).not.toContain("Mai");
+  });
+
+  it("lists the headings when a section is not there", async () => {
+    addFile("A.md", "# Plan\n## Budget\n12k");
+
+    const result = await executeFileTool("read_file", { path: "A.md", section: "Zeitplan" });
+
+    expect(result?.content).toContain('no section "Zeitplan"');
+    expect(result?.content).toContain("## Budget");
+    expect(result?.retryable).toBe(true);
   });
 
   it("answers with a retryable error for a path that does not exist", async () => {
