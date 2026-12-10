@@ -424,7 +424,7 @@
     "noteScopeFolderHint": "フォルダーノートの場合：そのフォルダーとすべてのサブフォルダー。通常のノートの場合：そのノートだけ。",
     "noteScopeVaultHint": "開いているフォルダー内のすべてのノートを扱えます。",
     "noteScopeNeedsFileAccess": "ほかのノートを扱うには、AI 設定の「エージェントにファイル操作を許可する」もオンにする必要があります。",
-    "resetToDefault": "デフォルトに戻す",
+    "resetToDefault": "リセット",
     "editTitle": "アシスタントを編集",
     "newTitle": "新しいアシスタント",
     "deleteConfirmTitle": "アシスタントを削除しますか？",

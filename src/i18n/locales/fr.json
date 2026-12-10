@@ -425,7 +425,7 @@
     "noteScopeFolderHint": "Pour une note de dossier : son dossier avec tous les sous-dossiers. Pour une note ordinaire : cette note seule.",
     "noteScopeVaultHint": "Atteint toutes les notes du dossier ouvert.",
     "noteScopeNeedsFileAccess": "Pour les autres notes, « Autoriser l’agent à travailler sur les fichiers » doit aussi être activé dans les réglages IA.",
-    "resetToDefault": "Réinitialiser par défaut",
+    "resetToDefault": "Réinitialiser",
     "editTitle": "Modifier l'assistant",
     "newTitle": "Nouvel assistant",
     "deleteConfirmTitle": "Supprimer l'assistant ?",

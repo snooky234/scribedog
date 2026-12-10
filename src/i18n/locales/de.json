@@ -425,7 +425,7 @@
     "noteScopeFolderHint": "Bei einer Ordnernotiz: ihr Ordner mit allen Unterordnern. Bei einer normalen Notiz nur diese selbst.",
     "noteScopeVaultHint": "Erreicht alle Notizen im geöffneten Ordner.",
     "noteScopeNeedsFileAccess": "Für andere Notizen muss in den KI-Einstellungen „Der Agent darf mit Dateien arbeiten“ eingeschaltet sein.",
-    "resetToDefault": "Auf Standard zurücksetzen",
+    "resetToDefault": "Zurücksetzen",
     "editTitle": "Assistent bearbeiten",
     "newTitle": "Neuer Assistent",
     "deleteConfirmTitle": "Assistent löschen?",

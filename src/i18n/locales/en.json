@@ -425,7 +425,7 @@
     "noteScopeFolderHint": "For a folder note: its folder with all subfolders. For an ordinary note: only that note.",
     "noteScopeVaultHint": "Reaches every note in the open folder.",
     "noteScopeNeedsFileAccess": "Other notes also need “Let the agent work on files” in the AI settings.",
-    "resetToDefault": "Reset to default",
+    "resetToDefault": "Reset",
     "editTitle": "Edit assistant",
     "newTitle": "New assistant",
     "deleteConfirmTitle": "Delete assistant?",

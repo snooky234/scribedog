@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -287,7 +286,6 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
               className="assistants__reset"
               onClick={() => setInstruction(DEFAULT_CHAT_ASSISTANT_INSTRUCTION)}
             >
-              <RotateCcw />
               {t("assistants.resetToDefault")}
             </Button>
           ) : null}

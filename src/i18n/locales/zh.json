@@ -424,7 +424,7 @@
     "noteScopeFolderHint": "文件夹笔记：其文件夹及所有子文件夹。普通笔记：仅该笔记本身。",
     "noteScopeVaultHint": "可访问已打开文件夹中的所有笔记。",
     "noteScopeNeedsFileAccess": "要访问其他笔记，还需在 AI 设置中开启“允许代理操作文件”。",
-    "resetToDefault": "恢复默认",
+    "resetToDefault": "重置",
     "editTitle": "编辑助手",
     "newTitle": "新建助手",
     "deleteConfirmTitle": "删除助手？",

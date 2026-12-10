@@ -425,7 +425,7 @@
     "noteScopeFolderHint": "En una nota de carpeta: su carpeta con todas las subcarpetas. En una nota normal: solo esa nota.",
     "noteScopeVaultHint": "Llega a todas las notas de la carpeta abierta.",
     "noteScopeNeedsFileAccess": "Para otras notas también hace falta activar «Permitir que el agente trabaje con archivos» en los ajustes de IA.",
-    "resetToDefault": "Restablecer valores predeterminados",
+    "resetToDefault": "Restablecer",
     "editTitle": "Editar asistente",
     "newTitle": "Nuevo asistente",
     "deleteConfirmTitle": "¿Eliminar asistente?",

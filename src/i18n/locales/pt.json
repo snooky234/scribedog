@@ -425,7 +425,7 @@
     "noteScopeFolderHint": "Numa nota de pasta: a pasta com todas as subpastas. Numa nota normal: apenas essa nota.",
     "noteScopeVaultHint": "Chega a todas as notas da pasta aberta.",
     "noteScopeNeedsFileAccess": "Para outras notas, «Permitir que o agente trabalhe com ficheiros» também tem de estar ativo nas definições de IA.",
-    "resetToDefault": "Restaurar padrão",
+    "resetToDefault": "Restaurar",
     "editTitle": "Editar assistente",
     "newTitle": "Novo assistente",
     "deleteConfirmTitle": "Excluir assistente?",

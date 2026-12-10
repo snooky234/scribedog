@@ -425,7 +425,7 @@
     "noteScopeFolderHint": "Per una nota di cartella: la sua cartella con tutte le sottocartelle. Per una nota normale: solo quella nota.",
     "noteScopeVaultHint": "Raggiunge tutte le note della cartella aperta.",
     "noteScopeNeedsFileAccess": "Per le altre note serve anche «Consenti all’agente di lavorare sui file» nelle impostazioni IA.",
-    "resetToDefault": "Ripristina predefinito",
+    "resetToDefault": "Ripristina",
     "editTitle": "Modifica assistente",
     "newTitle": "Nuovo assistente",
     "deleteConfirmTitle": "Eliminare l'assistente?",
