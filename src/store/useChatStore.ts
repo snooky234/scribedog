@@ -32,6 +32,7 @@ import {
   type PlanStep,
   type StepEffect
 } from "@/lib/chat/agentPlan";
+import { resolveAgentScope } from "@/lib/chat/agentScope";
 import { setAgentCapabilities, setAgentTurnContext } from "@/lib/chat/vaultFileTools";
 import { deleteCheckpointsForSessions, pruneCheckpointsToSessions } from "@/lib/chat/checkpoints";
 import { getRelativeDisplayPath } from "@/lib/fileSystem";
@@ -708,16 +709,32 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // a way around that gate.
     const toolsDisabled = assistant.toolAccess === "none";
     const readOnly = assistant.toolAccess === "read";
-    const fileAccessEnabled = aiSettings.agentFileAccess && !toolsDisabled;
+    // The assistant's reach, resolved once against the note open now: "folder"
+    // becomes that folder note's subtree, or just the note itself when it is an
+    // ordinary note. Fixed for the turn, so opening another note while the
+    // answer comes in does not move the boundary (see agentScope.ts).
+    const turnStart = useAppStore.getState();
+    const scope = resolveAgentScope(
+      assistant.noteScope,
+      turnStart.folderPath && turnStart.selectedFilePath
+        ? getRelativeDisplayPath(turnStart.folderPath, turnStart.selectedFilePath)
+        : null
+    );
+    // Limited to the open note, the assistant gets no file tool at all: the open
+    // note has its own tools, and the file tools refuse exactly that one.
+    const openNoteOnly = scope.kind === "open";
+    const fileAccessConsented = aiSettings.agentFileAccess && !toolsDisabled;
+    const fileAccessEnabled = fileAccessConsented && !openNoteOnly;
     // The same switches, enforced a second time where the tools run: a tool
     // name resolved through an alias must not slip past the consent gate that
     // "the model was never offered this tool" normally provides.
     const remindersEnabled = aiSettings.agentReminders && !toolsDisabled;
     setAgentCapabilities({
-      fileAccess: fileAccessEnabled,
+      fileAccess: fileAccessConsented,
       allowDelete: aiSettings.agentAllowDelete,
       reminders: remindersEnabled,
-      write: !toolsDisabled && !readOnly
+      write: !toolsDisabled && !readOnly,
+      scope
     });
     // A plan is a list of work to carry out, and a read-only turn carries out
     // nothing: it reads and answers. The planner would also plan steps that
@@ -926,14 +943,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
               // can switch the knowledge base off mid-turn, and the next step
               // must not still be offered tools that read their notes (again
               // with the caveat in currentUseKnowledgeBase).
+              // An assistant limited to the open note does not search the
+              // others either; a folder-limited one searches its folder only,
+              // which the tools enforce (see scopeFilter in agentTools.ts).
               vaultSearchEnabled:
-                !toolsDisabled && isKnowledgeBaseReady() && currentUseKnowledgeBase(),
+                !toolsDisabled && !openNoteOnly && isKnowledgeBaseReady() && currentUseKnowledgeBase(),
               // Re-read per step like the knowledge base toggle: the user can
               // open or close a note while the turn is running, and the rules
               // about the passage tools have to describe the editor as it is
               // for THIS step (see NO_DOCUMENT_INSTRUCTION).
               documentOpen: Boolean(useAppStore.getState().selectedFilePath),
               fileAccessEnabled,
+              scopeFolder: scope.kind === "folder" ? scope.folder : undefined,
+              openNoteOnly: openNoteOnly && fileAccessConsented,
               deleteEnabled: aiSettings.agentAllowDelete,
               multiEditEnabled: aiSettings.agentMultiEdit,
               planToolsEnabled,

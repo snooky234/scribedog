@@ -12,6 +12,7 @@ import type { ReminderEditOutcome } from "@/lib/reminders/reminderTarget";
 import { useAppStore } from "@/store/useAppStore";
 import { useStagedChangesStore } from "@/store/useStagedChangesStore";
 
+import { isInAgentScope, type AgentScope } from "./agentScope";
 import {
   assertVaultPath,
   normalizeVaultPath,
@@ -44,6 +45,7 @@ const MAX_FILE_CHARS = 8_000;
 // A vault can hold thousands of notes; a listing that long is not a list the
 // model can work with, it is the context window gone.
 const MAX_LISTED_FILES = 400;
+
 
 const MAX_SEARCH_RESULTS_DEFAULT = 50;
 const MAX_SEARCH_RESULTS_LIMIT = 200;
@@ -81,10 +83,28 @@ export function setAgentTurnContext(sessionId: string, messageIndex: number): vo
  * `write` is the read-only assistant's switch (Assistant.toolAccess "read"):
  * off, every tool in WRITE_TOOL_NAMES refuses, here for the file tools and in
  * agentTools.ts' runTool for the rest. Also closed by default.
+ *
+ * `scope` is the assistant's reach (Assistant.noteScope, resolved per turn in
+ * agentScope.ts): which of the notes that fileAccess and the knowledge base
+ * consent to this assistant may actually touch. Checked on every path a tool
+ * is handed and applied to every listing, because a note the model is shown
+ * is a note it has read. Closed by default as well: "open" reaches nothing.
  */
-let capabilities = { fileAccess: false, allowDelete: false, reminders: false, write: false };
+export type AgentCapabilities = {
+  fileAccess: boolean;
+  allowDelete: boolean;
+  reminders: boolean;
+  write: boolean;
+  scope: AgentScope;
+};
 
-export type AgentCapabilities = typeof capabilities;
+let capabilities: AgentCapabilities = {
+  fileAccess: false,
+  allowDelete: false,
+  reminders: false,
+  write: false,
+  scope: { kind: "open" }
+};
 
 export function setAgentCapabilities(next: AgentCapabilities): void {
   capabilities = { ...next };
@@ -101,6 +121,31 @@ function disabledResult(what: string): FileToolResult {
       `Error: ${what} is switched off in this app's AI settings, so you have no tool for it and cannot ` +
       "turn it on. Do not try another way round it. Tell the user in one sentence that the setting is off " +
       "and where to enable it (AI settings, agent options), and offer what you can do without it."
+  };
+}
+
+/**
+ * What a tool answers for a path outside the assistant's reach. Not retryable
+ * for the same reason readOnlyResult is not: no other tool reaches it either.
+ */
+export function outOfScopeResult(relativePath: string): FileToolResult {
+  const { scope } = capabilities;
+
+  if (scope.kind === "folder") {
+    return {
+      content:
+        `Error: "${relativePath}" is outside the folder this assistant is limited to ("${scope.folder}" and ` +
+        "everything below it). Do not try another way round it. Work with the notes in that folder, and if " +
+        "the user needs this one, say in one sentence that this assistant only reaches that folder and that " +
+        "another assistant can reach the rest."
+    };
+  }
+
+  return {
+    content:
+      "Error: this assistant is limited to the note open in the editor, so it has no access to any other " +
+      "note. Do not try another tool for it. Say in one sentence that this assistant only works on the open " +
+      "note, and that the user can attach another note to the chat or switch to another assistant."
   };
 }
 
@@ -368,12 +413,16 @@ async function listFiles(): Promise<FileToolResult> {
     .filter((change) => !change.path && change.targetPath)
     .map((change) => change.targetPath);
 
-  const all = [...[...context.filesByKey.values()].map((file) => file.relativePath), ...createdPaths].sort(
-    (left, right) => left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" })
-  );
+  const { scope } = capabilities;
+  const all = [...[...context.filesByKey.values()].map((file) => file.relativePath), ...createdPaths]
+    .filter((relativePath) => isInAgentScope(scope, relativePath))
+    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" }));
+  // Said in the listing itself: a model that sees a dozen notes and is not told
+  // why would conclude the rest of the vault is empty.
+  const where = scope.kind === "folder" ? `the folder "${scope.folder}" (all this assistant reaches)` : "the vault";
 
   if (all.length === 0) {
-    return { content: "The vault contains no notes yet. write_file creates the first one." };
+    return { content: `There are no notes in ${where} yet. write_file creates the first one.` };
   }
 
   const shown = all.slice(0, MAX_LISTED_FILES);
@@ -396,7 +445,7 @@ async function listFiles(): Promise<FileToolResult> {
 
   return {
     content:
-      `${all.length} note(s) in the vault. The open document is not listed as editable here — use the ` +
+      `${all.length} note(s) in ${where}. The open document is not listed as editable here — use the ` +
       `passage tools for it:\n${lines.join("\n")}${cutOff}`
   };
 }
@@ -414,6 +463,10 @@ async function readFile(args: Record<string, unknown>): Promise<FileToolResult> 
     relativePath = assertVaultPath(args.path);
   } catch (error) {
     return pathError(error);
+  }
+
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return outOfScopeResult(relativePath);
   }
 
   const { content, staged } = await effectiveContent(context, relativePath);
@@ -464,6 +517,10 @@ async function writeFile(args: Record<string, unknown>): Promise<FileToolResult>
     return pathError(error);
   }
 
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return outOfScopeResult(relativePath);
+  }
+
   const blocked = openDocumentGuard(context, relativePath);
 
   if (blocked) {
@@ -511,6 +568,10 @@ async function applyPassageEdit(
       message: error instanceof VaultPathError ? error.message : "unusable path.",
       retryable: true
     };
+  }
+
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return { ok: false, message: outOfScopeResult(relativePath).content.replace(/^Error: /, "") };
   }
 
   const blocked = openDocumentGuard(context, relativePath);
@@ -656,6 +717,13 @@ async function renameFile(args: Record<string, unknown>): Promise<FileToolResult
     return pathError(error);
   }
 
+  // The target as well: moving a note out of the folder is reaching outside it.
+  for (const path of [relativePath, targetPath]) {
+    if (!isInAgentScope(capabilities.scope, path)) {
+      return outOfScopeResult(path);
+    }
+  }
+
   const blocked = openDocumentGuard(context, relativePath);
 
   if (blocked) {
@@ -709,6 +777,10 @@ async function deleteFile(args: Record<string, unknown>): Promise<FileToolResult
     return pathError(error);
   }
 
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return outOfScopeResult(relativePath);
+  }
+
   const blocked = openDocumentGuard(context, relativePath);
 
   if (blocked) {
@@ -749,6 +821,10 @@ async function createFolder(args: Record<string, unknown>): Promise<FileToolResu
     relativePath = assertVaultPath(args.path, { requireMarkdown: false });
   } catch (error) {
     return pathError(error);
+  }
+
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return outOfScopeResult(relativePath);
   }
 
   const absolute = await join(context.folderPath, ...relativePath.split("/"));
@@ -807,7 +883,9 @@ async function searchFiles(args: Record<string, unknown>): Promise<FileToolResul
   const hits: string[] = [];
   let searchedFiles = 0;
   const candidates = [...context.filesByKey.values()].filter(
-    (file) => !glob || file.relativePath.toLowerCase().includes(glob)
+    (file) =>
+      isInAgentScope(capabilities.scope, file.relativePath) &&
+      (!glob || file.relativePath.toLowerCase().includes(glob))
   );
 
   // Read in batches, match in order: the hits keep the tree's order, which
@@ -903,6 +981,10 @@ async function getOutline(args: Record<string, unknown>): Promise<FileToolResult
     return pathError(error);
   }
 
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return outOfScopeResult(relativePath);
+  }
+
   const { content } = await effectiveContent(context, relativePath);
 
   if (content === null) {
@@ -996,6 +1078,10 @@ export async function stageReminderEdit(
     return pathError(error);
   }
 
+  if (!isInAgentScope(capabilities.scope, relativePath)) {
+    return outOfScopeResult(relativePath);
+  }
+
   const blocked = openDocumentGuard(context, relativePath);
 
   if (blocked) {
@@ -1036,6 +1122,11 @@ export async function executeFileTool(
 
   if (!capabilities.fileAccess) {
     return disabledResult("working on notes other than the open one");
+  }
+
+  // Not offered in this scope; a name resolved through an alias still lands here.
+  if (capabilities.scope.kind === "open") {
+    return outOfScopeResult("");
   }
 
   if (name === "delete_file" && !capabilities.allowDelete) {

@@ -66,7 +66,7 @@ beforeEach(() => {
   acceptPendingProposals.mockReturnValue(0);
   discardPendingProposals.mockClear();
   discardPendingProposals.mockReturnValue(0);
-  setAgentCapabilities({ fileAccess: false, allowDelete: false, reminders: true, write: true });
+  setAgentCapabilities({ fileAccess: false, allowDelete: false, reminders: true, write: true, scope: { kind: "vault" } });
   registerBridge();
   beginChatTurn();
 });
@@ -77,7 +77,7 @@ beforeEach(() => {
 // themselves, and the reading ones keep working.
 describe("read-only assistant", () => {
   beforeEach(() => {
-    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: true, write: false });
+    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: true, write: false, scope: { kind: "vault" } });
   });
 
   it.each([

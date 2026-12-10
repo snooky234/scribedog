@@ -306,6 +306,24 @@ describe("chat system prompt", () => {
     expect(systemPrompt({ remindersEnabled: true })).toContain("set_reminder");
     expect(systemPrompt({ remindersEnabled: true, fileAccessEnabled: true })).toContain("pass its path");
   });
+
+  // The assistant's reach (Assistant.noteScope): the model has to know why it
+  // sees only part of the vault, and the reason it names has to be the right one.
+  it("names the folder a folder-limited assistant works in", () => {
+    const prompt = systemPrompt({ fileAccessEnabled: true, scopeFolder: "Projekte/Kunde A" });
+
+    expect(prompt).toContain('limited to the folder "Projekte/Kunde A"');
+    expect(systemPrompt({ fileAccessEnabled: true })).not.toContain("limited to the folder");
+  });
+
+  it("blames the assistant, not the settings, when it is limited to the open note", () => {
+    const limited = systemPrompt({ fileAccessEnabled: false, openNoteOnly: true });
+    const switchedOff = systemPrompt({ fileAccessEnabled: false });
+
+    expect(limited).toContain("this assistant is limited to it");
+    expect(limited).not.toContain("file access is switched off");
+    expect(switchedOff).toContain("file access is switched off");
+  });
 });
 
 describe("canonicalToolName", () => {

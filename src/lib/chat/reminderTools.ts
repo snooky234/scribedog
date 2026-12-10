@@ -7,6 +7,7 @@ import { extractNoteReminders, type NoteReminder } from "@/lib/reminders/vaultRe
 import { useAppStore } from "@/store/useAppStore";
 import { useRemindersStore } from "@/store/useRemindersStore";
 
+import { isInAgentScope } from "./agentScope";
 import { normalizeVaultPath, vaultPathKey } from "./vaultStaging";
 
 /**
@@ -201,7 +202,10 @@ function listReminders(
   bridge: EditorToolBridge | null,
   now: Date
 ): ReminderToolResult {
-  const { fileAccess } = agentCapabilities();
+  const { fileAccess: consented, scope } = agentCapabilities();
+  // The assistant's reach narrows the switch: an assistant limited to the open
+  // note lists only that one, a folder-limited one only notes in its folder.
+  const fileAccess = consented && scope.kind !== "open";
   const { folderPath, selectedFilePath } = useAppStore.getState();
   const relative = (absolutePath: string) =>
     folderPath ? normalizeVaultPath(getRelativeDisplayPath(folderPath, absolutePath)) : absolutePath;
@@ -220,8 +224,9 @@ function listReminders(
 
   if (fileAccess && folderPath && index.folderPath === folderPath) {
     for (const [filePath, reminders] of Object.entries(index.byFile)) {
-      if (filePath !== selectedFilePath) {
-        const path = relative(filePath);
+      const path = relative(filePath);
+
+      if (filePath !== selectedFilePath && isInAgentScope(scope, path)) {
         found.push(...reminders.map((reminder) => ({ ...reminder, path })));
       }
     }
@@ -232,14 +237,18 @@ function listReminders(
     .map((entry) => ({ entry, time: dueToDate(entry.due)?.getTime() ?? Number.POSITIVE_INFINITY }))
     .sort((a, b) => a.time - b.time || a.entry.path.localeCompare(b.entry.path) || a.entry.ordinal - b.entry.ordinal);
 
-  const scope = fileAccess
-    ? ""
-    : "\nOnly the open note is listed: reading other notes is switched off (the agent's file access in the AI " +
-      "settings).";
+  const scopeNote = fileAccess
+    ? scope.kind === "folder"
+      ? `\nOnly notes in the folder "${scope.folder}" are listed: this assistant is limited to it.`
+      : ""
+    : consented
+      ? "\nOnly the open note is listed: this assistant is limited to the open note."
+      : "\nOnly the open note is listed: reading other notes is switched off (the agent's file access in the AI " +
+        "settings).";
   const today = `Now is ${describeDue(dateToDue(now))}.`;
 
   if (listed.length === 0) {
-    return { content: `No reminders${pathFilter ? ` in "${pathFilter}"` : ""}. ${today}${scope}` };
+    return { content: `No reminders${pathFilter ? ` in "${pathFilter}"` : ""}. ${today}${scopeNote}` };
   }
 
   const lines = listed.slice(0, MAX_LISTED_REMINDERS).map(({ entry, time }) => {
@@ -251,7 +260,7 @@ function listReminders(
   const more =
     listed.length > MAX_LISTED_REMINDERS ? `\n(${listed.length - MAX_LISTED_REMINDERS} later ones not listed)` : "";
 
-  return { content: `${listed.length} reminder(s), earliest first. ${today}\n${lines.join("\n")}${more}${scope}` };
+  return { content: `${listed.length} reminder(s), earliest first. ${today}\n${lines.join("\n")}${more}${scopeNote}` };
 }
 
 /** Dispatch for the three reminder tools. */

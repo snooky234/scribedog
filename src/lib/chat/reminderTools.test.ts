@@ -108,7 +108,7 @@ beforeEach(() => {
   vault.files.set("/vault/Open.md", "Shorten this paragraph.\n");
   vault.files.set("/vault/Projekte/Kunde A.md", "# Kunde A\n\n- [ ] Angebot schicken\n- [ ] Termin klären\n");
   setBlockReminder.mockClear();
-  setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: true, write: true });
+  setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: true, write: true, scope: { kind: "vault" } });
 });
 
 describe("set_reminder on the open note", () => {
@@ -185,7 +185,7 @@ describe("set_reminder on another note", () => {
   });
 
   it("is refused without file access", async () => {
-    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: true, write: true });
+    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: true, write: true, scope: { kind: "vault" } });
     const result = await run("set_reminder", { text: "Angebot", due: "2026-11-02 10:00", path: "Projekte/Kunde A.md" });
 
     expect(result.content).toMatch(/^Error: working on notes other than the open one is switched off/);
@@ -202,7 +202,7 @@ describe("set_reminder on another note", () => {
 
 describe("the reminders switch", () => {
   it("is enforced where the tools run", async () => {
-    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: false, write: true });
+    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: false, write: true, scope: { kind: "vault" } });
 
     for (const name of ["set_reminder", "remove_reminder", "list_reminders"]) {
       const result = await run(name, { text: "Shorten", due: "2026-10-30 09:00" });
@@ -242,7 +242,7 @@ describe("list_reminders", () => {
   });
 
   it("lists only the open note without file access, and says so", async () => {
-    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: true, write: true });
+    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: true, write: true, scope: { kind: "vault" } });
     const result = await run("list_reminders", {}, bridge("Shorten this paragraph. <!-- reminder: 2026-10-29 09:00 -->\n"));
 
     expect(result.content).toContain("1 reminder(s)");

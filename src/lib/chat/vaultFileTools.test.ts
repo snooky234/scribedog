@@ -79,7 +79,7 @@ beforeEach(() => {
   // What a turn with the consent switches on looks like. The module defaults to
   // no file access at all, so this is also the state every test but the
   // capability ones below has to set up explicitly.
-  setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: false, write: true });
+  setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: false, write: true, scope: { kind: "vault" } });
 });
 
 function addFile(relativePath: string, content: string) {
@@ -401,7 +401,7 @@ it("answers null for a tool that is not a file tool", async () => {
 // canonicalToolName in aiClient.ts).
 describe("consent switches", () => {
   it("refuses every file tool while file access is off", async () => {
-    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: false, write: true });
+    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: false, write: true, scope: { kind: "vault" } });
     addFile("A.md", "Text");
 
     const result = await executeFileTool("write_file", { path: "B.md", content: "Neu" });
@@ -411,7 +411,7 @@ describe("consent switches", () => {
   });
 
   it("names the setting instead of reporting a malfunction", async () => {
-    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: false, write: true });
+    setAgentCapabilities({ fileAccess: false, allowDelete: true, reminders: false, write: true, scope: { kind: "vault" } });
 
     const result = await executeFileTool("list_files", {});
 
@@ -419,7 +419,7 @@ describe("consent switches", () => {
   });
 
   it("refuses deletion while only that sub-switch is off", async () => {
-    setAgentCapabilities({ fileAccess: true, allowDelete: false, reminders: false, write: true });
+    setAgentCapabilities({ fileAccess: true, allowDelete: false, reminders: false, write: true, scope: { kind: "vault" } });
     addFile("A.md", "Text");
 
     const deletion = await executeFileTool("delete_file", { path: "A.md" });
@@ -430,8 +430,81 @@ describe("consent switches", () => {
   });
 
   it("still passes a name that is not a file tool through to the editor tools", async () => {
-    setAgentCapabilities({ fileAccess: false, allowDelete: false, reminders: false, write: true });
+    setAgentCapabilities({ fileAccess: false, allowDelete: false, reminders: false, write: true, scope: { kind: "vault" } });
 
     expect(await executeFileTool("get_document", {})).toBeNull();
+  });
+});
+
+// The assistant's reach (Assistant.noteScope). A note the model is shown is a
+// note it has read, so the listings are narrowed as well, not only the paths
+// a tool is handed.
+describe("assistant scope", () => {
+  const folderScope = { kind: "folder", folder: "Projekte" } as const;
+
+  beforeEach(() => {
+    addFile("Projekte/.scribedog-foldernote.md", "Übersicht");
+    addFile("Projekte/Plan.md", "Otter-Plan");
+    addFile("Projekte/2026/Q1.md", "Otter im ersten Quartal");
+    addFile("Privat/Tagebuch.md", "Otter im Garten");
+    addFile("Projekte-Archiv/Alt.md", "Otter von früher");
+    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: false, write: true, scope: folderScope });
+  });
+
+  it("lists only the folder and everything below it", async () => {
+    const result = await executeFileTool("list_files", {});
+
+    expect(result?.content).toContain("Projekte/Plan.md");
+    expect(result?.content).toContain("Projekte/2026/Q1.md");
+    expect(result?.content).not.toContain("Privat/Tagebuch.md");
+    expect(result?.content).not.toContain("Projekte-Archiv/Alt.md");
+  });
+
+  it("searches only inside the folder", async () => {
+    const result = await executeFileTool("search_files", { query: "Otter" });
+
+    expect(result?.content).toContain("Projekte/2026/Q1.md:1");
+    expect(result?.content).not.toContain("Tagebuch");
+    expect(result?.content).not.toContain("Alt.md");
+  });
+
+  it("refuses to read, outline or change a note outside the folder", async () => {
+    for (const [name, args] of [
+      ["read_file", { path: "Privat/Tagebuch.md" }],
+      ["get_outline", { path: "Privat/Tagebuch.md" }],
+      ["write_file", { path: "Privat/Neu.md", content: "x" }],
+      ["edit_file", { path: "Privat/Tagebuch.md", old_text: "Otter", new_text: "Biber" }],
+      ["delete_file", { path: "Privat/Tagebuch.md" }],
+      ["create_folder", { path: "Privat/Neu" }]
+    ] as const) {
+      const result = await executeFileTool(name, args);
+
+      expect(result?.content, name).toContain("outside the folder");
+    }
+
+    expect(vault.staged).toHaveLength(0);
+  });
+
+  it("refuses to move a note out of the folder", async () => {
+    const result = await executeFileTool("rename_file", { path: "Projekte/Plan.md", new_path: "Privat/Plan.md" });
+
+    expect(result?.content).toContain("outside the folder");
+    expect(vault.staged).toHaveLength(0);
+  });
+
+  it("works as usual inside the folder", async () => {
+    const read = await executeFileTool("read_file", { path: "projekte/2026/q1.md" });
+    const write = await executeFileTool("write_file", { path: "Projekte/2026/Q2.md", content: "Neu" });
+
+    expect(read?.content).toContain("Otter im ersten Quartal");
+    expect(write?.content.startsWith("OK:")).toBe(true);
+  });
+
+  it("refuses every file tool for an assistant limited to the open note", async () => {
+    setAgentCapabilities({ fileAccess: true, allowDelete: true, reminders: false, write: true, scope: { kind: "open" } });
+
+    const result = await executeFileTool("list_files", {});
+
+    expect(result?.content).toContain("limited to the note open in the editor");
   });
 });

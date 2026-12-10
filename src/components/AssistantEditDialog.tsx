@@ -7,6 +7,8 @@ import { EmojiPicker } from "@/components/EmojiPicker";
 import { SettingRow } from "@/components/settings/SettingRow";
 import { useDismissOnOverlayClick } from "@/hooks/useDismissOnOverlayClick";
 import { DEFAULT_CHAT_ASSISTANT_INSTRUCTION } from "@/lib/aiClient";
+import type { AssistantNoteScope } from "@/lib/chat/agentScope";
+import { useAiSettingsStore } from "@/store/useAiSettingsStore";
 import {
   DEFAULT_ASSISTANT_ID,
   useAssistantsStore,
@@ -18,6 +20,12 @@ const TOOL_ACCESS_HINT_KEYS: Record<AssistantToolAccess, string> = {
   full: "assistants.toolAccessFullHint",
   read: "assistants.toolAccessReadHint",
   none: "assistants.toolAccessNoneHint"
+};
+
+const NOTE_SCOPE_HINT_KEYS: Record<AssistantNoteScope, string> = {
+  vault: "assistants.noteScopeVaultHint",
+  folder: "assistants.noteScopeFolderHint",
+  open: "assistants.noteScopeOpenHint"
 };
 
 type AssistantEditDialogProps = {
@@ -77,6 +85,10 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
   const [description, setDescription] = useState("");
   const [instruction, setInstruction] = useState("");
   const [toolAccess, setToolAccess] = useState<AssistantToolAccess>("full");
+  const [noteScope, setNoteScope] = useState<AssistantNoteScope>("vault");
+  // Only for the hint: the scope narrows what this switch allows, so with the
+  // switch off the wider choices reach no further than the open note.
+  const agentFileAccess = useAiSettingsStore((state) => state.settings.agentFileAccess);
 
   useEffect(() => {
     if (!open) {
@@ -100,6 +112,7 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
     );
     setInstruction(assistant?.instruction ?? "");
     setToolAccess(assistant?.toolAccess ?? "full");
+    setNoteScope(assistant?.noteScope ?? "vault");
   }, [open, assistant, t]);
 
   useEffect(() => {
@@ -139,7 +152,8 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
       // description empty so the localized text stays language-aware.
       description: isEditingDefault ? "" : description.trim(),
       instruction: instruction.trim(),
-      toolAccess
+      toolAccess,
+      noteScope
     };
 
     if (assistant) {
@@ -237,6 +251,30 @@ export function AssistantEditDialog({ open, assistant, onClose }: AssistantEditD
                   <option value="none">{t("assistants.toolAccessNone")}</option>
                 </select>
               </SettingRow>
+
+              {/* Hidden rather than disabled for "none": that assistant reaches
+                  no note at all, so a reach has nothing to narrow. The value is
+                  kept and comes back when access is given again. */}
+              {toolAccess !== "none" ? (
+                <SettingRow
+                  full
+                  label={t("assistants.noteScopeLabel")}
+                  hint={
+                    noteScope !== "open" && !agentFileAccess
+                      ? `${t(NOTE_SCOPE_HINT_KEYS[noteScope])} ${t("assistants.noteScopeNeedsFileAccess")}`
+                      : t(NOTE_SCOPE_HINT_KEYS[noteScope])
+                  }
+                >
+                  <select
+                    value={noteScope}
+                    onChange={(event) => setNoteScope(event.target.value as AssistantNoteScope)}
+                  >
+                    <option value="open">{t("assistants.noteScopeOpen")}</option>
+                    <option value="folder">{t("assistants.noteScopeFolder")}</option>
+                    <option value="vault">{t("assistants.noteScopeVault")}</option>
+                  </select>
+                </SettingRow>
+              ) : null}
             </div>
           </div>
         </div>

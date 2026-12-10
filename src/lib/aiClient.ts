@@ -1392,6 +1392,14 @@ export type AiChatRequest = {
   // knowledge base above this is a consent decision, and a wider one: it lets
   // the agent read every note in the vault as well as write to it.
   fileAccessEnabled?: boolean;
+  // The assistant's reach (Assistant.noteScope), for the rules only: the tools
+  // enforce it on their own (src/lib/chat/agentScope.ts). scopeFolder is the
+  // folder a folder-limited assistant works in, alongside fileAccessEnabled.
+  // openNoteOnly says that file access is on but this assistant is limited to
+  // the open note — so the model names the assistant as the reason rather than
+  // sending the user to a setting that is already switched on.
+  scopeFolder?: string;
+  openNoteOnly?: boolean;
   // Sub-switches of the above; only meaningful while fileAccessEnabled. Left
   // undefined they default to on, so a caller that only knows about the main
   // switch still gets the documented tool set.
@@ -2274,6 +2282,28 @@ const FILE_INSTRUCTION =
   "F10. Text arguments carry REAL line breaks. Never write \\n, \\r\\n or \\t as characters into content, " +
   "new_text or old_text — the file would end up with those two characters where its line breaks belong.";
 
+// Added to the file rules for a folder-limited assistant. The listings are
+// already narrowed, but a model told nothing takes the short list for the
+// whole vault and reports a note it cannot see as missing.
+function folderScopeInstruction(folder: string): string {
+  return (
+    `S1. This assistant is limited to the folder "${folder}" and everything below it. list_files, ` +
+    "search_files and search_vault only show notes there, and every path outside it is refused. Create new " +
+    "notes inside it as well.\n" +
+    `S2. When the user asks about a note outside "${folder}", do not look for a way round it: say in one ` +
+    "sentence that this assistant only reaches that folder, and that another assistant can reach the rest."
+  );
+}
+
+// Takes the place of NO_FILE_ACCESS_INSTRUCTION when file access is on but the
+// assistant is limited to the open note. Pointing at the AI settings there
+// would send the user to a switch that is already on.
+const OPEN_NOTE_ONLY_INSTRUCTION =
+  "You can only work on the note that is open in the editor: this assistant is limited to it. You have no " +
+  "tool for any other note and no way to change that yourself. When the user asks about or for another " +
+  "note, say in one sentence that this assistant only works on the open note, and that they can attach the " +
+  "other note to the chat or switch to another assistant. Then offer what you can do with the open note.";
+
 // Added when NO note is open in the editor. Without it the model works from
 // rule 6, reaches for insert_at_cursor, gets a refusal it cannot place, and
 // tells the user their request cannot be done at all — the transcript that
@@ -2409,7 +2439,7 @@ const REMINDER_FILE_INSTRUCTION =
 
 const REMINDER_NO_FILE_ACCESS_INSTRUCTION =
   "R5. You can set reminders only in the open note, and list_reminders only shows the open note's: other " +
-  "notes need the agent's file access, which is switched off.";
+  "notes are out of your reach in this chat.";
 
 const REMINDERS_OFF_INSTRUCTION =
   "Setting reminders is switched off for you. When the user asks for one, tell them in one sentence that " +
@@ -2473,9 +2503,12 @@ function buildChatSystemPrompt(
   const vaultSection = agentToolsLive && request.vaultSearchEnabled ? VAULT_INSTRUCTION : "";
   const fileSection =
     agentToolsLive && request.fileAccessEnabled
-      ? readOnly
-        ? READ_ONLY_FILE_INSTRUCTION
-        : FILE_INSTRUCTION
+      ? [
+          readOnly ? READ_ONLY_FILE_INSTRUCTION : FILE_INSTRUCTION,
+          request.scopeFolder ? folderScopeInstruction(request.scopeFolder) : ""
+        ]
+          .filter(Boolean)
+          .join("\n")
       : "";
   const planSection = agentToolsLive && request.planToolsEnabled ? PLAN_INSTRUCTION : "";
   // Both of these describe what the agent *cannot* do in this turn, and both
@@ -2484,9 +2517,11 @@ function buildChatSystemPrompt(
   // old behaviour covers: say nothing.
   const noFileAccessSection =
     agentToolsLive && !request.fileAccessEnabled
-      ? readOnly
-        ? READ_ONLY_NO_FILE_ACCESS_INSTRUCTION
-        : NO_FILE_ACCESS_INSTRUCTION
+      ? request.openNoteOnly
+        ? OPEN_NOTE_ONLY_INSTRUCTION
+        : readOnly
+          ? READ_ONLY_NO_FILE_ACCESS_INSTRUCTION
+          : NO_FILE_ACCESS_INSTRUCTION
       : "";
   const noDocumentSection =
     agentToolsLive && request.documentOpen === false

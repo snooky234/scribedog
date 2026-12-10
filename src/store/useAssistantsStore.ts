@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { DEFAULT_CHAT_ASSISTANT_INSTRUCTION, DEFAULT_REWRITE_INSTRUCTION } from "@/lib/aiClient";
+import { normalizeNoteScope, type AssistantNoteScope } from "@/lib/chat/agentScope";
 
 const ASSISTANTS_STORAGE_KEY = "scribedog-assistants";
 
@@ -39,6 +40,12 @@ export type Assistant = {
   // are folded into the request as ordinary context, not fetched through a
   // tool (see src/lib/chat/attachedFiles.ts).
   toolAccess: AssistantToolAccess;
+  // Which notes beyond the open one this assistant may reach (see
+  // AssistantNoteScope): all of them, the subtree of an open folder note, or
+  // none. Ignored for toolAccess "none", which reaches nothing anyway. Narrows
+  // what agentFileAccess and the knowledge base allow, never widens it, and is
+  // enforced where the tools run (src/lib/chat/agentScope.ts).
+  noteScope: AssistantNoteScope;
 };
 
 type AssistantsState = {
@@ -57,7 +64,8 @@ function createDefaultAssistant(): Assistant {
     name: "",
     description: "",
     instruction: DEFAULT_CHAT_ASSISTANT_INSTRUCTION,
-    toolAccess: "full"
+    toolAccess: "full",
+    noteScope: "vault"
   };
 }
 
@@ -100,7 +108,10 @@ function normalizeAssistant(raw: (Partial<Assistant> & { chatOnly?: unknown }) |
     name: typeof raw.name === "string" ? raw.name : "",
     description: typeof raw.description === "string" ? raw.description : "",
     instruction: typeof raw.instruction === "string" ? raw.instruction : "",
-    toolAccess: normalizeToolAccess(raw)
+    toolAccess: normalizeToolAccess(raw),
+    // Missing on everything stored before the field existed; those assistants
+    // keep the reach they always had.
+    noteScope: normalizeNoteScope(raw.noteScope)
   };
 }
 

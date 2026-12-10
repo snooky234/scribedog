@@ -14,7 +14,8 @@ import {
 } from "@/lib/aiClient";
 import { normalizeImageSrc, resolveDocumentImagePath } from "@/lib/chat/imageAttachments";
 import { decodeEscapedLineBreaks, normalizeEscapedCheckboxes } from "@/lib/editor/markdownNormalize";
-import { agentCapabilities, executeFileTool, readOnlyResult } from "@/lib/chat/vaultFileTools";
+import { isInAgentScope, type AgentScope } from "@/lib/chat/agentScope";
+import { agentCapabilities, executeFileTool, outOfScopeResult, readOnlyResult } from "@/lib/chat/vaultFileTools";
 import { explainMermaidError, mermaidNoteFor, repairMermaidArgs } from "@/lib/diagrams/mermaidDiagnostics";
 import { mermaidSyntaxNote } from "@/lib/diagrams/mermaidToolCheck";
 import { isSemanticSearchActive, readNote, searchVault } from "@/lib/ragSearch";
@@ -279,7 +280,24 @@ const MAX_NOTE_CHARS = 8_000;
  * because a model that has to reconstruct those arguments from prose gets them
  * subtly wrong and then reports the note as missing.
  */
+/**
+ * The assistant's reach as a filter on the knowledge base's file list, or
+ * undefined for the whole vault. The knowledge base is its own consent switch,
+ * but the assistant's scope narrows it the same way it narrows the file tools:
+ * a note found by search_vault is a note the model has read.
+ */
+function scopeFilter(scope: AgentScope): ((relativePath: string) => boolean) | undefined {
+  return scope.kind === "vault" ? undefined : (relativePath) => isInAgentScope(scope, relativePath);
+}
+
 async function runVaultSearch(args: Record<string, unknown>): Promise<ToolResult> {
+  const { scope } = agentCapabilities();
+
+  // Not offered in this scope (see useChatStore); an alias still lands here.
+  if (scope.kind === "open") {
+    return outOfScopeResult("");
+  }
+
   const query = typeof args.query === "string" ? args.query.trim() : "";
 
   if (!query) {
@@ -292,7 +310,7 @@ async function runVaultSearch(args: Record<string, unknown>): Promise<ToolResult
   let hits;
 
   try {
-    hits = await searchVault(query, limit);
+    hits = await searchVault(query, limit, scopeFilter(scope));
   } catch {
     return { content: "Error: the knowledge base could not be searched." };
   }
@@ -353,7 +371,13 @@ async function runReadNote(args: Record<string, unknown>): Promise<ToolResult> {
     };
   }
 
-  const markdown = await readNote(path, section);
+  const { scope } = agentCapabilities();
+
+  if (!isInAgentScope(scope, path)) {
+    return outOfScopeResult(path);
+  }
+
+  const markdown = await readNote(path, section, scopeFilter(scope));
 
   if (markdown === null) {
     return {

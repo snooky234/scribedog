@@ -44,7 +44,7 @@ describe("useAssistantsStore — toolAccess", () => {
 
     const created = useAssistantsStore
       .getState()
-      .addAssistant({ emoji: "", name: "Plain", description: "", instruction: "", toolAccess: "full" });
+      .addAssistant({ emoji: "", name: "Plain", description: "", instruction: "", toolAccess: "full", noteScope: "vault" });
 
     expect(created.toolAccess).toBe("full");
   });
@@ -93,7 +93,7 @@ describe("useAssistantsStore — toolAccess", () => {
 
     const created = useAssistantsStore
       .getState()
-      .addAssistant({ emoji: "", name: "Reader", description: "", instruction: "", toolAccess: "read" });
+      .addAssistant({ emoji: "", name: "Reader", description: "", instruction: "", toolAccess: "read", noteScope: "vault" });
 
     expect(created.toolAccess).toBe("read");
 
@@ -112,7 +112,7 @@ describe("useAssistantsStore — toolAccess", () => {
 
     const { useAssistantsStore } = await loadStore();
 
-    useAssistantsStore.getState().updateAssistant("a1", { toolAccess: "full" });
+    useAssistantsStore.getState().updateAssistant("a1", { toolAccess: "full", noteScope: "vault" });
 
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
     const entry = stored.assistants.find((item: { id: string }) => item.id === "a1");
@@ -120,5 +120,37 @@ describe("useAssistantsStore — toolAccess", () => {
     expect(entry.toolAccess).toBe("full");
     // The old field is gone, so it cannot win over the new one on a reload.
     expect(entry.chatOnly).toBeUndefined();
+  });
+});
+
+describe("useAssistantsStore — noteScope", () => {
+  it("keeps the whole vault for an assistant stored before the setting existed", async () => {
+    store([
+      { id: "default", emoji: "", name: "", description: "", instruction: "", toolAccess: "full" },
+      { id: "a1", emoji: "", name: "Old", description: "", instruction: "", toolAccess: "read" },
+      { id: "a2", emoji: "", name: "Odd", description: "", instruction: "", noteScope: "subtree" }
+    ]);
+
+    const { useAssistantsStore } = await loadStore();
+
+    expect(useAssistantsStore.getState().assistants.map((entry) => entry.noteScope)).toEqual([
+      "vault",
+      "vault",
+      "vault"
+    ]);
+  });
+
+  it("survives a round trip through storage", async () => {
+    const { useAssistantsStore } = await loadStore();
+
+    const created = useAssistantsStore
+      .getState()
+      .addAssistant({ emoji: "", name: "Folder", description: "", instruction: "", toolAccess: "read", noteScope: "folder" });
+
+    const reloaded = await loadStore();
+
+    expect(
+      reloaded.useAssistantsStore.getState().assistants.find((entry) => entry.id === created.id)?.noteScope
+    ).toBe("folder");
   });
 });

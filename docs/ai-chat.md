@@ -142,9 +142,31 @@ with mid-sized models that read reliably but make a mess when they edit.
 answer. What you attach to the chat or select in the editor still reaches the
 assistant in every setting.
 
+### Reach
+
+When an assistant may read notes, **Reach** decides which ones beyond the
+note you are looking at.
+
+| Setting | What the assistant reaches |
+| --- | --- |
+| **Only the displayed note** | The open note and nothing else. |
+| **Folder note and everything below** | With a folder note open: its folder and all subfolders. With an ordinary note open: only that note, not the notes next to it. |
+| **All notes** | Every note in the open folder. |
+
+The reach is taken from the note that is open when you send a message, and
+it stays the same until the answer is finished. It applies to everything the
+assistant can read: the file tools, the [knowledge base](knowledge-base.md)
+search and the reminder list. A note outside the reach does not show up in a
+listing or a search result, and asking for it by name is refused.
+
+**Folder note and everything below** suits project folders: open the
+project's folder note, and the assistant works on that project without
+seeing your other notes.
+
 > **Note:** An assistant can only take access away. When the agent's file
-> access is off in the AI settings, no assistant can read other notes, whatever
-> it is set to.
+> access is off in the AI settings, no assistant can read or change other
+> notes with the file tools, whatever it is set to. The AI settings switch
+> unlocks the feature, the assistant decides how much of it to use.
 
 ## Related
 
