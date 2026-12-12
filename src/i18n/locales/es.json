@@ -429,7 +429,34 @@
     "editTitle": "Editar asistente",
     "newTitle": "Nuevo asistente",
     "deleteConfirmTitle": "¿Eliminar asistente?",
-    "deleteConfirmDescription": "El asistente «{{name}}» se eliminará permanentemente."
+    "deleteConfirmDescription": "El asistente «{{name}}» se eliminará permanentemente.",
+    "whereVault": "Los asistentes se guardan en esta carpeta, así que todos los dispositivos que la abren los tienen.",
+    "whereDevice": "No hay ninguna carpeta abierta: estos son los asistentes guardados en este dispositivo.",
+    "import": {
+      "open": "Importar",
+      "title": "Importar asistentes",
+      "description": "Añade asistentes desde un archivo exportado, desde el .scribedog/assistants.json de otra carpeta o desde este dispositivo. No se reemplaza nada de esta carpeta.",
+      "fromFile": "Elegir archivo…",
+      "fromDevice": "De este dispositivo",
+      "fileTitle": "Importar asistentes",
+      "fileFilter": "Asistentes",
+      "alreadyPresent": "Ya está en esta carpeta",
+      "allPresent": "Todos los asistentes de esta fuente ya están en esta carpeta.",
+      "accessHint": "Los asistentes importados conservan su acceso a las notas. Revísalo antes de usarlos.",
+      "confirm": "Importar ({{count}})",
+      "importedDefaultName": "Predeterminado (importado)",
+      "readFailed": "No se pudo leer el archivo: {{error}}",
+      "errors": {
+        "unreadable": "Esto no es un archivo de asistentes.",
+        "tooLarge": "El archivo es demasiado grande para un archivo de asistentes.",
+        "empty": "El archivo no contiene asistentes propios."
+      }
+    },
+    "export": {
+      "open": "Exportar",
+      "done": "Asistentes exportados.",
+      "failed": "Error al exportar: {{error}}"
+    }
   },
   "themeBuilder": {
     "title": "Creador de temas",

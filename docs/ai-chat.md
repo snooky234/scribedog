@@ -146,10 +146,29 @@ history, and the other members do not see them.
 Changes made on another device show up when you switch back to the window
 or open the vault again.
 
+**Import and export.** The **Assistants** tab has an **Import** button that
+adds assistants to the open vault without replacing any it already has. The
+sources are:
+
+| Source | What it offers |
+| --- | --- |
+| **Choose file…** | A file made with **Export**, or the `.scribedog/assistants.json` of another vault |
+| **From this device** | The assistants this device kept before they moved into the vault |
+
+The dialog lists what the source contains. You tick the ones you want, and
+assistants the vault already has are greyed out. A name that is already
+taken gets a number, and a customized default arrives as an ordinary
+assistant called "Default (imported)". Imported assistants keep their
+**Access to notes** and **Reach**, so check them before you use them.
+
+**Export** saves the vault's assistants as one file, in the same format as
+`assistants.json`.
+
 > **Note:** Older versions kept assistants in the app, separately on each
 > device. The first time a vault is opened with this version, it takes over
 > the assistants of that device, so nothing is lost. If the vault already has
-> assistants from another device, those win. The device's old list stays
+> assistants from another device, those win, and **Import**, **From this
+> device** brings yours in next to them. The device's old list stays
 > untouched, so an older version still finds it.
 
 ### Access to notes

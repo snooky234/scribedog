@@ -429,7 +429,34 @@
     "editTitle": "Modifier l'assistant",
     "newTitle": "Nouvel assistant",
     "deleteConfirmTitle": "Supprimer l'assistant ?",
-    "deleteConfirmDescription": "L'assistant « {{name}} » sera définitivement supprimé."
+    "deleteConfirmDescription": "L'assistant « {{name}} » sera définitivement supprimé.",
+    "whereVault": "Les assistants sont enregistrés dans ce dossier : chaque appareil qui l'ouvre les retrouve.",
+    "whereDevice": "Aucun dossier n'est ouvert : voici les assistants enregistrés sur cet appareil.",
+    "import": {
+      "open": "Importer",
+      "title": "Importer des assistants",
+      "description": "Ajoutez des assistants depuis un fichier exporté, depuis le .scribedog/assistants.json d'un autre dossier ou depuis cet appareil. Rien n'est remplacé dans ce dossier.",
+      "fromFile": "Choisir un fichier…",
+      "fromDevice": "Depuis cet appareil",
+      "fileTitle": "Importer des assistants",
+      "fileFilter": "Assistants",
+      "alreadyPresent": "Déjà dans ce dossier",
+      "allPresent": "Tous les assistants de cette source sont déjà dans ce dossier.",
+      "accessHint": "Les assistants importés gardent leur accès aux notes. Vérifiez-le avant de les utiliser.",
+      "confirm": "Importer ({{count}})",
+      "importedDefaultName": "Par défaut (importé)",
+      "readFailed": "Impossible de lire le fichier : {{error}}",
+      "errors": {
+        "unreadable": "Ce n'est pas un fichier d'assistants.",
+        "tooLarge": "Le fichier est trop volumineux pour un fichier d'assistants.",
+        "empty": "Le fichier ne contient aucun assistant personnel."
+      }
+    },
+    "export": {
+      "open": "Exporter",
+      "done": "Assistants exportés.",
+      "failed": "Échec de l'export : {{error}}"
+    }
   },
   "themeBuilder": {
     "title": "Créateur de thèmes",

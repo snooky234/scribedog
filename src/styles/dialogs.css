@@ -310,6 +310,69 @@
   gap: 0.35rem;
 }
 
+.assistants__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.assistants__where {
+  margin: 0;
+  font-size: var(--dialog-hint-size);
+  color: var(--dialog-hint);
+}
+
+.assistant-import {
+  display: flex;
+  flex-direction: column;
+  max-height: min(85vh, 40rem);
+}
+
+.assistant-import__sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.assistant-import__notice {
+  margin: 0.8rem 0 0;
+  font-size: var(--dialog-hint-size);
+  color: var(--dialog-hint);
+}
+
+.assistant-import__notice--error {
+  color: var(--error-fg);
+}
+
+.assistant-import__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 1rem;
+  overflow-y: auto;
+}
+
+.assistant-import__row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.2rem 0.3rem;
+  cursor: pointer;
+}
+
+.assistant-import__row:has(input:disabled) {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.assistant-import__hint {
+  margin: 0.8rem 0 0;
+  font-size: var(--dialog-hint-size);
+  color: var(--dialog-hint);
+}
+
 /* The edit dialog reserves space for its action row so Save/Cancel stay
    visible even when the panel hits its max-height and the form scrolls. */
 .ai-dialog__panel:has(.assistants__form-scroll) {

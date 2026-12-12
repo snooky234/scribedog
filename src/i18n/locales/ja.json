@@ -428,7 +428,34 @@
     "editTitle": "アシスタントを編集",
     "newTitle": "新しいアシスタント",
     "deleteConfirmTitle": "アシスタントを削除しますか？",
-    "deleteConfirmDescription": "アシスタント「{{name}}」は完全に削除されます。"
+    "deleteConfirmDescription": "アシスタント「{{name}}」は完全に削除されます。",
+    "whereVault": "アシスタントはこのフォルダーに保存されるため、フォルダーを開くすべてのデバイスで使えます。",
+    "whereDevice": "フォルダーが開かれていません。このデバイスに保存されているアシスタントです。",
+    "import": {
+      "open": "インポート",
+      "title": "アシスタントをインポート",
+      "description": "エクスポートしたファイル、別のフォルダーの .scribedog/assistants.json、またはこのデバイスからアシスタントを追加します。このフォルダーの内容は置き換えられません。",
+      "fromFile": "ファイルを選択…",
+      "fromDevice": "このデバイスから",
+      "fileTitle": "アシスタントをインポート",
+      "fileFilter": "アシスタント",
+      "alreadyPresent": "このフォルダーに既にあります",
+      "allPresent": "このソースのアシスタントはすべてこのフォルダーに既にあります。",
+      "accessHint": "インポートしたアシスタントはノートへのアクセス設定を引き継ぎます。使う前に確認してください。",
+      "confirm": "インポート ({{count}})",
+      "importedDefaultName": "デフォルト（インポート）",
+      "readFailed": "ファイルを読み込めませんでした: {{error}}",
+      "errors": {
+        "unreadable": "アシスタントのファイルではありません。",
+        "tooLarge": "アシスタントのファイルとしては大きすぎます。",
+        "empty": "このファイルには自作のアシスタントが含まれていません。"
+      }
+    },
+    "export": {
+      "open": "エクスポート",
+      "done": "アシスタントをエクスポートしました。",
+      "failed": "エクスポートに失敗しました: {{error}}"
+    }
   },
   "themeBuilder": {
     "title": "テーマビルダー",

@@ -1,9 +1,13 @@
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Download, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { AssistantImportDialog } from "@/components/AssistantImportDialog";
 import { Button } from "@/components/ui/button";
 import { useDismissOnOverlayClick } from "@/hooks/useDismissOnOverlayClick";
+import { assistantsExportFileName } from "@/lib/chat/assistantImport";
+import { serializeAssistantsFile } from "@/lib/chat/assistantModel";
+import { platform } from "@/platform";
 import {
   DEFAULT_ASSISTANT_ID,
   useAssistantsStore,
@@ -21,8 +25,34 @@ export function AssistantsSettings({ onEditRequest }: AssistantsSettingsProps) {
   const assistants = useAssistantsStore((state) => state.assistants);
   const removeAssistant = useAssistantsStore((state) => state.removeAssistant);
 
+  const vaultPath = useAssistantsStore((state) => state.vaultPath);
+
   const [pendingDelete, setPendingDelete] = useState<Assistant | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const dismissProps = useDismissOnOverlayClick(() => setPendingDelete(null));
+
+  // The same format as the vault's own assistants.json, so an export and that
+  // file can both be imported into another vault.
+  const exportToFile = async () => {
+    if (!platform.downloads) {
+      return;
+    }
+
+    const vaultName = vaultPath?.split(/[\\/]/).filter(Boolean).pop() ?? "";
+
+    try {
+      const done = await platform.downloads.saveFile({
+        fileName: assistantsExportFileName(vaultName),
+        data: serializeAssistantsFile(assistants),
+        mimeType: "application/json"
+      });
+
+      setExportNotice(done ? t("assistants.export.done") : null);
+    } catch (error) {
+      setExportNotice(t("assistants.export.failed", { error: String(error) }));
+    }
+  };
 
   const displayName = (assistant: Assistant) =>
     assistant.id === DEFAULT_ASSISTANT_ID && !assistant.name
@@ -82,10 +112,32 @@ export function AssistantsSettings({ onEditRequest }: AssistantsSettingsProps) {
           </li>
         ))}
       </ul>
-      <Button type="button" variant="outline" onClick={() => onEditRequest(null)}>
-        <Plus />
-        {t("assistants.addAssistant")}
-      </Button>
+      <div className="assistants__toolbar">
+        <Button type="button" variant="outline" onClick={() => onEditRequest(null)}>
+          <Plus />
+          {t("assistants.addAssistant")}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setImportOpen(true)}>
+          <Upload />
+          {t("assistants.import.open")}
+        </Button>
+        {platform.downloads ? (
+          <Button type="button" variant="outline" onClick={() => void exportToFile()}>
+            <Download />
+            {t("assistants.export.open")}
+          </Button>
+        ) : null}
+      </div>
+      <p className="assistants__where">
+        {vaultPath === null ? t("assistants.whereDevice") : t("assistants.whereVault")}
+      </p>
+      {exportNotice ? (
+        <p className="assistants__where" role="status">
+          {exportNotice}
+        </p>
+      ) : null}
+
+      {importOpen ? <AssistantImportDialog onClose={() => setImportOpen(false)} /> : null}
 
       {pendingDelete ? (
         <div className="unsaved-dialog" role="presentation" {...dismissProps}>

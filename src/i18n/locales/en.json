@@ -429,7 +429,34 @@
     "editTitle": "Edit assistant",
     "newTitle": "New assistant",
     "deleteConfirmTitle": "Delete assistant?",
-    "deleteConfirmDescription": "The assistant “{{name}}” will be permanently deleted."
+    "deleteConfirmDescription": "The assistant “{{name}}” will be permanently deleted.",
+    "whereVault": "Assistants are saved in this folder, so every device that opens it has them.",
+    "whereDevice": "No folder is open: these are the assistants saved on this device.",
+    "import": {
+      "open": "Import",
+      "title": "Import assistants",
+      "description": "Add assistants from an exported file, from another folder's .scribedog/assistants.json, or from this device. Nothing in this folder is replaced.",
+      "fromFile": "Choose file…",
+      "fromDevice": "From this device",
+      "fileTitle": "Import assistants",
+      "fileFilter": "Assistants",
+      "alreadyPresent": "Already in this folder",
+      "allPresent": "All assistants from this source are already in this folder.",
+      "accessHint": "Imported assistants keep their access to notes. Check it before you use them.",
+      "confirm": "Import ({{count}})",
+      "importedDefaultName": "Default (imported)",
+      "readFailed": "The file could not be read: {{error}}",
+      "errors": {
+        "unreadable": "This is not an assistants file.",
+        "tooLarge": "The file is too large for an assistants file.",
+        "empty": "The file contains no assistants of your own."
+      }
+    },
+    "export": {
+      "open": "Export",
+      "done": "Assistants exported.",
+      "failed": "Export failed: {{error}}"
+    }
   },
   "themeBuilder": {
     "title": "Theme builder",

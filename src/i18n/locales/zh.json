@@ -428,7 +428,34 @@
     "editTitle": "编辑助手",
     "newTitle": "新建助手",
     "deleteConfirmTitle": "删除助手？",
-    "deleteConfirmDescription": "助手“{{name}}”将被永久删除。"
+    "deleteConfirmDescription": "助手“{{name}}”将被永久删除。",
+    "whereVault": "助手保存在此文件夹中，因此打开此文件夹的每台设备都能使用它们。",
+    "whereDevice": "未打开文件夹：这些是保存在此设备上的助手。",
+    "import": {
+      "open": "导入",
+      "title": "导入助手",
+      "description": "从导出的文件、其他文件夹的 .scribedog/assistants.json 或此设备添加助手。此文件夹中的内容不会被替换。",
+      "fromFile": "选择文件…",
+      "fromDevice": "来自此设备",
+      "fileTitle": "导入助手",
+      "fileFilter": "助手",
+      "alreadyPresent": "已在此文件夹中",
+      "allPresent": "此来源的所有助手都已在此文件夹中。",
+      "accessHint": "导入的助手会保留其笔记访问权限。使用前请检查。",
+      "confirm": "导入 ({{count}})",
+      "importedDefaultName": "默认（已导入）",
+      "readFailed": "无法读取文件：{{error}}",
+      "errors": {
+        "unreadable": "这不是助手文件。",
+        "tooLarge": "文件过大，不是有效的助手文件。",
+        "empty": "文件中没有自建的助手。"
+      }
+    },
+    "export": {
+      "open": "导出",
+      "done": "助手已导出。",
+      "failed": "导出失败：{{error}}"
+    }
   },
   "themeBuilder": {
     "title": "主题编辑器",
