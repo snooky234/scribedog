@@ -3,6 +3,11 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.29.1] - 2026-12-12
+
+### Bug Fixes
+- Update ws and fastify for security fixes
+
 ## [0.29.0] - 2026-12-12
 
 ### Highlights
