@@ -26,7 +26,7 @@ export function settingsPanelId(tab: SettingsTab): string {
 }
 
 /**
- * The navigation column: the available entries in three groups. A vertical tablist,
+ * The navigation column: the available entries in two groups. A vertical tablist,
  * so the arrow keys move between the entries and Tab leaves the column for
  * the content — the entry that is active is the only one in the tab order.
  */
@@ -41,8 +41,23 @@ export function SettingsNav({ activeTab, onSelect }: SettingsNavProps) {
   // In a narrow window the column is a strip that scrolls sideways, and the
   // entry that is open can sit outside it — on opening the dialog on the last
   // one, or after a click, which unlike the arrow keys moves no focus.
+  // Once more when the fonts are in: entries measured in the fallback font
+  // are narrower, and the last ones (assistants, knowledge base) would end
+  // up partly outside the strip.
   useEffect(() => {
-    buttonRefs.current.get(activeTab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    let cancelled = false;
+    const reveal = () => {
+      if (!cancelled) {
+        buttonRefs.current.get(activeTab)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    };
+
+    reveal();
+    void document.fonts?.ready.then(reveal);
+
+    return () => {
+      cancelled = true;
+    };
   }, [activeTab]);
 
   const moveTo = (tab: SettingsTab) => {

@@ -13,17 +13,19 @@ export type SettingsTab =
   | "vault"
   | "account";
 
-export type SettingsGroup = "application" | "ai" | "folder";
+export type SettingsGroup = "application" | "folder";
 
 /**
- * The navigation column, in this order. "application" comes first so the
- * language stays where people look for it; the folder group is last because
- * its entries change meaning with the open folder.
+ * The navigation column, in this order. Grouped by where a setting applies,
+ * not by topic: "application" is the same whichever folder is open, the
+ * folder group changes with it. That is why the AI connection sits under
+ * application while assistants and the knowledge base (both stored in the
+ * folder) sit under folder. "application" comes first so the language stays
+ * where people look for it.
  */
 export const SETTINGS_NAV: { group: SettingsGroup; tabs: SettingsTab[] }[] = [
-  { group: "application", tabs: ["application", "appearance", "fonts", "shortcuts", "account"] },
-  { group: "ai", tabs: ["ai", "assistants", "rag"] },
-  { group: "folder", tabs: ["versioning", "vault"] }
+  { group: "application", tabs: ["application", "appearance", "fonts", "shortcuts", "ai", "account"] },
+  { group: "folder", tabs: ["versioning", "vault", "assistants", "rag"] }
 ];
 
 /**
@@ -91,6 +93,5 @@ export const SETTINGS_TAB_LABEL_KEY: Record<SettingsTab, string> = {
 
 export const SETTINGS_GROUP_LABEL_KEY: Record<SettingsGroup, string> = {
   application: "settingsDialog.groupApplication",
-  ai: "settingsDialog.groupAi",
   folder: "settingsDialog.groupFolder"
 };

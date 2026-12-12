@@ -230,8 +230,11 @@ in the `.scribedog` folder next to the executable.
 
 ## Settings
 
-Settings are grouped by what they belong to: **Application**, **AI** and
-**Folder**. The entries that live in the open folder say so at the top.
+Settings are grouped by where they apply. **Application** holds what stays
+the same whichever folder is open, including the connection to your AI model.
+**Folder** holds what changes with the open folder: versioning, the folder
+itself, the chat assistants and the knowledge base. The entries that live in
+the open folder say so at the top.
 
 Every setting has a one-line hint. A longer explanation sits behind the (i)
 next to its label.
