@@ -9,6 +9,7 @@ import {
   isCloudProvider,
   isHttpsUrl,
   isLocalApiUrl,
+  isThinkingTemplateConflict,
   parseCheckIssues,
   replaceLatexSymbolMacros,
   resolveMaxOutputTokens,
@@ -332,5 +333,20 @@ describe("canonicalToolName", () => {
     expect(canonicalToolName("Create_Reminder")).toBe("set_reminder");
     expect(canonicalToolName("delete_reminder")).toBe("remove_reminder");
     expect(canonicalToolName("get_reminders")).toBe("list_reminders");
+  });
+});
+
+describe("isThinkingTemplateConflict", () => {
+  it("recognizes the Jinja error a template raises on a conflicting thinking setting", () => {
+    const message =
+      "Error rendering prompt with jinja template: Error: Jinja Exception: Conflicting thinking settings: enable_thinking=false but reasoning != 'off'";
+
+    expect(isThinkingTemplateConflict(new Error(message))).toBe(true);
+  });
+
+  it("leaves other provider errors alone", () => {
+    expect(isThinkingTemplateConflict(new Error("model does not support image input"))).toBe(false);
+    expect(isThinkingTemplateConflict(new Error("Conflicting request id"))).toBe(false);
+    expect(isThinkingTemplateConflict(undefined)).toBe(false);
   });
 });

@@ -876,6 +876,17 @@ function supportsThinkingExtension(provider: AiProvider): boolean {
   return provider === "jan" || provider === "lmstudio";
 }
 
+// Some chat templates (Qwen-based finetunes in LM Studio, for one) raise when
+// the request's `enable_thinking` disagrees with the reasoning setting the
+// server itself injects into the template: "Jinja Exception: Conflicting
+// thinking settings: enable_thinking ... != 'off'". The server's own setting
+// wins then, so the request is retried once without `chat_template_kwargs`.
+export function isThinkingTemplateConflict(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+
+  return /thinking/i.test(message) && /conflict/i.test(message);
+}
+
 // OpenAI moved its newer model families off the legacy chat-completions
 // parameters: `max_tokens` was replaced by `max_completion_tokens` and is
 // rejected outright by gpt-5/o-series ("Unsupported parameter: 'max_tokens'"),
@@ -3868,12 +3879,20 @@ export async function generateOcrMarkdown(
       };
     }
 
-    const payload = await postJson(
-      new URL("/v1/chat/completions", settings.apiUrl).toString(),
-      withOpenAiParamCompat(settings, requestBody),
-      buildOpenAiCompatibleAuthHeaders(settings),
-      signal
-    );
+    const url = new URL("/v1/chat/completions", settings.apiUrl).toString();
+    const headers = buildOpenAiCompatibleAuthHeaders(settings);
+    let payload: unknown;
+
+    try {
+      payload = await postJson(url, withOpenAiParamCompat(settings, requestBody), headers, signal);
+    } catch (error) {
+      if (!("chat_template_kwargs" in requestBody) || !isThinkingTemplateConflict(error)) {
+        throw error;
+      }
+
+      const { chat_template_kwargs: _dropped, ...withoutThinkingOverride } = requestBody;
+      payload = await postJson(url, withOpenAiParamCompat(settings, withoutThinkingOverride), headers, signal);
+    }
 
     rawResponse = extractResponseContent(payload, false);
   }
