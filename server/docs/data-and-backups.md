@@ -11,7 +11,7 @@
 - `images/` for pictures inserted, pasted or dropped into notes;
 - `.scribedog/` with the same sidecars the desktop app keeps (version
   history, manual sort order, the icons picked for files and folders, chat
-  sessions, the agent's pending proposals and checkpoints, and the settings
+  sessions, the chat assistants, the agent's pending proposals and checkpoints, and the settings
   that belong to the folder rather than to the app, such as heading numbering
   and the folder-notes switch, and the fonts imported under Settings, Fonts in
   `.scribedog/fonts/`), written by
@@ -27,7 +27,7 @@
 In a multi-instance setup with [shared vaults](multiuser.md#shared-vaults)
 there is one more folder, `./shared`, mounted into every instance: one
 subfolder per shared vault (the same layout as above, except that chat
-history, pending agent proposals and placemarks sit in `.scribedog/users/<name>/`, one
+history, chat assistants, pending agent proposals and placemarks sit in `.scribedog/users/<name>/`, one
 folder per person), the registry of who is in which vault in
 `shared/.scribedog/`, and deleted vaults in `shared/.trash/` for 30 days.
 

@@ -80,7 +80,7 @@ import { cn } from "@/lib/utils";
 import { normalizePathKey } from "@/store/appStore/pathUtils";
 import { flushPendingFileVersions } from "@/store/appStore/versioning";
 import { useAppStore } from "@/store/useAppStore";
-import type { Assistant } from "@/store/useAssistantsStore";
+import { useAssistantsStore, type Assistant } from "@/store/useAssistantsStore";
 import { useAiSettingsStore } from "@/store/useAiSettingsStore";
 import { useChatStore } from "@/store/useChatStore";
 import { useRagEmbeddingStore } from "@/store/useRagEmbeddingStore";
@@ -567,6 +567,25 @@ function App() {
   useEffect(() => {
     void useCustomFontsStore.getState().load(folderPath);
   }, [folderPath]);
+
+  // So are the chat assistants. Changes from another device are not pushed
+  // (the folder watcher ignores .scribedog/), so they are read again whenever
+  // the window comes back into view.
+  useEffect(() => {
+    void useAssistantsStore.getState().load(folderPath);
+  }, [folderPath]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void useAssistantsStore.getState().refresh();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
 
   // The single writer of the navigation history: whichever way a note ends up
   // open — sidebar, a link in the text, the backlinks panel, a search hit, a

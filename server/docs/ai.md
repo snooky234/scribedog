@@ -37,6 +37,12 @@ site data no longer brings back the defaults. Changing a setting on one device
 changes it for all of them; another device that is already open picks it up
 the next time the page loads.
 
+Custom assistants are not part of these settings. They belong to the vault
+(`.scribedog/assistants.json`, in a shared vault your own folder under
+`.scribedog/users/`), so every browser and desktop app that opens the vault
+has the same ones, and another vault has its own. See
+[Assistants belong to the vault](../../docs/ai-chat.md#assistants-belong-to-the-vault).
+
 When you update from a version that kept these settings in the browser, the
 first browser that opens the new version hands its settings to the server, so
 you do not have to enter them again. If you had different settings on

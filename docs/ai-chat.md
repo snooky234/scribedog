@@ -129,6 +129,29 @@ formal", "Summarize technically". You stop retyping the same instructions.
 <img src="images/scribe-dog-ai-assistant-settings.png" alt="ScribeDog Assistants settings tab" width="450">
 <img src="images/scribe-dog-ai-assistant-settings2.png" alt="ScribeDog edit assistant dialog" width="450">
 
+### Assistants belong to the vault
+
+Assistants are saved in the vault, in `.scribedog/assistants.json`. Every
+device that opens the vault has the same ones: a server vault in any browser
+or in the desktop app, or a local folder you sync with another tool. Each
+vault has its own set, so a "Proofreader for my novel" stays with the novel.
+
+Which assistant is selected is remembered per device and per vault, so the
+phone and the desktop can use different ones.
+
+In a [shared vault](../server/docs/multiuser.md#shared-vaults) your assistants
+are your own. They sit in `.scribedog/users/<name>/`, next to your chat
+history, and the other members do not see them.
+
+Changes made on another device show up when you switch back to the window
+or open the vault again.
+
+> **Note:** Older versions kept assistants in the app, separately on each
+> device. The first time a vault is opened with this version, it takes over
+> the assistants of that device, so nothing is lost. If the vault already has
+> assistants from another device, those win. The device's old list stays
+> untouched, so an older version still finds it.
+
 ### Access to notes
 
 Each assistant has its own **Access to notes** setting. It decides which
