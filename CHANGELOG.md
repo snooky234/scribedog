@@ -3,6 +3,21 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.29.0] - 2026-12-12
+
+### Highlights
+- Keep assistants in the vault so every device has them. The first time a vault is opened, it takes over this device's assistants, so nothing is lost
+- Import and export assistants
+- Say when a local model is still loading
+- Show how much of the context window a chat fills
+- Show generation speed and a copy button under messages
+
+### Improvements
+- Group settings by where they apply
+
+### Bug Fixes
+- Retry OCR without thinking override on template conflict
+
 ## [0.28.5] - 2026-12-10
 
 ### Highlights
