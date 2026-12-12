@@ -1473,6 +1473,8 @@
     "activitySearchingFiles": "Ищет по заметкам …",
     "activityReadingReminders": "Просматривает напоминания …",
     "activityPlanning": "Планирует шаги …",
+    "activityWaitingForModel": "Ожидает модель …",
+    "activityLoadingModel": "Загружает модель …",
     "copyMessage": "Копировать сообщение",
     "copied": "Скопировано",
     "tokensPerSecond": "{{value}} токенов/с",

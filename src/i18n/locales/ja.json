@@ -1458,6 +1458,8 @@
     "activitySearchingFiles": "ノートを検索しています …",
     "activityReadingReminders": "リマインダーを確認中…",
     "activityPlanning": "手順を考えています …",
+    "activityWaitingForModel": "モデルの応答を待っています …",
+    "activityLoadingModel": "モデルを読み込んでいます …",
     "copyMessage": "メッセージをコピー",
     "copied": "コピーしました",
     "tokensPerSecond": "{{value}} トークン/秒",

@@ -7,10 +7,12 @@ import {
   FLAG_SUGGESTION_TOOL_NAME,
   IMAGE_UNSUPPORTED_TOOL_RESULT,
   PLAN_TOOL_NAMES,
+  probeModelLoadState,
   REMINDER_WRITE_TOOL_NAMES,
   STAGING_TOOL_NAMES,
   streamAiChatStep,
   stripChatImages,
+  withFirstSignOfLife,
   type AiChatMessage,
   type ChatUserAction,
   type VaultSourceRef
@@ -180,6 +182,17 @@ const STEP_RESULT_CHARS = 240;
 // tool, so it gets a name of its own rather than leaving the wait to the idle
 // filler (see TOOL_ACTIVITY_KEYS in ChatPanel).
 export const PLANNING_ACTIVITY = "__planning__";
+
+// The stretch between sending a request and its first chunk, named apart from
+// everything after it: until a token arrives the model is not demonstrably
+// working, and a local one may still be loading. "Loading" only when the
+// server said so before the turn (probeModelLoadState), "waiting" otherwise.
+export const MODEL_WAITING_ACTIVITY = "__waiting__";
+export const MODEL_LOADING_ACTIVITY = "__loading__";
+
+function isModelWaitActivity(activity: string | null): boolean {
+  return activity === MODEL_WAITING_ACTIVITY || activity === MODEL_LOADING_ACTIVITY;
+}
 
 // Endpoint/model combinations whose planning call came back unusable twice.
 // Same mechanism as noVisionModels below: a model that cannot produce a plan
@@ -786,6 +799,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // bubble about a setting, appended between two working steps, is a turn
       // the model then has to read back as part of its own history.
       let planDisabledNotice = false;
+      // Whether the server reported the model as not loaded and no request has
+      // got an answer since. Set from the probe below, before the first request.
+      let modelLoading = false;
+      const waitActivity = () => (modelLoading ? MODEL_LOADING_ACTIVITY : MODEL_WAITING_ACTIVITY);
 
       /**
        * The plan tools of the "model" mode. Handled here rather than in
@@ -924,10 +941,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
             )
           );
 
-          // A fresh step is the model thinking again, whatever tool the last one
-          // ran — the panel falls back to its idle wording until a call names
-          // something more specific.
-          set({ streamingActivity: null });
+          // A fresh step is a new request: until its first chunk the panel says
+          // it is waiting for the model (or that the model is still loading),
+          // then falls back to its idle wording until a call names something
+          // more specific.
+          set({ streamingActivity: waitActivity() });
 
           const step = await streamAiChatStep(
             aiSettings,
@@ -963,24 +981,39 @@ export const useChatStore = create<ChatState>((set, get) => ({
               toolsDisabled,
               readOnly
             },
-            {
-              onText: (chunk) => {
-                pendingText += chunk;
-                scheduleFlush();
+            withFirstSignOfLife(
+              {
+                onText: (chunk) => {
+                  pendingText += chunk;
+                  scheduleFlush();
+                },
+                onThinking: (chunk) => {
+                  pendingThinking += chunk;
+                  scheduleFlush();
+                },
+                // Announced while the model is still writing the call's arguments,
+                // which is the part of a tool step that takes the longest.
+                onToolCall: (name) => {
+                  flushStream();
+                  set({ streamingActivity: name });
+                }
               },
-              onThinking: (chunk) => {
-                pendingThinking += chunk;
-                scheduleFlush();
-              },
-              // Announced while the model is still writing the call's arguments,
-              // which is the part of a tool step that takes the longest.
-              onToolCall: (name) => {
-                flushStream();
-                set({ streamingActivity: name });
+              // The first chunk, of whatever kind, ends the wait right away.
+              // Reasoning in particular arrives long before any text would.
+              () => {
+                modelLoading = false;
+
+                if (isModelWaitActivity(get().streamingActivity)) {
+                  set({ streamingActivity: null });
+                }
               }
-            },
+            ),
             abortController.signal
           );
+
+          // An answer, even one that came through the non-streaming fallback
+          // without a single chunk, means the model is in memory now.
+          modelLoading = false;
 
           // Everything below appends the step's own text as a message; the live
           // copy has to be gone before it does.
@@ -1146,6 +1179,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
         return { text: finalText, effect };
       };
 
+      // Asked once, before the turn's first request: only a local server can
+      // say whether the model is still on disk, and after the first answer it
+      // no longer is. Cloud providers and Jan answer "unknown" without a call.
+      modelLoading = (await probeModelLoadState(aiSettings, abortController.signal)) === "not-loaded";
+
       // --- Planning ---------------------------------------------------------
       //
       // Only in "auto" mode, and never for an action turn: those carry a
@@ -1163,7 +1201,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
         !action &&
         !noPlanModels.has(modelKey)
       ) {
-        set({ streamingActivity: PLANNING_ACTIVITY });
+        // "Planning" only once the planner has started to answer: before that
+        // the request may be sitting in front of a model that is still loading.
+        set({ streamingActivity: waitActivity() });
 
         const outcome = await planTask(
           aiSettings,
@@ -1173,8 +1213,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
             fileAccess: fileAccessEnabled,
             allowDelete: aiSettings.agentAllowDelete
           },
-          abortController.signal
+          abortController.signal,
+          () => {
+            modelLoading = false;
+            set({ streamingActivity: PLANNING_ACTIVITY });
+          }
         );
+
+        modelLoading = false;
 
         if (outcome.kind === "steps") {
           plan = outcome.steps;

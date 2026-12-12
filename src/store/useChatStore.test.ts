@@ -6,16 +6,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Everything the turn touches outside itself is faked here — the model, the
 // tools, the other stores — so what is left under test is the store's own
 // bookkeeping.
-const { generateAiChatStep, streamAiChatStep, executeTool } = vi.hoisted(() => ({
+const { generateAiChatStep, streamAiChatStep, probeModelLoadState, executeTool } = vi.hoisted(() => ({
   generateAiChatStep: vi.fn(),
   streamAiChatStep: vi.fn(),
+  probeModelLoadState: vi.fn(),
   executeTool: vi.fn()
 }));
 
 vi.mock("@/lib/aiClient", async () => {
   const actual = await vi.importActual<typeof import("@/lib/aiClient")>("@/lib/aiClient");
 
-  return { ...actual, generateAiChatStep, streamAiChatStep };
+  return { ...actual, generateAiChatStep, streamAiChatStep, probeModelLoadState };
 });
 
 vi.mock("@/lib/chat/agentTools", () => ({
@@ -86,7 +87,9 @@ vi.mock("@/store/useAssistantsStore", () => ({
   getSelectedAssistant: () => ({ id: "default", name: "Standard", instruction: "" })
 }));
 
-const { useChatStore } = await import("./useChatStore");
+const { MODEL_LOADING_ACTIVITY, MODEL_WAITING_ACTIVITY, PLANNING_ACTIVITY, useChatStore } = await import(
+  "./useChatStore"
+);
 
 /** One answer from the model: plain text, or text plus tool calls. */
 function step(text: string, toolCalls: { id: string; name: string; arguments: object }[] = []) {
@@ -125,8 +128,10 @@ describe("sendMessage with a plan", () => {
     vi.clearAllMocks();
     useChatStore.setState({ sessions: [], activeSessionId: null, loadedFolderPath: null });
     executeTool.mockResolvedValue({ content: "OK: Notiz geschrieben." });
-    // planTask, then reviewPlan between the two steps.
-    generateAiChatStep.mockResolvedValueOnce(step(TWO_STEP_PLAN));
+    probeModelLoadState.mockResolvedValue("unknown");
+    // planTask streams (its first chunk is what says the model is working),
+    // reviewPlan between the two steps does not.
+    streamAiChatStep.mockResolvedValueOnce(step(TWO_STEP_PLAN));
     generateAiChatStep.mockResolvedValue(step('{"keep":true}'));
   });
 
@@ -183,5 +188,57 @@ describe("sendMessage with a plan", () => {
 
     expect(activePlan().map((entry) => entry.status)).toEqual(["failed", "failed"]);
     expect(lastReply()).toContain("Links einsetzen");
+  });
+});
+
+describe("sendMessage activity line", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useChatStore.setState({ sessions: [], activeSessionId: null, loadedFolderPath: null });
+  });
+
+  // The reported case: a local model that still has to be loaded. The line
+  // used to say "planning" the moment the request went out; it has to say
+  // "loading" until the planner's first chunk, and the step after it is only
+  // waiting, since the model is in memory by then.
+  it("says loading, then planning, then waiting until the first chunk", async () => {
+    probeModelLoadState.mockResolvedValue("not-loaded");
+    const seen: (string | null)[] = [];
+    const record = () => seen.push(useChatStore.getState().streamingActivity);
+
+    streamAiChatStep
+      .mockImplementationOnce(async (_settings, _request, handlers) => {
+        record();
+        handlers.onText('{"steps":[]}');
+        record();
+        return step('{"steps":[]}');
+      })
+      .mockImplementationOnce(async (_settings, _request, handlers) => {
+        record();
+        handlers.onThinking("Hm …");
+        record();
+        return step("Erledigt.");
+      });
+
+    await useChatStore.getState().sendMessage("Mach etwas");
+
+    expect(seen).toEqual([MODEL_LOADING_ACTIVITY, PLANNING_ACTIVITY, MODEL_WAITING_ACTIVITY, null]);
+    expect(lastReply()).toBe("Erledigt.");
+  });
+
+  it("only waits when the server does not report the model as unloaded", async () => {
+    probeModelLoadState.mockResolvedValue("unknown");
+    const seen: (string | null)[] = [];
+
+    streamAiChatStep
+      .mockImplementationOnce(async () => {
+        seen.push(useChatStore.getState().streamingActivity);
+        return step('{"steps":[]}');
+      })
+      .mockResolvedValueOnce(step("Erledigt."));
+
+    await useChatStore.getState().sendMessage("Mach etwas");
+
+    expect(seen).toEqual([MODEL_WAITING_ACTIVITY]);
   });
 });

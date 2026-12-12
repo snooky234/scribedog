@@ -11,6 +11,8 @@ vi.mock("@/lib/aiClient", () => ({
   PLAN_TOOL_NAMES: [],
   streamAiChatStep: vi.fn(),
   generateAiChatStep: vi.fn(),
+  probeModelLoadState: async () => "unknown",
+  withFirstSignOfLife: (handlers: unknown) => handlers,
   describeAiError: vi.fn(),
   stripChatImages: (messages: unknown) => messages,
   resolveMaxOutputTokens: () => 4096,

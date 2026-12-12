@@ -654,6 +654,145 @@ export async function fetchAvailableModels(
 }
 
 /**
+ * Whether the chosen model sits in the server's memory right now. "unknown"
+ * whenever the server cannot say: a cloud provider, Jan (no such endpoint), an
+ * older server version, or a probe that failed or took too long.
+ */
+export type ModelLoadState = "loaded" | "not-loaded" | "unknown";
+
+// Short on purpose: the probe runs before the turn's first request, and a
+// server that is slow to answer this is not one whose answer is worth waiting
+// for. Localhost answers in milliseconds.
+const MODEL_LOAD_PROBE_TIMEOUT_MS = 1500;
+
+// Ollama treats "llama3" and "llama3:latest" as one model, and /api/ps always
+// spells out the tag.
+function ollamaModelKey(name: string): string {
+  const trimmed = name.trim().toLowerCase();
+
+  return trimmed.includes(":") ? trimmed : `${trimmed}:latest`;
+}
+
+/**
+ * Reads Ollama's `GET /api/ps`, which lists only the models in memory: a model
+ * missing from a well-formed list is one the next request has to load first.
+ */
+export function ollamaModelLoadState(payload: unknown, model: string): ModelLoadState {
+  const models = (payload as { models?: unknown } | null)?.models;
+
+  if (!Array.isArray(models)) {
+    return "unknown";
+  }
+
+  const wanted = ollamaModelKey(model);
+  const found = models.some((entry: { name?: unknown; model?: unknown }) =>
+    [entry?.name, entry?.model].some((name) => typeof name === "string" && ollamaModelKey(name) === wanted)
+  );
+
+  return found ? "loaded" : "not-loaded";
+}
+
+/**
+ * Reads LM Studio's `GET /api/v0/models`, which lists every downloaded model
+ * with a `state`. Unlike Ollama's list, a missing entry says nothing: the id in
+ * the settings may be spelled differently from the one listed there.
+ */
+export function lmStudioModelLoadState(payload: unknown, model: string): ModelLoadState {
+  const data = (payload as { data?: unknown } | null)?.data;
+
+  if (!Array.isArray(data)) {
+    return "unknown";
+  }
+
+  const wanted = model.trim().toLowerCase();
+  const entry = data.find(
+    (candidate: { id?: unknown }) => typeof candidate?.id === "string" && candidate.id.toLowerCase() === wanted
+  ) as { state?: unknown } | undefined;
+
+  if (entry?.state === "loaded") {
+    return "loaded";
+  }
+
+  return entry?.state === "not-loaded" ? "not-loaded" : "unknown";
+}
+
+/**
+ * Asks a local model server whether the chosen model is already loaded, so the
+ * chat can say "loading the model" instead of claiming the model is working
+ * while it is still being read from disk. Never throws: a probe that fails is
+ * "unknown", and the turn goes on as if it had never been asked.
+ */
+export async function probeModelLoadState(settings: AiSettings, signal?: AbortSignal): Promise<ModelLoadState> {
+  if ((settings.provider !== "ollama" && settings.provider !== "lmstudio") || !settings.model.trim()) {
+    return "unknown";
+  }
+
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort();
+  const timer = setTimeout(() => controller.abort(), MODEL_LOAD_PROBE_TIMEOUT_MS);
+
+  signal?.addEventListener("abort", forwardAbort);
+
+  try {
+    assertValidEndpoint(settings.provider, settings.apiUrl, settings.apiKey);
+
+    if (settings.provider === "ollama") {
+      const payload = await getJson(
+        new URL("/api/ps", settings.apiUrl).toString(),
+        controller.signal,
+        bearerAuthHeaders(settings.apiKey)
+      );
+
+      return ollamaModelLoadState(payload, settings.model);
+    }
+
+    const payload = await getJson(
+      new URL("/api/v0/models", settings.apiUrl).toString(),
+      controller.signal,
+      bearerAuthHeaders(settings.apiKey)
+    );
+
+    return lmStudioModelLoadState(payload, settings.model);
+  } catch {
+    return "unknown";
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+/**
+ * Wraps a step's handlers so `onAlive` fires once, on the first chunk of any
+ * kind: text, reasoning or a tool call. That chunk is the first moment the app
+ * knows the model is actually generating. Ollama, for one, sends no response at
+ * all while it loads the model or reads the prompt.
+ */
+export function withFirstSignOfLife(handlers: AiChatStepHandlers, onAlive: () => void): AiChatStepHandlers {
+  let alive = false;
+  const markAlive = () => {
+    if (!alive) {
+      alive = true;
+      onAlive();
+    }
+  };
+
+  return {
+    onText: (chunk) => {
+      markAlive();
+      handlers.onText(chunk);
+    },
+    onThinking: (chunk) => {
+      markAlive();
+      handlers.onThinking(chunk);
+    },
+    onToolCall: (name) => {
+      markAlive();
+      handlers.onToolCall(name);
+    }
+  };
+}
+
+/**
  * Feeds a response body to `onLine`, one text line at a time.
  *
  * Both wire formats this module reads are line-based — OpenAI-compatible SSE

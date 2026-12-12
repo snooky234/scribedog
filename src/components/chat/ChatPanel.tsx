@@ -88,7 +88,13 @@ import { isKnowledgeBaseReady } from "@/lib/ragSearch";
 import { formatBinding } from "@/lib/shortcuts/binding";
 import { useAiSettingsStore } from "@/store/useAiSettingsStore";
 import { assistantDisplayName, useAssistantsStore } from "@/store/useAssistantsStore";
-import { getActiveSession, PLANNING_ACTIVITY, useChatStore } from "@/store/useChatStore";
+import {
+  getActiveSession,
+  MODEL_LOADING_ACTIVITY,
+  MODEL_WAITING_ACTIVITY,
+  PLANNING_ACTIVITY,
+  useChatStore
+} from "@/store/useChatStore";
 import { useAppStore } from "@/store/useAppStore";
 import { useStagedChangesStore } from "@/store/useStagedChangesStore";
 import { useRagSettingsStore } from "@/store/useRagSettingsStore";
@@ -199,7 +205,11 @@ const TOOL_ACTIVITY_KEYS: Record<string, string> = {
   set_reminder: "chat.activityEditing",
   remove_reminder: "chat.activityEditing",
   list_reminders: "chat.activityReadingReminders",
-  [PLANNING_ACTIVITY]: "chat.activityPlanning"
+  [PLANNING_ACTIVITY]: "chat.activityPlanning",
+  // Not tools either: the request is out, the model has not answered yet.
+  // Fixed lines rather than the rotating filler, since these two are known.
+  [MODEL_WAITING_ACTIVITY]: "chat.activityWaitingForModel",
+  [MODEL_LOADING_ACTIVITY]: "chat.activityLoadingModel"
 };
 
 // Shown, one after another, while nothing more specific is known — a model

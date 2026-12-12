@@ -4,12 +4,15 @@ import { defaultAiSettings } from "@/store/useAiSettingsStore";
 
 // planTask/reviewPlan ask the model one extra question; only that call is
 // mocked, so the parsing and the fallbacks around it are the real thing.
-const { generateAiChatStep } = vi.hoisted(() => ({ generateAiChatStep: vi.fn() }));
+const { generateAiChatStep, streamAiChatStep } = vi.hoisted(() => ({
+  generateAiChatStep: vi.fn(),
+  streamAiChatStep: vi.fn()
+}));
 
 vi.mock("@/lib/aiClient", async () => {
   const actual = await vi.importActual<typeof import("@/lib/aiClient")>("@/lib/aiClient");
 
-  return { ...actual, generateAiChatStep };
+  return { ...actual, generateAiChatStep, streamAiChatStep };
 });
 
 const { normalizePlan, parsePlanSteps, planTask, reviewPlan, stepContext, stepOutcome, toolEffect } =
@@ -67,7 +70,7 @@ describe("parsePlanSteps", () => {
 
 describe("planTask", () => {
   it("reads a plain JSON object", async () => {
-    generateAiChatStep.mockResolvedValueOnce(
+    streamAiChatStep.mockResolvedValueOnce(
       answer('{"steps":[{"title":"A","instruction":"a"},{"title":"B","instruction":"b"}]}')
     );
 
@@ -82,7 +85,7 @@ describe("planTask", () => {
   });
 
   it("strips a code fence", async () => {
-    generateAiChatStep.mockResolvedValueOnce(
+    streamAiChatStep.mockResolvedValueOnce(
       answer('```json\n{"steps":[{"title":"A","instruction":"a"},{"title":"B","instruction":"b"}]}\n```')
     );
 
@@ -92,7 +95,7 @@ describe("planTask", () => {
   // Models like to wrap the object in a sentence; recovering the braces beats
   // throwing a usable plan away.
   it("recovers an object embedded in prose", async () => {
-    generateAiChatStep.mockResolvedValueOnce(
+    streamAiChatStep.mockResolvedValueOnce(
       answer('Sure! Here you go: {"steps":[{"title":"A","instruction":"a"},{"title":"B","instruction":"b"}]} Hope that helps.')
     );
 
@@ -100,7 +103,7 @@ describe("planTask", () => {
   });
 
   it("treats an empty list as a single-step request", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
+    streamAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
 
     expect((await planTask(defaultAiSettings, "kürze das", { maxSteps: 15, fileAccess: true, allowDelete: true })).kind).toBe(
       "single"
@@ -109,7 +112,7 @@ describe("planTask", () => {
 
   // One step is not a plan — it is the ordinary turn with an extra round trip.
   it("treats a one-step list as a single-step request", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer('{"steps":[{"title":"A","instruction":"a"}]}'));
+    streamAiChatStep.mockResolvedValueOnce(answer('{"steps":[{"title":"A","instruction":"a"}]}'));
 
     expect((await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true })).kind).toBe("single");
   });
@@ -121,19 +124,19 @@ describe("planTask", () => {
   // two of them, and planning is what splits a two-part request in the first
   // place.
   it("treats an empty answer as single rather than unusable", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer(""));
+    streamAiChatStep.mockResolvedValueOnce(answer(""));
     expect(await planTask(defaultAiSettings, "Tu zwei Dinge", { maxSteps: 15, fileAccess: true, allowDelete: true })).toEqual(
       { kind: "single" }
     );
 
-    generateAiChatStep.mockResolvedValueOnce(answer("   "));
+    streamAiChatStep.mockResolvedValueOnce(answer("   "));
     expect(await planTask(defaultAiSettings, "Tu zwei Dinge", { maxSteps: 15, fileAccess: true, allowDelete: true })).toEqual(
       { kind: "single" }
     );
   });
 
   it("reports unparsable output as unusable", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer("Ich würde das so machen: zuerst …"));
+    streamAiChatStep.mockResolvedValueOnce(answer("Ich würde das so machen: zuerst …"));
 
     expect((await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true })).kind).toBe(
       "unusable"
@@ -142,7 +145,7 @@ describe("planTask", () => {
 
   it("caps the plan at maxSteps", async () => {
     const many = Array.from({ length: 40 }, (_, index) => ({ title: `S${index}`, instruction: "x" }));
-    generateAiChatStep.mockResolvedValueOnce(answer(JSON.stringify({ steps: many })));
+    streamAiChatStep.mockResolvedValueOnce(answer(JSON.stringify({ steps: many })));
 
     const outcome = await planTask(defaultAiSettings, "x", { maxSteps: 6, fileAccess: true, allowDelete: true });
 
@@ -152,7 +155,7 @@ describe("planTask", () => {
   // A failed extra request must never be what the chat reports, and says
   // nothing about whether the model can plan.
   it("falls back to single on a request failure", async () => {
-    generateAiChatStep.mockRejectedValueOnce(new Error("network"));
+    streamAiChatStep.mockRejectedValueOnce(new Error("network"));
 
     expect((await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true })).kind).toBe("single");
   });
@@ -163,10 +166,10 @@ describe("planTask", () => {
   // happen. Seen in a real run against a local 9B model.
   it("tells the planner when deleting is switched off", async () => {
     const question = async (allowDelete: boolean) => {
-      generateAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
+      streamAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
       await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete });
 
-      return generateAiChatStep.mock.calls[generateAiChatStep.mock.calls.length - 1][1].messages[0]
+      return streamAiChatStep.mock.calls[streamAiChatStep.mock.calls.length - 1][1].messages[0]
         .content as string;
     };
 
@@ -180,15 +183,37 @@ describe("planTask", () => {
   });
 
   it("offers the planner no tools at all", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
+    streamAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
 
     await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true });
 
-    expect(generateAiChatStep).toHaveBeenLastCalledWith(
+    expect(streamAiChatStep).toHaveBeenLastCalledWith(
       defaultAiSettings,
       expect.objectContaining({ toolNames: [] }),
+      expect.anything(),
       undefined
     );
+  });
+});
+
+describe("planTask sign of life", () => {
+  // The chat says "planning" only from this callback on; before it, the model
+  // may still be loading.
+  it("reports the first chunk once, and nothing while no chunk has come", async () => {
+    const onAlive = vi.fn();
+
+    streamAiChatStep.mockImplementationOnce(async (_settings, _request, handlers) => {
+      handlers.onThinking("…");
+      handlers.onText('{"steps":[]}');
+      return answer('{"steps":[]}');
+    });
+    await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true }, undefined, onAlive);
+    expect(onAlive).toHaveBeenCalledTimes(1);
+
+    onAlive.mockClear();
+    streamAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
+    await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true }, undefined, onAlive);
+    expect(onAlive).not.toHaveBeenCalled();
   });
 });
 

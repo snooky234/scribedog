@@ -18,7 +18,9 @@ import {
   PLAN_TOOL_NAMES,
   REMINDER_WRITE_TOOL_NAMES,
   STAGING_TOOL_NAMES,
-  stripJsonCodeFence
+  streamAiChatStep,
+  stripJsonCodeFence,
+  withFirstSignOfLife
 } from "@/lib/aiClient";
 import { type AiSettings } from "@/store/useAiSettingsStore";
 
@@ -228,15 +230,21 @@ export type PlanOutcome =
  * A separate request with systemOverride and `toolNames: []` — with no tools
  * offered, the model demonstrably has no way to change anything while planning.
  * A planner that creates files on the side is not a planner.
+ *
+ * Streamed although only the finished text is read: the first chunk is the one
+ * moment the app learns the model has started on the plan, which is when
+ * `onAlive` fires. Before that the model may still be loading, and the chat
+ * should not claim it is planning.
  */
 export async function planTask(
   settings: AiSettings,
   userMessage: string,
   options: { maxSteps: number; fileAccess: boolean; allowDelete: boolean },
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onAlive: () => void = () => {}
 ): Promise<PlanOutcome> {
   try {
-    const step = await generateAiChatStep(
+    const step = await streamAiChatStep(
       settings,
       {
         messages: [
@@ -254,6 +262,7 @@ export async function planTask(
         systemOverride: PLANNER_SYSTEM,
         toolNames: []
       },
+      withFirstSignOfLife({ onText: () => {}, onThinking: () => {}, onToolCall: () => {} }, onAlive),
       signal
     );
 

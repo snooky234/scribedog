@@ -454,8 +454,8 @@
 
 /* A footnote, not a label: quieter than the copy button beside it. */
 .chat-message__speed {
-  color: rgba(var(--text-rgb), 0.3);
-  font-size: 0.66rem;
+  color: rgba(var(--text-rgb), 0.2);
+  font-size: 0.62rem;
   font-variant-numeric: tabular-nums;
 }
 

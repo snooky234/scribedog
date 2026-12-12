@@ -1459,6 +1459,8 @@
     "activitySearchingFiles": "Buscando en las notas …",
     "activityReadingReminders": "Consultando los recordatorios …",
     "activityPlanning": "Planificando los pasos …",
+    "activityWaitingForModel": "Esperando al modelo …",
+    "activityLoadingModel": "Cargando el modelo …",
     "copyMessage": "Copiar mensaje",
     "copied": "Copiado",
     "tokensPerSecond": "{{value}} tokens/s",
