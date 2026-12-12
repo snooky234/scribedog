@@ -682,3 +682,104 @@ describe("streamAiChatStep — read-only assistant", () => {
     expect(body.messages[0].content).toContain("Reading any OTHER note is switched off");
   });
 });
+
+describe("streamAiChatStep — stop", () => {
+  // tauri-plugin-http does not give up on a request still waiting for its
+  // headers, and Ollama sends none before the first token: the stop button
+  // has to end the step without the transport's help.
+  it("rejects at once when stopped before the endpoint has answered", async () => {
+    let cancelled = false;
+    let deliver: (response: Response) => void = () => {};
+    fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (deliver = resolve)));
+
+    const controller = new AbortController();
+    const step = streamAiChatStep(OLLAMA, REQUEST, recorder().handlers, controller.signal);
+    controller.abort();
+
+    await expect(step).rejects.toMatchObject({ name: "AbortError" });
+
+    // A response that arrives after all is closed right away, so the server
+    // stops generating into a connection nobody reads.
+    deliver({
+      ok: true,
+      status: 200,
+      body: { cancel: async () => void (cancelled = true) }
+    } as unknown as Response);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(cancelled).toBe(true);
+  });
+
+  it("ends a read that is waiting on a model that is still thinking", async () => {
+    const encoder = new TextEncoder();
+    let pending: ((result: { done: boolean; value?: Uint8Array }) => void) | null = null;
+    let sent = false;
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      body: {
+        getReader: () => ({
+          read: () => {
+            if (!sent) {
+              sent = true;
+              return Promise.resolve({ done: false, value: encoder.encode('{"message":{"content":"Hal"}}\n') });
+            }
+
+            return new Promise((resolve) => (pending = resolve));
+          },
+          cancel: async () => pending?.({ done: true }),
+          releaseLock: () => {}
+        })
+      }
+    } as unknown as Response);
+
+    const controller = new AbortController();
+    const seen = recorder();
+    const step = streamAiChatStep(OLLAMA, REQUEST, seen.handlers, controller.signal);
+
+    await vi.waitFor(() => expect(pending).not.toBeNull());
+    controller.abort();
+
+    await expect(step).rejects.toMatchObject({ name: "AbortError" });
+    expect(seen.text.join("")).toBe("Hal");
+  });
+});
+
+describe("streamAiChatStep — generation speed", () => {
+  it("takes Ollama's own token count and duration", async () => {
+    fetchMock.mockResolvedValueOnce(
+      streamResponse([
+        '{"message":{"content":"Otters"}}\n',
+        '{"message":{"content":" swim."}}\n',
+        '{"message":{"content":""},"done":true,"eval_count":120,"eval_duration":2000000000}\n'
+      ])
+    );
+
+    const step = await streamAiChatStep(OLLAMA, REQUEST, recorder().handlers);
+
+    expect(step.speed).toEqual({ tokensPerSecond: 60, estimated: false });
+  });
+
+  it("takes llama.cpp's timings from an OpenAI-shaped stream", async () => {
+    fetchMock.mockResolvedValueOnce(
+      streamResponse([
+        'data: {"choices":[{"delta":{"content":"Otters swim."}}]}\n',
+        'data: {"choices":[{"delta":{}}],"timings":{"predicted_n":50,"predicted_ms":1000}}\n',
+        "data: [DONE]\n"
+      ])
+    );
+
+    const step = await streamAiChatStep({ ...OPENAI, provider: "lmstudio", apiUrl: "http://localhost:1234", apiKey: "" }, REQUEST, recorder().handlers);
+
+    expect(step.speed).toEqual({ tokensPerSecond: 50, estimated: false });
+  });
+
+  it("asks OpenAI for the usage of a streamed answer", async () => {
+    fetchMock.mockResolvedValueOnce(streamResponse(['data: {"choices":[{"delta":{"content":"Hi"}}]}\n']));
+
+    await streamAiChatStep(OPENAI, REQUEST, recorder().handlers);
+
+    expect(requestBodyOf(0).stream_options).toEqual({ include_usage: true });
+  });
+});

@@ -1431,7 +1431,11 @@
     "activityWritingFile": "正在准备更改 …",
     "activitySearchingFiles": "正在搜索笔记 …",
     "activityReadingReminders": "正在查看提醒…",
-    "activityPlanning": "正在规划步骤 …"
+    "activityPlanning": "正在规划步骤 …",
+    "copyMessage": "复制消息",
+    "copied": "已复制",
+    "tokensPerSecond": "{{value}} 词元/秒",
+    "tokensPerSecondEstimatedTitle": "估算值：该服务商不返回词元数量，此数值根据文本长度推算。"
   },
   "manuscript": {
     "chapterLabelTemplate": "第 {number} 章",

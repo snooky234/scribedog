@@ -5,6 +5,7 @@ import {
   Bell,
   Brain,
   Check,
+  Copy,
   Eye,
   FileText,
   Image as ImageIcon,
@@ -73,7 +74,9 @@ import {
   vaultPathKey,
   type StagedChange
 } from "@/lib/chat/vaultStaging";
+import { formatTokensPerSecond, type GenerationSpeed } from "@/lib/chat/generationSpeed";
 import { renderChatMarkdown } from "@/lib/chat/renderMarkdown";
+import { writeClipboardText } from "@/lib/editor/selectionClipboard";
 import {
   FILE_LINK_DRAG_MIME,
   getDraggedVaultFilePaths,
@@ -382,6 +385,56 @@ function ToolStatusLine({ toolName, isError }: { toolName: string; isError: bool
 type AssistantChatMessage = Extract<AiChatMessage, { role: "assistant" }>;
 
 /**
+ * The line under a bubble: the generation speed of a reply and a button that
+ * copies the message. What it copies is the message as written, so for a
+ * reply that is its markdown source, not the rendered HTML: pasted into a
+ * note it turns back into the same headings and lists.
+ */
+function MessageMeta({ content, speed }: { content: string; speed?: GenerationSpeed }) {
+  const { t, i18n: i18nInstance } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copy = async () => {
+    if (await writeClipboardText(content)) {
+      setCopied(true);
+    }
+  };
+
+  return (
+    <div className="chat-message__meta">
+      {speed ? (
+        <span
+          className="chat-message__speed"
+          title={speed.estimated ? t("chat.tokensPerSecondEstimatedTitle") : undefined}
+        >
+          {t("chat.tokensPerSecond", {
+            value: `${speed.estimated ? "≈ " : ""}${formatTokensPerSecond(speed.tokensPerSecond, i18nInstance.language)}`
+          })}
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className="chat-message__copy"
+        title={copied ? t("chat.copied") : t("chat.copyMessage")}
+        aria-label={copied ? t("chat.copied") : t("chat.copyMessage")}
+        onClick={() => void copy()}
+      >
+        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+      </button>
+    </div>
+  );
+}
+
+/**
  * The notes an answer was assembled from, listed under it and clickable.
  *
  * This is the counterpart to letting the agent read files the user never
@@ -493,6 +546,8 @@ function AssistantMessage({
         onClick={handleAnswerClick}
         dangerouslySetInnerHTML={{ __html: renderChatMarkdown(message.content) }}
       />
+
+      <MessageMeta content={message.content} speed={message.speed} />
 
       {/* The reply was text the user had asked to have written, and it went
           into the document as a proposal once the turn had ended — without a
@@ -1538,6 +1593,7 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
                 </div>
               ) : null}
               <div className="chat-message__bubble">{message.content}</div>
+              <MessageMeta content={message.content} />
             </div>
           );
         })}

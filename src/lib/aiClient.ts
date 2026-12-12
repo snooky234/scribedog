@@ -1,6 +1,7 @@
 import { platform } from "@/platform";
 
 import i18n, { getCurrentLanguageEnglishName } from "@/i18n";
+import { createSpeedMeter, type GenerationSpeed } from "@/lib/chat/generationSpeed";
 import { recoverInlineToolCall } from "@/lib/chat/inlineToolCalls";
 import { isLoopbackHttpUrl, isPrivateNetworkHttpUrl } from "@/lib/networkAddress";
 import { type AiProvider, type AiSettings, type AiThinkingMode } from "@/store/useAiSettingsStore";
@@ -484,13 +485,57 @@ const LOCAL_ENDPOINT_ORIGIN = "http://localhost";
 type HttpFetchInit = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
 
 async function httpFetch(url: string, init: HttpFetchInit): Promise<Response> {
-  if (!isLocalApiUrl(url)) {
-    return platform.http.fetch(url, init);
+  const request = isLocalApiUrl(url)
+    ? platform.http.fetch(url, { ...init, headers: { ...init.headers, Origin: LOCAL_ENDPOINT_ORIGIN } })
+    : platform.http.fetch(url, init);
+
+  return abortableResponse(request, init.signal ?? undefined);
+}
+
+function abortError(): Error {
+  return new DOMException("The operation was aborted.", "AbortError");
+}
+
+/**
+ * The response, or an AbortError the moment the signal fires, whether or not
+ * the transport has noticed. tauri-plugin-http does not reliably give up on a
+ * request that is still waiting for its response headers, and Ollama sends
+ * none until the first token exists: a model that is loading or reading a
+ * long prompt kept the turn alive for minutes after the user pressed stop.
+ * A response that turns up after all is cancelled at once, which closes the
+ * connection and so tells the server to stop generating.
+ */
+function abortableResponse(request: Promise<Response>, signal: AbortSignal | undefined): Promise<Response> {
+  if (!signal) {
+    return request;
   }
 
-  return platform.http.fetch(url, {
-    ...init,
-    headers: { ...init.headers, Origin: LOCAL_ENDPOINT_ORIGIN }
+  if (signal.aborted) {
+    void request.then((response) => response.body?.cancel().catch(() => {})).catch(() => {});
+    return Promise.reject(abortError());
+  }
+
+  return new Promise<Response>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+
+    signal.addEventListener("abort", onAbort, { once: true });
+
+    request.then(
+      (response) => {
+        signal.removeEventListener("abort", onAbort);
+
+        if (signal.aborted) {
+          void response.body?.cancel().catch(() => {});
+          return;
+        }
+
+        resolve(response);
+      },
+      (error: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(signal.aborted ? abortError() : error);
+      }
+    );
   });
 }
 
@@ -616,14 +661,33 @@ export async function fetchAvailableModels(
  * parsing chunks directly drops tokens. Kept in one place so the streaming
  * paths cannot drift apart in how they cut the stream up.
  */
-async function forEachStreamLine(response: Response, onLine: (line: string) => void): Promise<void> {
+async function forEachStreamLine(
+  response: Response,
+  onLine: (line: string) => void,
+  signal?: AbortSignal
+): Promise<void> {
   const reader = response.body!.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
 
+  // Same reasoning as abortableResponse: a read waiting on a model that is
+  // still thinking must end on stop, not on the model's next token.
+  const cancelOnAbort = () => {
+    void reader.cancel().catch(() => {});
+  };
+  signal?.addEventListener("abort", cancelOnAbort, { once: true });
+
   try {
     while (true) {
+      if (signal?.aborted) {
+        throw abortError();
+      }
+
       const { done, value } = await reader.read();
+
+      if (signal?.aborted) {
+        throw abortError();
+      }
 
       if (done) {
         break;
@@ -645,6 +709,7 @@ async function forEachStreamLine(response: Response, onLine: (line: string) => v
       onLine(buffer);
     }
   } finally {
+    signal?.removeEventListener("abort", cancelOnAbort);
     reader.releaseLock();
   }
 }
@@ -767,7 +832,7 @@ async function streamJsonLines(
       const finalContent = extractDoneContent(parsed) ?? splitter.raw();
       handlers.onFinal?.(stripThinkingBlocks(finalContent));
     }
-  });
+  }, signal);
 
   return splitter.answer();
 }
@@ -1122,7 +1187,7 @@ async function consumeAnthropicStream(
     } else if (delta?.type === "thinking_delta" && delta.thinking) {
       handlers.onThinking?.(delta.thinking);
     }
-  });
+  }, signal);
 
   return stripThinkingBlocks(fullContent);
 }
@@ -1352,6 +1417,9 @@ export type AiChatMessage =
       // as clickable sources under the reply — an answer assembled from files
       // the user did not open is only trustworthy if they can see which ones.
       sources?: VaultSourceRef[];
+      // How fast this reply was generated, shown under it (persisted). Only
+      // on replies that were streamed; see src/lib/chat/generationSpeed.ts.
+      speed?: GenerationSpeed;
     }
   | {
       role: "tool";
@@ -2766,6 +2834,9 @@ export type AiChatStep = {
   // conversation instead of paying for the same rejection once per step — see
   // sendMessage in src/store/useChatStore.ts.
   imagesDropped?: boolean;
+  // How fast the step's output was generated (see src/lib/chat/generationSpeed.ts).
+  // Absent where nothing could be measured, e.g. the non-streaming fallback.
+  speed?: GenerationSpeed;
 };
 
 // --- Models without vision ---------------------------------------------------
@@ -3144,10 +3215,14 @@ async function consumeChatStepStream(
       throw new Error(i18n.t("aiClient.invalidResponse"));
     }
 
-    await forEachStreamLine(response, (line) => {
-      armDeadline();
-      onLine(line);
-    });
+    await forEachStreamLine(
+      response,
+      (line) => {
+        armDeadline();
+        onLine(line);
+      },
+      controller.signal
+    );
   } catch (error) {
     if (stalled) {
       throw new Error(i18n.t("aiClient.requestTimeout", { seconds: Math.round(REQUEST_TIMEOUT_MS / 1000) }));
@@ -3168,6 +3243,7 @@ async function streamAnthropicChatStep(
 ): Promise<AiChatStep> {
   const splitter = createThinkingSplitter({ onChunk: handlers.onText, onThinking: handlers.onThinking });
   const tools = createToolCallBuffer(handlers.onToolCall);
+  const meter = createSpeedMeter();
   let currentEventType = "";
 
   await consumeChatStepStream(
@@ -3212,6 +3288,18 @@ async function streamAnthropicChatStep(
         return;
       }
 
+      // The final count of generated tokens arrives with the closing
+      // message_delta, after the last content block.
+      if (currentEventType === "message_delta") {
+        const usage = parsed.usage as { output_tokens?: unknown } | undefined;
+
+        if (typeof usage?.output_tokens === "number") {
+          meter.reportUsage(usage.output_tokens);
+        }
+
+        return;
+      }
+
       if (currentEventType !== "content_block_delta") {
         return;
       }
@@ -3221,16 +3309,23 @@ async function streamAnthropicChatStep(
         | undefined;
 
       if (delta?.type === "text_delta" && delta.text) {
+        meter.output(delta.text);
         splitter.push(delta.text);
       } else if (delta?.type === "thinking_delta" && delta.thinking) {
+        meter.output(delta.thinking);
         handlers.onThinking(delta.thinking);
       } else if (delta?.type === "input_json_delta" && typeof delta.partial_json === "string") {
+        meter.output(delta.partial_json);
         tools.appendArguments(index, delta.partial_json);
       }
     }
   );
 
-  return { text: splitter.answer(), toolCalls: tools.toToolCalls() };
+  return withSpeed({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result());
+}
+
+function withSpeed(step: AiChatStep, speed: GenerationSpeed | null): AiChatStep {
+  return speed ? { ...step, speed } : step;
 }
 
 async function streamOllamaChatStep(
@@ -3244,6 +3339,7 @@ async function streamOllamaChatStep(
   // Ollama sends whole tool calls and numbers none of them, so the buffer's
   // slots are handed out in arrival order.
   let nextIndex = 0;
+  const meter = createSpeedMeter();
 
   await consumeChatStepStream(
     new URL("/api/chat", settings.apiUrl).toString(),
@@ -3265,15 +3361,28 @@ async function streamOllamaChatStep(
           }
         | undefined;
 
+      // The closing line carries Ollama's own measurement: tokens generated
+      // and the time spent generating them, in nanoseconds.
+      if (parsed.done === true && typeof parsed.eval_count === "number") {
+        meter.reportUsage(
+          parsed.eval_count,
+          typeof parsed.eval_duration === "number" ? parsed.eval_duration / 1e6 : undefined
+        );
+      }
+
       if (message?.thinking) {
+        meter.output(message.thinking);
         handlers.onThinking(message.thinking);
       }
 
       if (message?.content) {
+        meter.output(message.content);
         splitter.push(message.content);
       }
 
       for (const call of message?.tool_calls ?? []) {
+        meter.output(call.function?.name ?? "");
+
         const index = nextIndex;
         nextIndex += 1;
 
@@ -3283,7 +3392,7 @@ async function streamOllamaChatStep(
     }
   );
 
-  return { text: splitter.answer(), toolCalls: tools.toToolCalls() };
+  return withSpeed({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result());
 }
 
 async function streamOpenAiCompatibleChatStep(
@@ -3297,7 +3406,15 @@ async function streamOpenAiCompatibleChatStep(
 
   const url = new URL("/v1/chat/completions", settings.apiUrl).toString();
   const headers = buildOpenAiCompatibleAuthHeaders(settings);
-  const body = { ...openAiCompatibleChatStepBody(settings, request), stream: true };
+  const body: Record<string, unknown> = {
+    ...openAiCompatibleChatStepBody(settings, request),
+    stream: true,
+    // OpenAI sends the token count of a streamed answer only when asked. Not
+    // sent to the other OpenAI-shaped backends: some reject fields they do not
+    // know, and most of them (llama.cpp, Mistral) report usage unasked.
+    ...(settings.provider === "openai" ? { stream_options: { include_usage: true } } : {})
+  };
+  const meter = createSpeedMeter();
 
   const onLine = (line: string) => {
     const parsed = parseStreamLinePayload(line);
@@ -3305,6 +3422,8 @@ async function streamOpenAiCompatibleChatStep(
     if (!parsed) {
       return;
     }
+
+    readOpenAiCompatibleUsage(parsed, meter);
 
     const choice = (
       parsed.choices as
@@ -3333,10 +3452,12 @@ async function streamOpenAiCompatibleChatStep(
     const thinking = delta?.reasoning_content ?? delta?.reasoning;
 
     if (thinking) {
+      meter.output(thinking);
       handlers.onThinking(thinking);
     }
 
     if (delta?.content) {
+      meter.output(delta.content);
       splitter.push(delta.content);
     }
 
@@ -3350,6 +3471,7 @@ async function streamOpenAiCompatibleChatStep(
       const args = call.function?.arguments;
 
       if (typeof args === "string") {
+        meter.output(args);
         tools.appendArguments(index, args);
       } else if (args !== undefined) {
         tools.setArguments(index, args);
@@ -3370,7 +3492,27 @@ async function streamOpenAiCompatibleChatStep(
     await consumeChatStepStream(url, { ...body, reasoning_effort: "none" }, headers, signal, onLine);
   }
 
-  return { text: splitter.answer(), toolCalls: tools.toToolCalls() };
+  return withSpeed({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result());
+}
+
+/**
+ * Token counts in an OpenAI-shaped stream: `usage` (OpenAI on request, Mistral,
+ * LM Studio, recent llama.cpp) on the last chunk, and llama.cpp's own
+ * `timings`, which also carry the generation time and so win where present.
+ */
+function readOpenAiCompatibleUsage(parsed: Record<string, unknown>, meter: ReturnType<typeof createSpeedMeter>) {
+  const timings = parsed.timings as { predicted_n?: unknown; predicted_ms?: unknown } | undefined;
+
+  if (typeof timings?.predicted_n === "number" && typeof timings.predicted_ms === "number") {
+    meter.reportUsage(timings.predicted_n, timings.predicted_ms);
+    return;
+  }
+
+  const usage = parsed.usage as { completion_tokens?: unknown } | undefined | null;
+
+  if (typeof usage?.completion_tokens === "number") {
+    meter.reportUsage(usage.completion_tokens);
+  }
 }
 
 /**

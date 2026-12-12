@@ -1446,7 +1446,11 @@
     "activityWritingFile": "Готовит изменение …",
     "activitySearchingFiles": "Ищет по заметкам …",
     "activityReadingReminders": "Просматривает напоминания …",
-    "activityPlanning": "Планирует шаги …"
+    "activityPlanning": "Планирует шаги …",
+    "copyMessage": "Копировать сообщение",
+    "copied": "Скопировано",
+    "tokensPerSecond": "{{value}} токенов/с",
+    "tokensPerSecondEstimatedTitle": "Оценка: этот провайдер не сообщает число токенов, значение рассчитано по длине текста."
   },
   "manuscript": {
     "chapterLabelTemplate": "Глава {number}",

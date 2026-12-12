@@ -1431,7 +1431,11 @@
     "activityWritingFile": "変更を準備しています …",
     "activitySearchingFiles": "ノートを検索しています …",
     "activityReadingReminders": "リマインダーを確認中…",
-    "activityPlanning": "手順を考えています …"
+    "activityPlanning": "手順を考えています …",
+    "copyMessage": "メッセージをコピー",
+    "copied": "コピーしました",
+    "tokensPerSecond": "{{value}} トークン/秒",
+    "tokensPerSecondEstimatedTitle": "推定値: このプロバイダーはトークン数を返さないため、テキストの長さから算出しています。"
   },
   "manuscript": {
     "chapterLabelTemplate": "第 {number} 章",

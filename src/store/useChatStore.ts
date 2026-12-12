@@ -997,6 +997,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             const index = appendMessage({
               role: "assistant",
               content: step.text,
+              ...(step.speed ? { speed: step.speed } : {}),
               // The notes this turn actually looked at, listed under the answer.
               ...(turnSources.length > 0 ? { sources: turnSources } : {})
             });
@@ -1012,6 +1013,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             role: "assistant",
             content: step.text,
             toolCalls: step.toolCalls,
+            ...(step.speed ? { speed: step.speed } : {}),
             // The model's own call is the signal; the button appears on the very
             // message whose text it flagged. Redundant next to a proposal it made
             // in the same turn, which rule 9 tells it not to do — but a model that
@@ -1369,7 +1371,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
         flushTimer = null;
       }
 
-      activeAbortController = null;
+      // Only our own: a turn that winds down late must not take the stop
+      // button away from the one that started after it.
+      if (activeAbortController === abortController) {
+        activeAbortController = null;
+      }
+
       persist(get());
     }
   },

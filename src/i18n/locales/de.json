@@ -1432,7 +1432,11 @@
     "activityWritingFile": "Bereitet eine Änderung vor …",
     "activitySearchingFiles": "Durchsucht die Notizen …",
     "activityReadingReminders": "Sieht die Erinnerungen durch …",
-    "activityPlanning": "Plant die Schritte …"
+    "activityPlanning": "Plant die Schritte …",
+    "copyMessage": "Nachricht kopieren",
+    "copied": "Kopiert",
+    "tokensPerSecond": "{{value}} Token/s",
+    "tokensPerSecondEstimatedTitle": "Geschätzt: Dieser Anbieter meldet keine Token-Zahl, der Wert ist aus der Textlänge hochgerechnet."
   },
   "manuscript": {
     "chapterLabelTemplate": "Kapitel {number}",

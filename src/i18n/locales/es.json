@@ -1432,7 +1432,11 @@
     "activityWritingFile": "Preparando un cambio …",
     "activitySearchingFiles": "Buscando en las notas …",
     "activityReadingReminders": "Consultando los recordatorios …",
-    "activityPlanning": "Planificando los pasos …"
+    "activityPlanning": "Planificando los pasos …",
+    "copyMessage": "Copiar mensaje",
+    "copied": "Copiado",
+    "tokensPerSecond": "{{value}} tokens/s",
+    "tokensPerSecondEstimatedTitle": "Estimado: este proveedor no informa del número de tokens, el valor se calcula a partir de la longitud del texto."
   },
   "manuscript": {
     "chapterLabelTemplate": "Capítulo {number}",

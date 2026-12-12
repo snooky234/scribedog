@@ -3,6 +3,7 @@ import { exists, mkdir, readTextFile, writeTextFile } from "@/platform/vaultFs";
 
 import type { AiChatMessage, AiChatRole, ChatUserAction, ToolCall } from "@/lib/aiClient";
 import { normalizePlan, type PlanStep } from "@/lib/chat/agentPlan";
+import type { GenerationSpeed } from "@/lib/chat/generationSpeed";
 import { userMetaDirPath } from "@/lib/userMeta";
 
 export type ChatSession = {
@@ -72,6 +73,7 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
     suggestsEdit?: unknown;
     proposedEdit?: unknown;
     retryable?: unknown;
+    speed?: unknown;
   };
 
   if (typeof candidate.role !== "string" || !(CHAT_ROLES as string[]).includes(candidate.role)) {
@@ -105,6 +107,8 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
       ? candidate.toolCalls.map(normalizeToolCall).filter((call): call is ToolCall => call !== null)
       : undefined;
 
+    const speed = normalizeSpeed(candidate.speed);
+
     // A session written before the flags existed simply has none — its replies
     // reopen without an "apply" button, which is the safe default.
     return {
@@ -112,7 +116,8 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
       content: candidate.content,
       ...(toolCalls && toolCalls.length > 0 ? { toolCalls } : {}),
       ...(candidate.suggestsEdit === true ? { suggestsEdit: true } : {}),
-      ...(candidate.proposedEdit === true ? { proposedEdit: true } : {})
+      ...(candidate.proposedEdit === true ? { proposedEdit: true } : {}),
+      ...(speed ? { speed } : {})
     };
   }
 
@@ -148,6 +153,18 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
     ...(imagePaths && imagePaths.length > 0 ? { imagePaths } : {}),
     ...(attachedFileNames && attachedFileNames.length > 0 ? { attachedFileNames } : {})
   };
+}
+
+function normalizeSpeed(raw: unknown): GenerationSpeed | undefined {
+  if (typeof raw !== "object" || raw === null) {
+    return undefined;
+  }
+
+  const { tokensPerSecond, estimated } = raw as { tokensPerSecond?: unknown; estimated?: unknown };
+
+  return typeof tokensPerSecond === "number" && Number.isFinite(tokensPerSecond) && tokensPerSecond > 0
+    ? { tokensPerSecond, estimated: estimated === true }
+    : undefined;
 }
 
 function normalizeSession(raw: unknown): ChatSession | null {

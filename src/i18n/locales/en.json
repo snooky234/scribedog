@@ -1432,7 +1432,11 @@
     "activityWritingFile": "Preparing a change …",
     "activitySearchingFiles": "Searching the notes …",
     "activityReadingReminders": "Looking up the reminders …",
-    "activityPlanning": "Planning the steps …"
+    "activityPlanning": "Planning the steps …",
+    "copyMessage": "Copy message",
+    "copied": "Copied",
+    "tokensPerSecond": "{{value}} tokens/s",
+    "tokensPerSecondEstimatedTitle": "Estimated: this provider reports no token count, so the value is extrapolated from the text length."
   },
   "manuscript": {
     "chapterLabelTemplate": "Chapter {number}",

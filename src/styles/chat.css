@@ -439,6 +439,55 @@
   }
 }
 
+/* Speed and copy button under a bubble, flush with its right edge. Quiet until
+   the message is hovered, so a long transcript is not a column of icons. */
+.chat-message__meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  align-self: stretch;
+  gap: 0.5rem;
+  margin-top: -0.1rem;
+  color: rgba(var(--text-rgb), 0.45);
+  font-size: 0.72rem;
+}
+
+/* A footnote, not a label: quieter than the copy button beside it. */
+.chat-message__speed {
+  color: rgba(var(--text-rgb), 0.3);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-message__copy {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  border-radius: 0.3rem;
+  background: transparent;
+  padding: 0.15rem;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.chat-message:hover .chat-message__copy,
+.chat-message__copy:focus-visible {
+  opacity: 1;
+}
+
+.chat-message__copy:hover {
+  background: rgba(var(--overlay-rgb), 0.08);
+  color: rgba(var(--text-rgb), 0.85);
+}
+
+@media (hover: none) {
+  .chat-message__copy {
+    opacity: 1;
+  }
+}
+
 .chat-message__insert {
   display: inline-flex;
   align-items: center;
