@@ -1436,7 +1436,24 @@
     "copyMessage": "Nachricht kopieren",
     "copied": "Kopiert",
     "tokensPerSecond": "{{value}} Token/s",
-    "tokensPerSecondEstimatedTitle": "Geschätzt: Dieser Anbieter meldet keine Token-Zahl, der Wert ist aus der Textlänge hochgerechnet."
+    "tokensPerSecondEstimatedTitle": "Geschätzt: Dieser Anbieter meldet keine Token-Zahl, der Wert ist aus der Textlänge hochgerechnet.",
+    "context": {
+      "short": "Kontext: {{percent}} % belegt ({{used}} von {{limit}} Token)",
+      "none": "Kontext: noch keine Anfrage ({{limit}} Token verfügbar)",
+      "title": "Kontextfenster",
+      "used": "Belegt",
+      "request": "Letzte Anfrage",
+      "answer": "Letzte Antwort",
+      "free": "Frei",
+      "limit": "Kontextlänge",
+      "sourceReported": "Token-Zahlen, wie das Modell sie nach dem letzten Schritt gemeldet hat.",
+      "sourceEstimated": "Aus der Textlänge geschätzt: Dieser Anbieter meldet keine Token-Zahlen.",
+      "dropped_one": "{{count}} ältere Nachricht wird nicht mehr an das Modell geschickt. Der Verlauf hier bleibt vollständig.",
+      "dropped_other": "{{count}} ältere Nachrichten werden nicht mehr an das Modell geschickt. Der Verlauf hier bleibt vollständig.",
+      "nearlyFull": "Fast voll: Bald werden ältere Nachrichten nicht mehr mitgeschickt. Ein neuer Chat beginnt mit leerem Fenster.",
+      "noneDetail": "Wird nach der ersten Antwort in diesem Chat angezeigt.",
+      "settingHint": "Die Kontextlänge stellst du in den KI-Einstellungen ein."
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "Kapitel {number}",

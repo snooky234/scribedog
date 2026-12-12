@@ -1436,7 +1436,25 @@
     "copyMessage": "Copier le message",
     "copied": "Copié",
     "tokensPerSecond": "{{value}} tokens/s",
-    "tokensPerSecondEstimatedTitle": "Estimation : ce fournisseur ne communique pas le nombre de tokens, la valeur est extrapolée à partir de la longueur du texte."
+    "tokensPerSecondEstimatedTitle": "Estimation : ce fournisseur ne communique pas le nombre de tokens, la valeur est extrapolée à partir de la longueur du texte.",
+    "context": {
+      "short": "Contexte : {{percent}} % utilisé ({{used}} sur {{limit}} jetons)",
+      "none": "Contexte : aucune requête pour l'instant ({{limit}} jetons disponibles)",
+      "title": "Fenêtre de contexte",
+      "used": "Utilisé",
+      "request": "Dernière requête",
+      "answer": "Dernière réponse",
+      "free": "Libre",
+      "limit": "Longueur de contexte",
+      "sourceReported": "Nombre de jetons tel que le modèle l'a indiqué après la dernière étape.",
+      "sourceEstimated": "Estimé d'après la longueur du texte : ce fournisseur n'indique pas le nombre de jetons.",
+      "dropped_one": "{{count}} ancien message n'est plus envoyé au modèle. L'historique ici reste complet.",
+      "dropped_many": "{{count}} anciens messages ne sont plus envoyés au modèle. L'historique ici reste complet.",
+      "dropped_other": "{{count}} anciens messages ne sont plus envoyés au modèle. L'historique ici reste complet.",
+      "nearlyFull": "Presque plein : les anciens messages ne seront bientôt plus envoyés. Un nouveau chat commence avec une fenêtre vide.",
+      "noneDetail": "Affiché après la première réponse dans ce chat.",
+      "settingHint": "La longueur de contexte se règle dans les paramètres IA."
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "Chapitre {number}",

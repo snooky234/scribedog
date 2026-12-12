@@ -1435,7 +1435,23 @@
     "copyMessage": "复制消息",
     "copied": "已复制",
     "tokensPerSecond": "{{value}} 词元/秒",
-    "tokensPerSecondEstimatedTitle": "估算值：该服务商不返回词元数量，此数值根据文本长度推算。"
+    "tokensPerSecondEstimatedTitle": "估算值：该服务商不返回词元数量，此数值根据文本长度推算。",
+    "context": {
+      "short": "上下文：已用 {{percent}} %（{{used}} / {{limit}} 个 token）",
+      "none": "上下文：尚无请求（可用 {{limit}} 个 token）",
+      "title": "上下文窗口",
+      "used": "已用",
+      "request": "上次请求",
+      "answer": "上次回答",
+      "free": "剩余",
+      "limit": "上下文长度",
+      "sourceReported": "模型在上一步之后报告的 token 数。",
+      "sourceEstimated": "根据文本长度估算：此提供商不报告 token 数。",
+      "dropped_other": "{{count}} 条较早的消息不再发送给模型。此处的记录仍然完整。",
+      "nearlyFull": "快满了：较早的消息很快将不再发送。新对话从空窗口开始。",
+      "noneDetail": "在此对话的第一条回答之后显示。",
+      "settingHint": "上下文长度可在 AI 设置中调整。"
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "第 {number} 章",

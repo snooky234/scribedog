@@ -1,6 +1,7 @@
 import { platform } from "@/platform";
 
 import i18n, { getCurrentLanguageEnglishName } from "@/i18n";
+import { createContextMeter, estimateRequestTokens, type ContextMeter, type ContextUsage } from "@/lib/chat/contextUsage";
 import { createSpeedMeter, type GenerationSpeed } from "@/lib/chat/generationSpeed";
 import { recoverInlineToolCall } from "@/lib/chat/inlineToolCalls";
 import { isLoopbackHttpUrl, isPrivateNetworkHttpUrl } from "@/lib/networkAddress";
@@ -1420,6 +1421,9 @@ export type AiChatMessage =
       // How fast this reply was generated, shown under it (persisted). Only
       // on replies that were streamed; see src/lib/chat/generationSpeed.ts.
       speed?: GenerationSpeed;
+      // How full the model's context window was after this step (persisted),
+      // read by the ring in the chat panel; see src/lib/chat/contextUsage.ts.
+      context?: ContextUsage;
     }
   | {
       role: "tool";
@@ -2837,6 +2841,8 @@ export type AiChatStep = {
   // How fast the step's output was generated (see src/lib/chat/generationSpeed.ts).
   // Absent where nothing could be measured, e.g. the non-streaming fallback.
   speed?: GenerationSpeed;
+  // The step's request plus its answer, in tokens (see src/lib/chat/contextUsage.ts).
+  context?: ContextUsage;
 };
 
 // --- Models without vision ---------------------------------------------------
@@ -3244,11 +3250,13 @@ async function streamAnthropicChatStep(
   const splitter = createThinkingSplitter({ onChunk: handlers.onText, onThinking: handlers.onThinking });
   const tools = createToolCallBuffer(handlers.onToolCall);
   const meter = createSpeedMeter();
+  const body = { ...anthropicChatStepBody(settings, request), stream: true };
+  const context = createContextMeter(estimateRequestTokens(body));
   let currentEventType = "";
 
   await consumeChatStepStream(
     new URL("/v1/messages", settings.apiUrl).toString(),
-    { ...anthropicChatStepBody(settings, request), stream: true },
+    body,
     anthropicAuthHeaders(settings.apiKey),
     signal,
     (line) => {
@@ -3278,6 +3286,24 @@ async function streamAnthropicChatStep(
       // arguments come in under the index of the block that opened it.
       const index = typeof parsed.index === "number" ? parsed.index : 0;
 
+      // The size of the request arrives first, with message_start. Cached
+      // prefix tokens are counted separately there but sit in the window all
+      // the same.
+      if (currentEventType === "message_start") {
+        const usage = (parsed.message as { usage?: Record<string, unknown> } | undefined)?.usage;
+        const count = (value: unknown) => (typeof value === "number" ? value : 0);
+
+        if (usage) {
+          context.reportPrompt(
+            count(usage.input_tokens) +
+              count(usage.cache_creation_input_tokens) +
+              count(usage.cache_read_input_tokens)
+          );
+        }
+
+        return;
+      }
+
       if (currentEventType === "content_block_start") {
         const block = parsed.content_block as { type?: string; id?: string; name?: string } | undefined;
 
@@ -3295,6 +3321,7 @@ async function streamAnthropicChatStep(
 
         if (typeof usage?.output_tokens === "number") {
           meter.reportUsage(usage.output_tokens);
+          context.reportOutput(usage.output_tokens);
         }
 
         return;
@@ -3310,22 +3337,25 @@ async function streamAnthropicChatStep(
 
       if (delta?.type === "text_delta" && delta.text) {
         meter.output(delta.text);
+        context.output(delta.text);
         splitter.push(delta.text);
       } else if (delta?.type === "thinking_delta" && delta.thinking) {
         meter.output(delta.thinking);
+        context.output(delta.thinking);
         handlers.onThinking(delta.thinking);
       } else if (delta?.type === "input_json_delta" && typeof delta.partial_json === "string") {
         meter.output(delta.partial_json);
+        context.output(delta.partial_json);
         tools.appendArguments(index, delta.partial_json);
       }
     }
   );
 
-  return withSpeed({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result());
+  return withMeasurements({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result(), context);
 }
 
-function withSpeed(step: AiChatStep, speed: GenerationSpeed | null): AiChatStep {
-  return speed ? { ...step, speed } : step;
+function withMeasurements(step: AiChatStep, speed: GenerationSpeed | null, context: ContextMeter): AiChatStep {
+  return { ...step, ...(speed ? { speed } : {}), context: context.result() };
 }
 
 async function streamOllamaChatStep(
@@ -3340,10 +3370,12 @@ async function streamOllamaChatStep(
   // slots are handed out in arrival order.
   let nextIndex = 0;
   const meter = createSpeedMeter();
+  const body = { ...ollamaChatStepBody(settings, request), stream: true };
+  const context = createContextMeter(estimateRequestTokens(body));
 
   await consumeChatStepStream(
     new URL("/api/chat", settings.apiUrl).toString(),
-    { ...ollamaChatStepBody(settings, request), stream: true },
+    body,
     bearerAuthHeaders(settings.apiKey),
     signal,
     (line) => {
@@ -3368,20 +3400,28 @@ async function streamOllamaChatStep(
           parsed.eval_count,
           typeof parsed.eval_duration === "number" ? parsed.eval_duration / 1e6 : undefined
         );
+        context.reportOutput(parsed.eval_count);
+      }
+
+      if (parsed.done === true && typeof parsed.prompt_eval_count === "number") {
+        context.reportPrompt(parsed.prompt_eval_count);
       }
 
       if (message?.thinking) {
         meter.output(message.thinking);
+        context.output(message.thinking);
         handlers.onThinking(message.thinking);
       }
 
       if (message?.content) {
         meter.output(message.content);
+        context.output(message.content);
         splitter.push(message.content);
       }
 
       for (const call of message?.tool_calls ?? []) {
         meter.output(call.function?.name ?? "");
+        context.output(JSON.stringify(call.function ?? {}));
 
         const index = nextIndex;
         nextIndex += 1;
@@ -3392,7 +3432,7 @@ async function streamOllamaChatStep(
     }
   );
 
-  return withSpeed({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result());
+  return withMeasurements({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result(), context);
 }
 
 async function streamOpenAiCompatibleChatStep(
@@ -3415,6 +3455,7 @@ async function streamOpenAiCompatibleChatStep(
     ...(settings.provider === "openai" ? { stream_options: { include_usage: true } } : {})
   };
   const meter = createSpeedMeter();
+  const context = createContextMeter(estimateRequestTokens(body));
 
   const onLine = (line: string) => {
     const parsed = parseStreamLinePayload(line);
@@ -3423,7 +3464,7 @@ async function streamOpenAiCompatibleChatStep(
       return;
     }
 
-    readOpenAiCompatibleUsage(parsed, meter);
+    readOpenAiCompatibleUsage(parsed, meter, context);
 
     const choice = (
       parsed.choices as
@@ -3453,11 +3494,13 @@ async function streamOpenAiCompatibleChatStep(
 
     if (thinking) {
       meter.output(thinking);
+      context.output(thinking);
       handlers.onThinking(thinking);
     }
 
     if (delta?.content) {
       meter.output(delta.content);
+      context.output(delta.content);
       splitter.push(delta.content);
     }
 
@@ -3472,8 +3515,10 @@ async function streamOpenAiCompatibleChatStep(
 
       if (typeof args === "string") {
         meter.output(args);
+        context.output(args);
         tools.appendArguments(index, args);
       } else if (args !== undefined) {
+        context.output(JSON.stringify(args));
         tools.setArguments(index, args);
       }
     });
@@ -3492,23 +3537,37 @@ async function streamOpenAiCompatibleChatStep(
     await consumeChatStepStream(url, { ...body, reasoning_effort: "none" }, headers, signal, onLine);
   }
 
-  return withSpeed({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result());
+  return withMeasurements({ text: splitter.answer(), toolCalls: tools.toToolCalls() }, meter.result(), context);
 }
 
 /**
  * Token counts in an OpenAI-shaped stream: `usage` (OpenAI on request, Mistral,
  * LM Studio, recent llama.cpp) on the last chunk, and llama.cpp's own
- * `timings`, which also carry the generation time and so win where present.
+ * `timings`, which also carry the generation time and so win where present
+ * for the speed. The window size only ever comes from `usage`: llama.cpp's
+ * `timings.prompt_n` leaves out the cached part of the prompt.
  */
-function readOpenAiCompatibleUsage(parsed: Record<string, unknown>, meter: ReturnType<typeof createSpeedMeter>) {
+function readOpenAiCompatibleUsage(
+  parsed: Record<string, unknown>,
+  meter: ReturnType<typeof createSpeedMeter>,
+  context: ContextMeter
+) {
+  const usage = parsed.usage as { prompt_tokens?: unknown; completion_tokens?: unknown } | undefined | null;
+
+  if (typeof usage?.prompt_tokens === "number") {
+    context.reportPrompt(usage.prompt_tokens);
+  }
+
+  if (typeof usage?.completion_tokens === "number") {
+    context.reportOutput(usage.completion_tokens);
+  }
+
   const timings = parsed.timings as { predicted_n?: unknown; predicted_ms?: unknown } | undefined;
 
   if (typeof timings?.predicted_n === "number" && typeof timings.predicted_ms === "number") {
     meter.reportUsage(timings.predicted_n, timings.predicted_ms);
     return;
   }
-
-  const usage = parsed.usage as { completion_tokens?: unknown } | undefined | null;
 
   if (typeof usage?.completion_tokens === "number") {
     meter.reportUsage(usage.completion_tokens);

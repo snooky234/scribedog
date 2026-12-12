@@ -1436,7 +1436,25 @@
     "copyMessage": "Copiar mensagem",
     "copied": "Copiado",
     "tokensPerSecond": "{{value}} tokens/s",
-    "tokensPerSecondEstimatedTitle": "Estimativa: este provedor não informa a contagem de tokens, o valor é extrapolado a partir do tamanho do texto."
+    "tokensPerSecondEstimatedTitle": "Estimativa: este provedor não informa a contagem de tokens, o valor é extrapolado a partir do tamanho do texto.",
+    "context": {
+      "short": "Contexto: {{percent}} % usado ({{used}} de {{limit}} tokens)",
+      "none": "Contexto: ainda sem pedidos ({{limit}} tokens disponíveis)",
+      "title": "Janela de contexto",
+      "used": "Em uso",
+      "request": "Último pedido",
+      "answer": "Última resposta",
+      "free": "Livre",
+      "limit": "Comprimento do contexto",
+      "sourceReported": "Contagem de tokens conforme informada pelo modelo após o último passo.",
+      "sourceEstimated": "Estimado a partir do comprimento do texto: este fornecedor não informa contagens de tokens.",
+      "dropped_one": "{{count}} mensagem mais antiga já não é enviada ao modelo. O histórico aqui continua completo.",
+      "dropped_many": "{{count}} mensagens mais antigas já não são enviadas ao modelo. O histórico aqui continua completo.",
+      "dropped_other": "{{count}} mensagens mais antigas já não são enviadas ao modelo. O histórico aqui continua completo.",
+      "nearlyFull": "Quase cheio: em breve as mensagens mais antigas deixam de ser enviadas. Um novo chat começa com a janela vazia.",
+      "noneDetail": "Aparece depois da primeira resposta neste chat.",
+      "settingHint": "O comprimento do contexto é definido nas configurações de IA."
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "Capítulo {number}",

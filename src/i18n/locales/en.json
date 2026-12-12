@@ -1436,7 +1436,24 @@
     "copyMessage": "Copy message",
     "copied": "Copied",
     "tokensPerSecond": "{{value}} tokens/s",
-    "tokensPerSecondEstimatedTitle": "Estimated: this provider reports no token count, so the value is extrapolated from the text length."
+    "tokensPerSecondEstimatedTitle": "Estimated: this provider reports no token count, so the value is extrapolated from the text length.",
+    "context": {
+      "short": "Context: {{percent}} % used ({{used}} of {{limit}} tokens)",
+      "none": "Context: no request yet ({{limit}} tokens available)",
+      "title": "Context window",
+      "used": "In use",
+      "request": "Last request",
+      "answer": "Last answer",
+      "free": "Free",
+      "limit": "Context length",
+      "sourceReported": "Token counts as reported by the model after the last step.",
+      "sourceEstimated": "Estimated from the text length: this provider reports no token counts.",
+      "dropped_one": "{{count}} older message is no longer sent to the model. The transcript here stays complete.",
+      "dropped_other": "{{count}} older messages are no longer sent to the model. The transcript here stays complete.",
+      "nearlyFull": "Nearly full: older messages will soon stop being sent. A new chat starts with an empty window.",
+      "noneDetail": "Shown after the first answer in this chat.",
+      "settingHint": "Context length is set in the AI settings."
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "Chapter {number}",

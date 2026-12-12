@@ -1435,7 +1435,23 @@
     "copyMessage": "メッセージをコピー",
     "copied": "コピーしました",
     "tokensPerSecond": "{{value}} トークン/秒",
-    "tokensPerSecondEstimatedTitle": "推定値: このプロバイダーはトークン数を返さないため、テキストの長さから算出しています。"
+    "tokensPerSecondEstimatedTitle": "推定値: このプロバイダーはトークン数を返さないため、テキストの長さから算出しています。",
+    "context": {
+      "short": "コンテキスト: {{percent}} % 使用中（{{limit}} トークン中 {{used}}）",
+      "none": "コンテキスト: まだリクエストなし（{{limit}} トークン利用可能）",
+      "title": "コンテキストウィンドウ",
+      "used": "使用中",
+      "request": "直前のリクエスト",
+      "answer": "直前の回答",
+      "free": "空き",
+      "limit": "コンテキスト長",
+      "sourceReported": "直前のステップの後にモデルが報告したトークン数です。",
+      "sourceEstimated": "テキストの長さからの推定値です。このプロバイダーはトークン数を報告しません。",
+      "dropped_other": "古いメッセージ {{count}} 件はモデルに送信されなくなりました。ここの履歴はすべて残ります。",
+      "nearlyFull": "ほぼ満杯です。まもなく古いメッセージは送信されなくなります。新しいチャットは空のウィンドウで始まります。",
+      "noneDetail": "このチャットで最初の回答があった後に表示されます。",
+      "settingHint": "コンテキスト長は AI 設定で変更できます。"
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "第 {number} 章",

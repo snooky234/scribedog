@@ -3,6 +3,7 @@ import { exists, mkdir, readTextFile, writeTextFile } from "@/platform/vaultFs";
 
 import type { AiChatMessage, AiChatRole, ChatUserAction, ToolCall } from "@/lib/aiClient";
 import { normalizePlan, type PlanStep } from "@/lib/chat/agentPlan";
+import type { ContextUsage } from "@/lib/chat/contextUsage";
 import type { GenerationSpeed } from "@/lib/chat/generationSpeed";
 import { userMetaDirPath } from "@/lib/userMeta";
 
@@ -74,6 +75,7 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
     proposedEdit?: unknown;
     retryable?: unknown;
     speed?: unknown;
+    context?: unknown;
   };
 
   if (typeof candidate.role !== "string" || !(CHAT_ROLES as string[]).includes(candidate.role)) {
@@ -108,6 +110,7 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
       : undefined;
 
     const speed = normalizeSpeed(candidate.speed);
+    const context = normalizeContextUsage(candidate.context);
 
     // A session written before the flags existed simply has none — its replies
     // reopen without an "apply" button, which is the safe default.
@@ -117,7 +120,8 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
       ...(toolCalls && toolCalls.length > 0 ? { toolCalls } : {}),
       ...(candidate.suggestsEdit === true ? { suggestsEdit: true } : {}),
       ...(candidate.proposedEdit === true ? { proposedEdit: true } : {}),
-      ...(speed ? { speed } : {})
+      ...(speed ? { speed } : {}),
+      ...(context ? { context } : {})
     };
   }
 
@@ -164,6 +168,24 @@ function normalizeSpeed(raw: unknown): GenerationSpeed | undefined {
 
   return typeof tokensPerSecond === "number" && Number.isFinite(tokensPerSecond) && tokensPerSecond > 0
     ? { tokensPerSecond, estimated: estimated === true }
+    : undefined;
+}
+
+function normalizeContextUsage(raw: unknown): ContextUsage | undefined {
+  if (typeof raw !== "object" || raw === null) {
+    return undefined;
+  }
+
+  const { promptTokens, outputTokens, estimated } = raw as {
+    promptTokens?: unknown;
+    outputTokens?: unknown;
+    estimated?: unknown;
+  };
+  const isCount = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value) && value >= 0;
+
+  return isCount(promptTokens) && isCount(outputTokens)
+    ? { promptTokens, outputTokens, estimated: estimated === true }
     : undefined;
 }
 

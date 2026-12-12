@@ -31,6 +31,7 @@ import { join } from "@/platform/paths";
 
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
+import { ContextUsageRing } from "@/components/chat/ContextUsageRing";
 import { ImagePreviewDialog } from "@/components/chat/ImagePreviewDialog";
 import { VoiceModelDownloadDialog } from "@/components/VoiceModelDownloadDialog";
 import { VoiceRecordingBanner } from "@/components/VoiceRecordingBanner";
@@ -1886,6 +1887,9 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
           >
             <Brain className="size-4" />
           </Toggle>
+          {/* Last in the row, next to the controls that change what a request
+              costs, and out of the way of the input it reports on. */}
+          <ContextUsageRing />
         </div>
       </footer>
 

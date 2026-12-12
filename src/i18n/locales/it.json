@@ -1436,7 +1436,25 @@
     "copyMessage": "Copia messaggio",
     "copied": "Copiato",
     "tokensPerSecond": "{{value}} token/s",
-    "tokensPerSecondEstimatedTitle": "Stima: questo provider non comunica il numero di token, il valore è ricavato dalla lunghezza del testo."
+    "tokensPerSecondEstimatedTitle": "Stima: questo provider non comunica il numero di token, il valore è ricavato dalla lunghezza del testo.",
+    "context": {
+      "short": "Contesto: {{percent}} % usato ({{used}} di {{limit}} token)",
+      "none": "Contesto: ancora nessuna richiesta ({{limit}} token disponibili)",
+      "title": "Finestra di contesto",
+      "used": "In uso",
+      "request": "Ultima richiesta",
+      "answer": "Ultima risposta",
+      "free": "Libero",
+      "limit": "Lunghezza del contesto",
+      "sourceReported": "Conteggio dei token come riportato dal modello dopo l'ultimo passo.",
+      "sourceEstimated": "Stimato dalla lunghezza del testo: questo provider non riporta il conteggio dei token.",
+      "dropped_one": "{{count}} messaggio più vecchio non viene più inviato al modello. La cronologia qui resta completa.",
+      "dropped_many": "{{count}} messaggi più vecchi non vengono più inviati al modello. La cronologia qui resta completa.",
+      "dropped_other": "{{count}} messaggi più vecchi non vengono più inviati al modello. La cronologia qui resta completa.",
+      "nearlyFull": "Quasi pieno: presto i messaggi più vecchi non verranno più inviati. Una nuova chat parte con la finestra vuota.",
+      "noneDetail": "Viene mostrato dopo la prima risposta in questa chat.",
+      "settingHint": "La lunghezza del contesto si imposta nelle impostazioni IA."
+    }
   },
   "manuscript": {
     "chapterLabelTemplate": "Capitolo {number}",

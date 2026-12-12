@@ -998,6 +998,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
               role: "assistant",
               content: step.text,
               ...(step.speed ? { speed: step.speed } : {}),
+              ...(step.context ? { context: step.context } : {}),
               // The notes this turn actually looked at, listed under the answer.
               ...(turnSources.length > 0 ? { sources: turnSources } : {})
             });
@@ -1013,6 +1014,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
             role: "assistant",
             content: step.text,
             toolCalls: step.toolCalls,
+            ...(step.context ? { context: step.context } : {}),
             ...(step.speed ? { speed: step.speed } : {}),
             // The model's own call is the signal; the button appears on the very
             // message whose text it flagged. Redundant next to a proposal it made

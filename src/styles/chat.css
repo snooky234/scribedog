@@ -1099,3 +1099,155 @@
   gap: 0.4rem;
   margin-top: 0.5rem;
 }
+
+/* --- Context usage ring ------------------------------------------------ */
+
+/* The ring in the control row, shaped like the image button beside it. The
+   arc takes the warning and then the error colour as the window fills. */
+.context-ring {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-shrink: 0;
+  border: 1px solid rgba(var(--overlay-rgb), 0.16);
+  border-radius: 9999px;
+  background: rgba(var(--surface-rgb), 0.74);
+  padding: 0;
+  cursor: pointer;
+}
+
+.context-ring:hover,
+.context-ring[data-popup-open] {
+  border-color: rgba(var(--overlay-rgb), 0.3);
+}
+
+.context-ring:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 1px;
+}
+
+.context-ring__svg {
+  display: block;
+}
+
+.context-ring__track {
+  fill: none;
+  stroke: rgba(var(--overlay-rgb), 0.16);
+}
+
+.context-ring__arc {
+  fill: none;
+  stroke: rgb(var(--accent-light-rgb));
+  stroke-linecap: round;
+  transition: stroke-dashoffset 300ms ease, stroke 300ms ease;
+}
+
+[data-level="high"] .context-ring__arc {
+  stroke: rgb(var(--warning-rgb));
+}
+
+[data-level="full"] .context-ring__arc {
+  stroke: rgb(var(--error-rgb));
+}
+
+.context-details {
+  width: 17rem;
+  max-width: var(--available-width);
+  border: 1px solid rgba(var(--overlay-rgb), 0.14);
+  border-radius: 0.6rem;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 24px rgba(var(--shadow-rgb), 0.18);
+  padding: 0.8rem 0.9rem;
+  font-size: 0.8rem;
+  outline: none;
+  transform-origin: var(--transform-origin);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.context-details[data-starting-style],
+.context-details[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.context-details__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.context-details__headline {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.context-details__title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(var(--text-rgb), 0.65);
+}
+
+.context-details__percent {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.context-details__rows {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+}
+
+.context-details__rows dt {
+  color: rgba(var(--text-rgb), 0.75);
+}
+
+.context-details__rows dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.context-details__rows .context-details__sub {
+  padding-left: 0.75rem;
+  color: rgba(var(--text-rgb), 0.5);
+  font-size: 0.74rem;
+}
+
+.context-details__note {
+  margin: 0.6rem 0 0;
+  color: rgba(var(--text-rgb), 0.6);
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.context-details__note--warn {
+  color: rgb(var(--warning-strong-rgb));
+}
+
+.context-details__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0.6rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(var(--overlay-rgb), 0.1);
+  color: rgba(var(--text-rgb), 0.5);
+  font-size: 0.72rem;
+}
+
+.context-details__model {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

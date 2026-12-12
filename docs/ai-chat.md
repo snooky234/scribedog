@@ -174,6 +174,29 @@ seeing your other notes.
 > notes with the file tools, whatever it is set to. The AI settings switch
 > unlocks the feature, the assistant decides how much of it to use.
 
+## How full the context is
+
+The ring at the right end of the chat's control row shows how much of the
+model's context window the open chat already fills. Hover over it for the
+figure, click it for the details: what the last request and the last answer
+took, what is still free, and the context length it is measured against.
+
+The ring fills in the accent colour, turns yellow from 75 % and red from 90 %. When a
+chat gets longer than the window, ScribeDog stops sending the oldest messages
+to the model. The details say how many that are. They stay in the chat, the
+model just no longer sees them. A new chat starts with an empty window.
+
+| Shown as | Where the numbers come from |
+| --- | --- |
+| `31 %` | Counted by the model and reported back after the last answer. |
+| `≈ 31 %` | Estimated from the length of the text, because the provider reports no token counts. |
+
+The limit is the **Context length** in the AI settings, not the largest
+window the model could handle. That is the value the chat trims its history
+against and, for Ollama, the size of the window the model is loaded with.
+The ring fills after the first answer in a chat. Chats from before this
+version show it after their next answer.
+
 ## Related
 
 - [Knowledge base](knowledge-base.md): let the chat answer from all your
