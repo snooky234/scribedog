@@ -6787,7 +6787,7 @@ THE SOFTWARE.
 
 </details>
 
-### brace-expansion@5.0.9
+### brace-expansion@5.1.4
 
 - License: MIT
 - Repository: https://github.com/juliangruber/brace-expansion
@@ -10008,7 +10008,7 @@ DEALINGS IN THE SOFTWARE.
 
 </details>
 
-### fast-uri@3.1.7
+### fast-uri@3.1.9
 
 - License: BSD-3-Clause
 - Repository: https://github.com/fastify/fast-uri
@@ -10051,7 +10051,7 @@ The complete list of contributors can be found at:
 
 </details>
 
-### fast-uri@4.1.4
+### fast-uri@4.2.4
 
 - License: BSD-3-Clause
 - Repository: https://github.com/fastify/fast-uri
@@ -10128,7 +10128,7 @@ SOFTWARE.
 
 </details>
 
-### fastify@5.12.4
+### fastify@5.12.9
 
 - License: MIT
 - Repository: https://github.com/fastify/fastify
@@ -10222,7 +10222,7 @@ SOFTWARE.
 
 </details>
 
-### find-my-way@9.9.0
+### find-my-way@9.10.2
 
 - License: MIT
 - Repository: https://github.com/delvedor/find-my-way
@@ -10262,7 +10262,7 @@ SOFTWARE.
 - Repository: https://github.com/foliojs/fontkit
 - Publisher: Devon Govett
 
-### glob@13.0.6
+### glob@13.0.7
 
 - License: BlueOak-1.0.0
 - Repository: https://github.com/isaacs/node-glob
@@ -14411,7 +14411,7 @@ SOFTWARE.
 
 </details>
 
-### ret@0.5.0
+### ret@0.5.1
 
 - License: MIT
 - Repository: https://github.com/fent/ret.js
@@ -14717,7 +14717,7 @@ THE SOFTWARE.
 
 </details>
 
-### safe-regex2@5.1.1
+### safe-regex2@5.1.2
 
 - License: MIT
 - Repository: https://github.com/fastify/safe-regex2
@@ -16181,7 +16181,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 </details>
 
-### ws@8.21.3
+### ws@8.23.2
 
 - License: MIT
 - Repository: https://github.com/websockets/ws
