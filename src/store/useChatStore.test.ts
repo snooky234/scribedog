@@ -308,6 +308,30 @@ describe("sendMessage activity line", () => {
     expect(useChatStore.getState().error).toContain(settings.apiUrl);
   });
 
+  it("shows the planner's reasoning and takes it away before the answer", async () => {
+    probeModelLoadState.mockResolvedValue("unknown");
+    let thinkingInAnswer: string | null = null;
+
+    streamAiChatStep
+      .mockImplementationOnce(async (_settings, _request, handlers) => {
+        handlers.onThinking("Ein Schritt reicht.");
+        await vi.waitFor(() =>
+          expect(useChatStore.getState().streamingThinking).toBe("Ein Schritt reicht.")
+        );
+        expect(useChatStore.getState().streamingActivity).toBe(PLAN_CHECK_ACTIVITY);
+        return step('{"steps":[]}');
+      })
+      .mockImplementationOnce(async () => {
+        thinkingInAnswer = useChatStore.getState().streamingThinking;
+        return step("Erledigt.");
+      });
+
+    await useChatStore.getState().sendMessage("Mach etwas");
+
+    expect(thinkingInAnswer).toBe("");
+    expect(lastReply()).toBe("Erledigt.");
+  });
+
   it("names planning and reviewing only while the model does them", async () => {
     probeModelLoadState.mockResolvedValue("unknown");
     const seen: (string | null)[] = [];

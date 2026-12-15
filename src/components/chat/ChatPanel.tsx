@@ -94,6 +94,7 @@ import { assistantDisplayName, useAssistantsStore } from "@/store/useAssistantsS
 import {
   getActiveSession,
   isModelWaitActivity,
+  isPlanCallActivity,
   MODEL_LOADING_ACTIVITY,
   MODEL_WAITING_ACTIVITY,
   PLAN_CHECK_ACTIVITY,
@@ -281,7 +282,16 @@ function AgentActivity({ activityTool }: { activityTool: string | null }) {
  * live text is cleared between two steps, and a block the user opened should
  * still be open when the next step starts thinking.
  */
-function ThinkingDisclosure({ text, isActive }: { text: string; isActive: boolean }) {
+function ThinkingDisclosure({
+  text,
+  isActive,
+  activity
+}: {
+  text: string;
+  isActive: boolean;
+  // The planning call this reasoning belongs to, named in place of "thinking".
+  activity: string | null;
+}) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const contentId = useId();
@@ -301,7 +311,9 @@ function ThinkingDisclosure({ text, isActive }: { text: string; isActive: boolea
       >
         <ChevronRight className="chat-message__thinking-chevron size-3.5 shrink-0" aria-hidden="true" />
         <span className={isActive ? "chat-message__activity" : undefined}>
-          {isActive ? t("chat.activityThinking") : t("chat.thinking")}
+          {isActive
+            ? t((activity && TOOL_ACTIVITY_KEYS[activity]) || "chat.activityThinking")
+            : t("chat.thinking")}
         </span>
       </button>
       {isOpen ? (
@@ -1059,6 +1071,11 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
   );
   const streamingText = useChatStore((state) => state.streamingText);
   const streamingThinking = useChatStore((state) => state.streamingThinking);
+  // Set when the reasoning is all there is to report, as opposed to a tool
+  // that is being used after it.
+  const isThinkingLine = useChatStore(
+    (state) => !state.streamingActivity || isPlanCallActivity(state.streamingActivity)
+  );
   const streamingActivity = useChatStore((state) => state.streamingActivity);
   // Only for the chat on screen: the check belongs to the turn that started it.
   const isCheckingReply = useChatStore(
@@ -1686,7 +1703,8 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
             <div className="chat-message chat-message--assistant">
               <ThinkingDisclosure
                 text={streamingThinking}
-                isActive={!streamingText && !streamingActivity}
+                isActive={!streamingText && isThinkingLine}
+                activity={streamingActivity}
               />
               {streamingText ? (
                 // Rendered as markdown while it streams, the same way the
@@ -1697,8 +1715,8 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
                   className="chat-message__bubble chat-message__bubble--markdown"
                   dangerouslySetInnerHTML={{ __html: renderChatMarkdown(streamingText) }}
                 />
-              ) : streamingThinking && !streamingActivity ? null : (
-                // Left out while the model only thinks: the line above says so.
+              ) : streamingThinking && isThinkingLine ? null : (
+                // Left out while the line above already says what is going on.
                 <div className="chat-message__bubble">
                   <AgentActivity activityTool={streamingActivity} />
                 </div>

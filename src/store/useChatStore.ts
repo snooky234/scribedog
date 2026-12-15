@@ -194,6 +194,11 @@ export const PLAN_CHECK_ACTIVITY = "__plan-check__";
 export const PLANNING_ACTIVITY = "__planning__";
 export const PLAN_REVIEW_ACTIVITY = "__plan-review__";
 
+/** Whether the reasoning on screen belongs to one of those planning calls. */
+export function isPlanCallActivity(activity: string | null): boolean {
+  return activity === PLAN_CHECK_ACTIVITY || activity === PLANNING_ACTIVITY || activity === PLAN_REVIEW_ACTIVITY;
+}
+
 // The stretch between sending a request and its first chunk, named apart from
 // everything after it: until a token arrives the model is not demonstrably
 // working, and a local one may still be loading. "Loading" only when the
@@ -710,6 +715,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set({ streamingText: "", streamingThinking: "" });
     };
 
+    const showThinking = (chunk: string) => {
+      pendingThinking += chunk;
+      scheduleFlush();
+    };
+
     // Answers with the position the message landed at, so a later step can go
     // back and amend it (see markSuggestsEdit).
     const appendMessage = (message: AiChatMessage): number => {
@@ -1050,10 +1060,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
                   pendingText += chunk;
                   scheduleFlush();
                 },
-                onThinking: (chunk) => {
-                  pendingThinking += chunk;
-                  scheduleFlush();
-                },
+                onThinking: showThinking,
                 // Announced while the model is still writing the call's arguments,
                 // which is the part of a tool step that takes the longest.
                 onToolCall: (name) => {
@@ -1271,12 +1278,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
             allowDelete: aiSettings.agentAllowDelete
           },
           abortController.signal,
-          () => {
-            modelLoading = false;
-            set({ streamingActivity: PLAN_CHECK_ACTIVITY });
-          },
-          () => set({ streamingActivity: PLANNING_ACTIVITY })
+          {
+            onAlive: () => {
+              modelLoading = false;
+              set({ streamingActivity: PLAN_CHECK_ACTIVITY });
+            },
+            onThinking: showThinking,
+            onPlanning: () => set({ streamingActivity: PLANNING_ACTIVITY })
+          }
         );
+
+        // The reasoning was about the plan, not about the answer that follows.
+        clearStreamView();
 
         if (outcome.kind === "unreachable") {
           throw outcome.error;
@@ -1356,9 +1369,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
               readPlan(),
               maxPlanSteps,
               abortController.signal,
-              () => set({ streamingActivity: PLAN_REVIEW_ACTIVITY })
+              {
+                onAlive: () => set({ streamingActivity: PLAN_REVIEW_ACTIVITY }),
+                onThinking: showThinking
+              }
             );
 
+            clearStreamView();
             endWait();
 
             if (!review.keep) {

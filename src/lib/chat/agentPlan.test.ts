@@ -212,7 +212,7 @@ describe("planTask and the endpoint", () => {
         chunks.forEach((chunk) => handlers.onText(chunk));
         return answer(chunks.join(""));
       });
-      await planTask(defaultAiSettings, "x", options, undefined, undefined, onPlanning);
+      await planTask(defaultAiSettings, "x", options, undefined, { onPlanning });
     };
 
     await run('{"steps":', "[]}");
@@ -234,12 +234,12 @@ describe("planTask sign of life", () => {
       handlers.onText('{"steps":[]}');
       return answer('{"steps":[]}');
     });
-    await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true }, undefined, onAlive);
+    await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true }, undefined, { onAlive });
     expect(onAlive).toHaveBeenCalledTimes(1);
 
     onAlive.mockClear();
     streamAiChatStep.mockResolvedValueOnce(answer('{"steps":[]}'));
-    await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true }, undefined, onAlive);
+    await planTask(defaultAiSettings, "x", { maxSteps: 15, fileAccess: true, allowDelete: true }, undefined, { onAlive });
     expect(onAlive).not.toHaveBeenCalled();
   });
 });

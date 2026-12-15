@@ -227,6 +227,13 @@ export type PlanOutcome =
   // into the same wall, so the caller reports it instead of trying again.
   | { kind: "unreachable"; error: EndpointUnreachableError };
 
+/** What the chat can show of a planning call while it runs. */
+export type PlanCallListeners = {
+  /** The first chunk of any kind: the model is at work. */
+  onAlive?: () => void;
+  onThinking?: (chunk: string) => void;
+};
+
 // The planner has begun to list steps, as opposed to answering with none.
 const FIRST_STEP_PATTERN = /"steps"\s*:\s*\[\s*\{/;
 
@@ -247,8 +254,12 @@ export async function planTask(
   userMessage: string,
   options: { maxSteps: number; fileAccess: boolean; allowDelete: boolean },
   signal?: AbortSignal,
-  onAlive: () => void = () => {},
-  onPlanning: () => void = () => {}
+  // onPlanning: the model has begun to write steps.
+  {
+    onAlive = () => {},
+    onThinking = () => {},
+    onPlanning = () => {}
+  }: PlanCallListeners & { onPlanning?: () => void } = {}
 ): Promise<PlanOutcome> {
   let received = "";
   let isPlanning = false;
@@ -281,7 +292,7 @@ export async function planTask(
         systemOverride: PLANNER_SYSTEM,
         toolNames: []
       },
-      withFirstSignOfLife({ onText, onThinking: () => {}, onToolCall: () => {} }, onAlive),
+      withFirstSignOfLife({ onText, onThinking, onToolCall: () => {} }, onAlive),
       signal
     );
 
@@ -358,7 +369,7 @@ export async function reviewPlan(
   steps: PlanStep[],
   maxSteps: number,
   signal?: AbortSignal,
-  onAlive: () => void = () => {}
+  { onAlive = () => {}, onThinking = () => {} }: PlanCallListeners = {}
 ): Promise<PlanReview> {
   try {
     // Streamed although only the whole answer is read: the first chunk is what
@@ -371,7 +382,7 @@ export async function reviewPlan(
         systemOverride: PLANNER_SYSTEM,
         toolNames: []
       },
-      withFirstSignOfLife({ onText: () => {}, onThinking: () => {}, onToolCall: () => {} }, onAlive),
+      withFirstSignOfLife({ onText: () => {}, onThinking, onToolCall: () => {} }, onAlive),
       signal
     );
 

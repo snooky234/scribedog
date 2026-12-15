@@ -44,8 +44,10 @@ reading, and it stays where you are. The arrow button at the bottom, or
 scrolling back down to the end, makes it follow again.
 
 While a model reasons before it answers, the chat shows a single "Thinking…"
-line. Click it to unfold the reasoning and read along. The reasoning is only
-there while the answer is being written and is not kept in the chat.
+line. Click it to unfold the reasoning and read along. The lines about checking
+for, writing and reviewing a plan unfold the same way when the model reasons
+there. The reasoning is only there while the model works and is not kept in the
+chat.
 
 ### Show it an image
 
