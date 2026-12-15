@@ -397,6 +397,38 @@
 }
 
 .chat-message__thinking {
+  max-width: 100%;
+}
+
+.chat-message__thinking-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  border: none;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: rgba(var(--text-rgb), 0.6);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.chat-message__thinking-toggle:hover {
+  background: rgba(var(--overlay-rgb), 0.08);
+  color: rgba(var(--text-rgb), 0.85);
+}
+
+.chat-message__thinking-toggle:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 2px;
+}
+
+.chat-message__thinking-toggle[aria-expanded="true"] .chat-message__thinking-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-message__thinking-text {
+  margin: 0.25rem 0 0.4rem 0.75rem;
   padding: 0.4rem 0.6rem;
   border-left: 2px solid rgba(var(--accent-rgb), 0.4);
   color: rgba(var(--text-rgb), 0.5);

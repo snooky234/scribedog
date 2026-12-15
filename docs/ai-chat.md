@@ -38,6 +38,10 @@ The panel follows the answer while it is being written. Scroll up to start
 reading, and it stays where you are. The arrow button at the bottom, or
 scrolling back down to the end, makes it follow again.
 
+While a model reasons before it answers, the chat shows a single "Thinking…"
+line. Click it to unfold the reasoning and read along. The reasoning is only
+there while the answer is being written and is not kept in the chat.
+
 ## Nothing changes silently
 
 Every proposed edit goes through the same red and green review as the rest of

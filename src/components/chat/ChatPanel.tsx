@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -6,6 +6,7 @@ import {
   Bell,
   Brain,
   Check,
+  ChevronRight,
   Copy,
   Eye,
   FileText,
@@ -260,6 +261,45 @@ function AgentActivity({ activityTool }: { activityTool: string | null }) {
     <span className="chat-message__activity" role="status">
       {label}
     </span>
+  );
+}
+
+/**
+ * The model's reasoning, folded behind one line that can be opened.
+ *
+ * Mounted for the whole turn, also while there is no reasoning to show: the
+ * live text is cleared between two steps, and a block the user opened should
+ * still be open when the next step starts thinking.
+ */
+function ThinkingDisclosure({ text, isActive }: { text: string; isActive: boolean }) {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(false);
+  const contentId = useId();
+
+  if (!text) {
+    return null;
+  }
+
+  return (
+    <div className="chat-message__thinking">
+      <button
+        type="button"
+        className="chat-message__thinking-toggle"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? contentId : undefined}
+        onClick={() => setIsOpen((previous) => !previous)}
+      >
+        <ChevronRight className="chat-message__thinking-chevron size-3.5 shrink-0" aria-hidden="true" />
+        <span className={isActive ? "chat-message__activity" : undefined}>
+          {isActive ? t("chat.activityThinking") : t("chat.thinking")}
+        </span>
+      </button>
+      {isOpen ? (
+        <div id={contentId} className="chat-message__thinking-text">
+          {text}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -1617,9 +1657,10 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
 
           {isAnswering ? (
             <div className="chat-message chat-message--assistant">
-              {streamingThinking ? (
-                <div className="chat-message__thinking">{streamingThinking}</div>
-              ) : null}
+              <ThinkingDisclosure
+                text={streamingThinking}
+                isActive={!streamingText && !streamingActivity}
+              />
               {streamingText ? (
                 // Rendered as markdown while it streams, the same way the
                 // finished message is: text that arrives as its own syntax and
@@ -1629,7 +1670,8 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
                   className="chat-message__bubble chat-message__bubble--markdown"
                   dangerouslySetInnerHTML={{ __html: renderChatMarkdown(streamingText) }}
                 />
-              ) : (
+              ) : streamingThinking && !streamingActivity ? null : (
+                // Left out while the model only thinks: the line above says so.
                 <div className="chat-message__bubble">
                   <AgentActivity activityTool={streamingActivity} />
                 </div>
