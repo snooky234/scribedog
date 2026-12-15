@@ -3,6 +3,18 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.29.2] - 2026-12-16
+
+### Highlights
+- Queue chat messages while a reply is still running. Each one can be edited, removed or answered right away
+- Scroll up during a reply to start reading, the chat no longer pulls you back down
+- Attached images go out with one message and open full size from the chat
+- Fold the model's reasoning behind one line that opens on click, also while it plans
+
+### Bug Fixes
+- Only show chat status lines that are true, and report an unreachable local model right away
+- Wrap long lines in code blocks in the chat
+
 ## [0.29.1] - 2026-12-12
 
 ### Bug Fixes
