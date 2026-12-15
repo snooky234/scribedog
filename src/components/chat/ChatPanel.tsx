@@ -93,8 +93,11 @@ import { useAiSettingsStore } from "@/store/useAiSettingsStore";
 import { assistantDisplayName, useAssistantsStore } from "@/store/useAssistantsStore";
 import {
   getActiveSession,
+  isModelWaitActivity,
   MODEL_LOADING_ACTIVITY,
   MODEL_WAITING_ACTIVITY,
+  PLAN_CHECK_ACTIVITY,
+  PLAN_REVIEW_ACTIVITY,
   PLANNING_ACTIVITY,
   useChatStore
 } from "@/store/useChatStore";
@@ -178,8 +181,8 @@ const TOOL_ERROR_LABEL_KEYS: Record<string, string> = {
 
 // What the agent is doing right now, per tool — present tense, unlike the
 // past-tense TOOL_LABEL_KEYS above, which record what it *did*. A tool with no
-// entry here falls back to the idle wording rather than inventing a sentence
-// about itself.
+// entry here is only said to be "a tool" rather than given an invented
+// sentence.
 const TOOL_ACTIVITY_KEYS: Record<string, string> = {
   get_document: "chat.activityReadingDocument",
   get_selection: "chat.activityReadingDocument",
@@ -203,64 +206,71 @@ const TOOL_ACTIVITY_KEYS: Record<string, string> = {
   search_files: "chat.activitySearchingFiles",
   get_outline: "chat.activityReadingNote",
   create_plan: "chat.activityPlanning",
-  update_plan: "chat.activityPlanning",
-  complete_step: "chat.activityPlanning",
+  update_plan: "chat.activityUpdatingPlan",
+  complete_step: "chat.activityUpdatingPlan",
   set_reminder: "chat.activityEditing",
   remove_reminder: "chat.activityEditing",
   list_reminders: "chat.activityReadingReminders",
+  [PLAN_CHECK_ACTIVITY]: "chat.activityCheckingPlan",
   [PLANNING_ACTIVITY]: "chat.activityPlanning",
+  [PLAN_REVIEW_ACTIVITY]: "chat.activityReviewingPlan",
   // Not tools either: the request is out, the model has not answered yet.
-  // Fixed lines rather than the rotating filler, since these two are known.
   [MODEL_WAITING_ACTIVITY]: "chat.activityWaitingForModel",
   [MODEL_LOADING_ACTIVITY]: "chat.activityLoadingModel"
 };
 
-// Shown, one after another, while nothing more specific is known — a model
-// thinking for twenty seconds with no tool in sight. They say nothing the app
-// actually knows, and are meant to read that way: filler that moves, rather
-// than a claim about what the model is doing.
-const IDLE_ACTIVITY_KEYS = [
-  "chat.activityThinking",
-  "chat.activityGathering",
-  "chat.activityPondering",
-  "chat.activityComposing"
-];
+// Below this, a wait is short enough that a running clock would only be noise.
+const WAIT_SECONDS_FROM = 10;
 
-const IDLE_ACTIVITY_INTERVAL_MS = 2600;
+/** Seconds since `since`, counting up; null while there is nothing to show. */
+function useWaitSeconds(since: number | null): number | null {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (since === null) {
+      return;
+    }
+
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+
+    return () => clearInterval(timer);
+  }, [since]);
+
+  const seconds = since === null ? 0 : Math.floor((now - since) / 1000);
+
+  return seconds >= WAIT_SECONDS_FROM ? seconds : null;
+}
 
 /**
  * The line that replaces the answer while there is none yet.
  *
- * Pulsing rather than a spinner, and worded rather than three dots: the wait
- * for a local model is long enough that "nothing is happening" and "something
- * is happening" have to be distinguishable at a glance.
+ * Says only what is known to be going on. While the model has not answered that
+ * is the wait itself, with its seconds: those are true whatever the server is
+ * doing, and they show that the app has not stopped.
  */
 function AgentActivity({ activityTool }: { activityTool: string | null }) {
-  const { t } = useTranslation();
-  const [idleIndex, setIdleIndex] = useState(0);
-  const activityKey = activityTool ? TOOL_ACTIVITY_KEYS[activityTool] : undefined;
-
-  // Only the idle wording rotates; a named tool keeps its line for as long as
-  // it runs, because that one is telling the truth.
-  useEffect(() => {
-    if (activityKey) {
-      return;
-    }
-
-    const timer = setInterval(
-      () => setIdleIndex((previous) => (previous + 1) % IDLE_ACTIVITY_KEYS.length),
-      IDLE_ACTIVITY_INTERVAL_MS
-    );
-
-    return () => clearInterval(timer);
-  }, [activityKey]);
-
-  const label = t(activityKey ?? IDLE_ACTIVITY_KEYS[idleIndex]);
+  const { t, i18n: translation } = useTranslation();
+  const waitingSince = useChatStore((state) => state.waitingSince);
+  const activity = activityTool ?? MODEL_WAITING_ACTIVITY;
+  const seconds = useWaitSeconds(isModelWaitActivity(activity) ? waitingSince : null);
 
   return (
-    <span className="chat-message__activity" role="status">
-      {label}
-    </span>
+    <>
+      <span className="chat-message__activity" role="status">
+        {t(TOOL_ACTIVITY_KEYS[activity] ?? "chat.activityUsingTool")}
+      </span>
+      {/* Outside the status, or a screen reader would read out every second. */}
+      {seconds !== null ? (
+        <span className="chat-message__wait" aria-hidden="true">
+          {new Intl.NumberFormat(translation.language, {
+            style: "unit",
+            unit: "second",
+            unitDisplay: "narrow"
+          }).format(seconds)}
+        </span>
+      ) : null}
+    </>
   );
 }
 

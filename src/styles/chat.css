@@ -450,6 +450,14 @@
   animation: chat-activity-pulse 1.8s ease-in-out infinite;
 }
 
+/* Steady digits and no pulse, so the count can be read while it runs. */
+.chat-message__wait {
+  margin-left: 0.4rem;
+  color: rgba(var(--text-rgb), 0.5);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes chat-activity-pulse {
   0%,
   100% {

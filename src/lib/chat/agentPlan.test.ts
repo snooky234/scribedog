@@ -4,15 +4,12 @@ import { defaultAiSettings } from "@/store/useAiSettingsStore";
 
 // planTask/reviewPlan ask the model one extra question; only that call is
 // mocked, so the parsing and the fallbacks around it are the real thing.
-const { generateAiChatStep, streamAiChatStep } = vi.hoisted(() => ({
-  generateAiChatStep: vi.fn(),
-  streamAiChatStep: vi.fn()
-}));
+const { streamAiChatStep } = vi.hoisted(() => ({ streamAiChatStep: vi.fn() }));
 
 vi.mock("@/lib/aiClient", async () => {
   const actual = await vi.importActual<typeof import("@/lib/aiClient")>("@/lib/aiClient");
 
-  return { ...actual, generateAiChatStep, streamAiChatStep };
+  return { ...actual, streamAiChatStep };
 });
 
 const { normalizePlan, parsePlanSteps, planTask, reviewPlan, stepContext, stepOutcome, toolEffect } =
@@ -196,6 +193,36 @@ describe("planTask", () => {
   });
 });
 
+describe("planTask and the endpoint", () => {
+  const options = { maxSteps: 15, fileAccess: true, allowDelete: true };
+
+  // Falling back to "single" here sent a second request into the same wall.
+  it("reports an endpoint that gave no response", async () => {
+    const { EndpointUnreachableError } = await import("@/lib/aiClient");
+    const error = new EndpointUnreachableError("connection refused");
+    streamAiChatStep.mockRejectedValueOnce(error);
+
+    expect(await planTask(defaultAiSettings, "x", options)).toEqual({ kind: "unreachable", error });
+  });
+
+  it("says planning only once a step is being written", async () => {
+    const onPlanning = vi.fn();
+    const run = async (...chunks: string[]) => {
+      streamAiChatStep.mockImplementationOnce(async (_settings, _request, handlers) => {
+        chunks.forEach((chunk) => handlers.onText(chunk));
+        return answer(chunks.join(""));
+      });
+      await planTask(defaultAiSettings, "x", options, undefined, undefined, onPlanning);
+    };
+
+    await run('{"steps":', "[]}");
+    expect(onPlanning).not.toHaveBeenCalled();
+
+    await run('{"steps": [', '{"title":"A","instruction":"a"},', '{"title":"B","instruction":"b"}]}');
+    expect(onPlanning).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("planTask sign of life", () => {
   // The chat says "planning" only from this callback on; before it, the model
   // may still be loading.
@@ -227,13 +254,13 @@ describe("reviewPlan", () => {
   );
 
   it("keeps the plan on {keep:true}", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer('{"keep":true}'));
+    streamAiChatStep.mockResolvedValueOnce(answer('{"keep":true}'));
 
     expect(await reviewPlan(defaultAiSettings, "x", steps, 15)).toEqual({ keep: true });
   });
 
   it("replaces the outstanding steps on {keep:false}", async () => {
-    generateAiChatStep.mockResolvedValueOnce(
+    streamAiChatStep.mockResolvedValueOnce(
       answer('{"keep":false,"steps":[{"title":"C","instruction":"c"}]}')
     );
 
@@ -244,7 +271,7 @@ describe("reviewPlan", () => {
   });
 
   it("keeps the plan when the answer is unusable", async () => {
-    generateAiChatStep.mockResolvedValueOnce(answer("hmm"));
+    streamAiChatStep.mockResolvedValueOnce(answer("hmm"));
 
     expect(await reviewPlan(defaultAiSettings, "x", steps, 15)).toEqual({ keep: true });
   });

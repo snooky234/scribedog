@@ -1,7 +1,7 @@
 import i18n from "@/i18n";
 import { platform } from "@/platform";
 
-import { isCloudProvider, PROVIDER_DISPLAY_NAME } from "@/lib/aiClient";
+import { EndpointUnreachableError, isCloudProvider, PROVIDER_DISPLAY_NAME } from "@/lib/aiClient";
 import { formatAiError } from "@/lib/editor/errorMessages";
 import { isLoopbackHttpUrl, isPrivateNetworkHttpUrl } from "@/lib/networkAddress";
 import type { AiProvider, AiSettings } from "@/store/useAiSettingsStore";
@@ -78,7 +78,20 @@ export async function explainLocalEndpointFailure(
 export async function describeAiError(error: unknown, settings: Pick<AiSettings, "provider" | "apiUrl">): Promise<string> {
   const explanation = await explainLocalEndpointFailure(settings.provider, settings.apiUrl, error).catch(() => null);
 
-  return explanation ?? formatAiError(error, i18n.t);
+  if (explanation) {
+    return explanation;
+  }
+
+  // The desktop app has no browser in between that could be the reason, so a
+  // local server that gave no response is simply not there.
+  if (error instanceof EndpointUnreachableError && !platform.localModels && !isCloudProvider(settings.provider)) {
+    return i18n.t("aiClient.localServerUnreachable", {
+      server: PROVIDER_DISPLAY_NAME[settings.provider],
+      url: settings.apiUrl
+    });
+  }
+
+  return formatAiError(error, i18n.t);
 }
 
 /**

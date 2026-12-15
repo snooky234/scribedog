@@ -13,8 +13,8 @@
 
 import {
   EDITING_TOOL_NAMES,
+  EndpointUnreachableError,
   FLAG_SUGGESTION_TOOL_NAME,
-  generateAiChatStep,
   PLAN_TOOL_NAMES,
   REMINDER_WRITE_TOOL_NAMES,
   STAGING_TOOL_NAMES,
@@ -222,7 +222,13 @@ function planQuestion(
 export type PlanOutcome =
   | { kind: "steps"; steps: PlanStep[] }
   | { kind: "single" }
-  | { kind: "unusable" };
+  | { kind: "unusable" }
+  // Nothing answered at the endpoint. The turn's own request would only run
+  // into the same wall, so the caller reports it instead of trying again.
+  | { kind: "unreachable"; error: EndpointUnreachableError };
+
+// The planner has begun to list steps, as opposed to answering with none.
+const FIRST_STEP_PATTERN = /"steps"\s*:\s*\[\s*\{/;
 
 /**
  * The "auto" mode's planning call.
@@ -241,8 +247,21 @@ export async function planTask(
   userMessage: string,
   options: { maxSteps: number; fileAccess: boolean; allowDelete: boolean },
   signal?: AbortSignal,
-  onAlive: () => void = () => {}
+  onAlive: () => void = () => {},
+  onPlanning: () => void = () => {}
 ): Promise<PlanOutcome> {
+  let received = "";
+  let isPlanning = false;
+
+  const onText = (chunk: string) => {
+    received += chunk;
+
+    if (!isPlanning && FIRST_STEP_PATTERN.test(received)) {
+      isPlanning = true;
+      onPlanning();
+    }
+  };
+
   try {
     const step = await streamAiChatStep(
       settings,
@@ -262,7 +281,7 @@ export async function planTask(
         systemOverride: PLANNER_SYSTEM,
         toolNames: []
       },
-      withFirstSignOfLife({ onText: () => {}, onThinking: () => {}, onToolCall: () => {} }, onAlive),
+      withFirstSignOfLife({ onText, onThinking: () => {}, onToolCall: () => {} }, onAlive),
       signal
     );
 
@@ -287,7 +306,11 @@ export async function planTask(
     // One step is not a plan — it is the ordinary single-turn path with an
     // extra round trip and a list nobody needs.
     return steps.length >= 2 ? { kind: "steps", steps } : { kind: "single" };
-  } catch {
+  } catch (error) {
+    if (error instanceof EndpointUnreachableError && !signal?.aborted) {
+      return { kind: "unreachable", error };
+    }
+
     // Including an aborted request: the turn's own abort handling takes it from
     // here, and a planning failure must never be what the chat reports. Not
     // counted as "unusable" either — a dropped connection says nothing about
@@ -334,10 +357,13 @@ export async function reviewPlan(
   userMessage: string,
   steps: PlanStep[],
   maxSteps: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onAlive: () => void = () => {}
 ): Promise<PlanReview> {
   try {
-    const step = await generateAiChatStep(
+    // Streamed although only the whole answer is read: the first chunk is what
+    // lets the chat say the plan is being reviewed rather than waited for.
+    const step = await streamAiChatStep(
       settings,
       {
         messages: [{ role: "user", content: reviewQuestion(userMessage, steps, maxSteps) }],
@@ -345,6 +371,7 @@ export async function reviewPlan(
         systemOverride: PLANNER_SYSTEM,
         toolNames: []
       },
+      withFirstSignOfLife({ onText: () => {}, onThinking: () => {}, onToolCall: () => {} }, onAlive),
       signal
     );
 

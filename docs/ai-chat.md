@@ -30,9 +30,14 @@ can:
 - look at an image from your note, if the model supports vision
 - set, change and list [reminders](#reminders)
 
-The chat supports several sessions, renders the replies as Markdown, shows a
-running indicator while the model thinks, and has a request timeout so a
-stalled call never hangs the panel.
+The chat supports several sessions, renders the replies as Markdown, and has a
+request timeout so a stalled call never hangs the panel.
+
+While you wait, a status line says what is actually going on: that the chat is
+waiting for the model, that a local model is still loading, or which step the
+agent is on. After ten seconds without an answer it also counts the seconds. If
+nothing answers at the address of a local model, you get an error message
+instead.
 
 The panel follows the answer while it is being written. Scroll up to start
 reading, and it stays where you are. The arrow button at the bottom, or

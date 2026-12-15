@@ -6,8 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Everything the turn touches outside itself is faked here — the model, the
 // tools, the other stores — so what is left under test is the store's own
 // bookkeeping.
-const { generateAiChatStep, streamAiChatStep, probeModelLoadState, executeTool } = vi.hoisted(() => ({
-  generateAiChatStep: vi.fn(),
+const { streamAiChatStep, probeModelLoadState, executeTool } = vi.hoisted(() => ({
   streamAiChatStep: vi.fn(),
   probeModelLoadState: vi.fn(),
   executeTool: vi.fn()
@@ -16,7 +15,7 @@ const { generateAiChatStep, streamAiChatStep, probeModelLoadState, executeTool }
 vi.mock("@/lib/aiClient", async () => {
   const actual = await vi.importActual<typeof import("@/lib/aiClient")>("@/lib/aiClient");
 
-  return { ...actual, generateAiChatStep, streamAiChatStep, probeModelLoadState };
+  return { ...actual, streamAiChatStep, probeModelLoadState };
 });
 
 vi.mock("@/lib/chat/agentTools", () => ({
@@ -86,9 +85,14 @@ vi.mock("@/store/useAssistantsStore", () => ({
   getSelectedAssistant: () => ({ id: "default", name: "Standard", instruction: "" })
 }));
 
-const { MODEL_LOADING_ACTIVITY, MODEL_WAITING_ACTIVITY, PLANNING_ACTIVITY, useChatStore } = await import(
-  "./useChatStore"
-);
+const {
+  MODEL_LOADING_ACTIVITY,
+  MODEL_WAITING_ACTIVITY,
+  PLAN_CHECK_ACTIVITY,
+  PLAN_REVIEW_ACTIVITY,
+  PLANNING_ACTIVITY,
+  useChatStore
+} = await import("./useChatStore");
 
 /** One answer from the model: plain text, or text plus tool calls. */
 function step(text: string, toolCalls: { id: string; name: string; arguments: object }[] = []) {
@@ -128,10 +132,7 @@ describe("sendMessage with a plan", () => {
     useChatStore.setState({ sessions: [], activeSessionId: null, loadedFolderPath: null });
     executeTool.mockResolvedValue({ content: "OK: Notiz geschrieben." });
     probeModelLoadState.mockResolvedValue("unknown");
-    // planTask streams (its first chunk is what says the model is working),
-    // reviewPlan between the two steps does not.
     streamAiChatStep.mockResolvedValueOnce(step(TWO_STEP_PLAN));
-    generateAiChatStep.mockResolvedValue(step('{"keep":true}'));
   });
 
   // The reported case: the model answers the first step with prose and never
@@ -139,6 +140,7 @@ describe("sendMessage with a plan", () => {
   it("marks a step that wrote nothing as failed and says so", async () => {
     streamAiChatStep
       .mockResolvedValueOnce(step("Die Notizen sind angelegt."))
+      .mockResolvedValueOnce(step('{"keep":true}'))
       .mockResolvedValueOnce(
         step("", [{ id: "1", name: "write_file", arguments: { path: "Liste.md", content: "…" } }])
       )
@@ -158,6 +160,7 @@ describe("sendMessage with a plan", () => {
         step("", [{ id: "1", name: "write_file", arguments: { path: "A.md", content: "…" } }])
       )
       .mockResolvedValueOnce(step("Notizen angelegt."))
+      .mockResolvedValueOnce(step('{"keep":true}'))
       .mockResolvedValueOnce(
         step("", [{ id: "2", name: "edit_file", arguments: { path: "Liste.md" } }])
       )
@@ -178,6 +181,7 @@ describe("sendMessage with a plan", () => {
         step("", [{ id: "1", name: "write_file", arguments: { path: "A.md", content: "…" } }])
       )
       .mockResolvedValueOnce(step("Alles erledigt."))
+      .mockResolvedValueOnce(step('{"keep":true}'))
       .mockResolvedValueOnce(
         step("", [{ id: "2", name: "edit_file", arguments: { path: "Liste.md" } }])
       )
@@ -252,7 +256,7 @@ describe("sendMessage activity line", () => {
   // used to say "planning" the moment the request went out; it has to say
   // "loading" until the planner's first chunk, and the step after it is only
   // waiting, since the model is in memory by then.
-  it("says loading, then planning, then waiting until the first chunk", async () => {
+  it("says loading, then checking, then waiting until reasoning is on screen", async () => {
     probeModelLoadState.mockResolvedValue("not-loaded");
     const seen: (string | null)[] = [];
     const record = () => seen.push(useChatStore.getState().streamingActivity);
@@ -267,14 +271,66 @@ describe("sendMessage activity line", () => {
       .mockImplementationOnce(async (_settings, _request, handlers) => {
         record();
         handlers.onThinking("Hm …");
+        // Reaches the store with the next flush.
+        await vi.waitFor(() => expect(useChatStore.getState().streamingThinking).toBe("Hm …"));
         record();
         return step("Erledigt.");
       });
 
     await useChatStore.getState().sendMessage("Mach etwas");
 
-    expect(seen).toEqual([MODEL_LOADING_ACTIVITY, PLANNING_ACTIVITY, MODEL_WAITING_ACTIVITY, null]);
+    expect(seen).toEqual([MODEL_LOADING_ACTIVITY, PLAN_CHECK_ACTIVITY, MODEL_WAITING_ACTIVITY, null]);
     expect(lastReply()).toBe("Erledigt.");
+  });
+
+  it("waits from the moment the message is sent, also while the server is being asked", async () => {
+    const seen: (string | null)[] = [];
+    probeModelLoadState.mockImplementation(async () => {
+      seen.push(useChatStore.getState().streamingActivity);
+      return "unknown";
+    });
+    streamAiChatStep.mockResolvedValueOnce(step('{"steps":[]}')).mockResolvedValueOnce(step("Erledigt."));
+
+    await useChatStore.getState().sendMessage("Mach etwas");
+
+    expect(seen).toEqual([MODEL_WAITING_ACTIVITY]);
+  });
+
+  it("stops at once when nothing answers at the endpoint", async () => {
+    const { EndpointUnreachableError } = await import("@/lib/aiClient");
+    probeModelLoadState.mockResolvedValue("unknown");
+    streamAiChatStep.mockRejectedValueOnce(new EndpointUnreachableError("connection refused"));
+
+    await useChatStore.getState().sendMessage("Mach etwas");
+
+    expect(streamAiChatStep).toHaveBeenCalledTimes(1);
+    expect(useChatStore.getState().isStreaming).toBe(false);
+    expect(useChatStore.getState().error).toContain(settings.apiUrl);
+  });
+
+  it("names planning and reviewing only while the model does them", async () => {
+    probeModelLoadState.mockResolvedValue("unknown");
+    const seen: (string | null)[] = [];
+    const record = () => seen.push(useChatStore.getState().streamingActivity);
+
+    streamAiChatStep
+      .mockImplementationOnce(async (_settings, _request, handlers) => {
+        handlers.onText(TWO_STEP_PLAN);
+        record();
+        return step(TWO_STEP_PLAN);
+      })
+      .mockResolvedValueOnce(step("Eins."))
+      .mockImplementationOnce(async (_settings, _request, handlers) => {
+        record();
+        handlers.onText('{"keep":true}');
+        record();
+        return step('{"keep":true}');
+      })
+      .mockResolvedValueOnce(step("Zwei."));
+
+    await useChatStore.getState().sendMessage("Mach zwei Dinge");
+
+    expect(seen).toEqual([PLANNING_ACTIVITY, MODEL_WAITING_ACTIVITY, PLAN_REVIEW_ACTIVITY]);
   });
 
   it("only waits when the server does not report the model as unloaded", async () => {

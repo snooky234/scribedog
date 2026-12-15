@@ -485,12 +485,38 @@ const LOCAL_ENDPOINT_ORIGIN = "http://localhost";
 
 type HttpFetchInit = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
 
+/**
+ * No response came back at all: nothing listens at the address, or the
+ * connection broke before the first byte. Told apart from every error a server
+ * answered with, because only here is it certain that no model is at work.
+ */
+export class EndpointUnreachableError extends Error {
+  constructor(cause: unknown) {
+    // Tauri's http plugin rejects with a plain string, the browser with a
+    // TypeError. The wording is kept: localEndpointHint.ts reads it.
+    super(cause instanceof Error ? cause.message : String(cause));
+    this.name = "EndpointUnreachableError";
+  }
+}
+
+// The plugin's own refusal of an address outside its scope is not a connection
+// that failed.
+const SCOPE_REFUSAL = /not allowed/i;
+
 async function httpFetch(url: string, init: HttpFetchInit): Promise<Response> {
   const request = isLocalApiUrl(url)
     ? platform.http.fetch(url, { ...init, headers: { ...init.headers, Origin: LOCAL_ENDPOINT_ORIGIN } })
     : platform.http.fetch(url, init);
 
-  return abortableResponse(request, init.signal ?? undefined);
+  try {
+    return await abortableResponse(request, init.signal ?? undefined);
+  } catch (error) {
+    if (init.signal?.aborted || SCOPE_REFUSAL.test(error instanceof Error ? error.message : String(error))) {
+      throw error;
+    }
+
+    throw new EndpointUnreachableError(error);
+  }
 }
 
 function abortError(): Error {

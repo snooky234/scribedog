@@ -90,10 +90,12 @@ type ChatState = {
   streamingThinking: string;
   // What the agent is busy with right now, as the wire name of the tool it is
   // calling (see TOOL_ACTIVITY_KEYS in ChatPanel for the wording each maps to),
-  // or null while it is just thinking. Set from the moment a tool's name
-  // arrives in the stream until its result is in, so the wait is narrated
-  // rather than spent on a row of dots.
+  // one of the app's own names below, or null once reasoning or text is on
+  // screen and says it itself. Every value stands for something that has
+  // happened; while nothing has, it is one of the two waiting ones.
   streamingActivity: string | null;
+  // When the current wait for the model began, for the seconds shown with it.
+  waitingSince: number | null;
   // The session whose reply is still being judged (see resolveUnflaggedReply),
   // null when nothing is. On a local model that second request takes tens of
   // seconds, and without a sign of it the proposal appears out of nowhere long
@@ -166,11 +168,13 @@ const IDLE_STREAM_VIEW: {
   streamingText: string;
   streamingThinking: string;
   streamingActivity: string | null;
+  waitingSince: number | null;
 } = {
   streamingSessionId: null,
   streamingText: "",
   streamingThinking: "",
-  streamingActivity: null
+  streamingActivity: null,
+  waitingSince: null
 };
 
 // Tokens arrive faster than a panel needs to repaint, and every store write
@@ -182,10 +186,13 @@ const STREAM_FLUSH_MS = 60;
 // carried into the next step (see agentCompactContext).
 const STEP_RESULT_CHARS = 240;
 
-// The activity line is keyed by tool name; the separate planning call is not a
-// tool, so it gets a name of its own rather than leaving the wait to the idle
-// filler (see TOOL_ACTIVITY_KEYS in ChatPanel).
+// The activity line is keyed by tool name; the app's own planning calls are not
+// tools, so they get names of their own (see TOOL_ACTIVITY_KEYS in ChatPanel).
+// The planning call is sent for every request and mostly finds that no plan is
+// needed, so "planning" is only said once steps are actually being written.
+export const PLAN_CHECK_ACTIVITY = "__plan-check__";
 export const PLANNING_ACTIVITY = "__planning__";
+export const PLAN_REVIEW_ACTIVITY = "__plan-review__";
 
 // The stretch between sending a request and its first chunk, named apart from
 // everything after it: until a token arrives the model is not demonstrably
@@ -194,7 +201,7 @@ export const PLANNING_ACTIVITY = "__planning__";
 export const MODEL_WAITING_ACTIVITY = "__waiting__";
 export const MODEL_LOADING_ACTIVITY = "__loading__";
 
-function isModelWaitActivity(activity: string | null): boolean {
+export function isModelWaitActivity(activity: string | null): boolean {
   return activity === MODEL_WAITING_ACTIVITY || activity === MODEL_LOADING_ACTIVITY;
 }
 
@@ -614,6 +621,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         isStreaming: true,
         ...IDLE_STREAM_VIEW,
         streamingSessionId: session.id,
+        streamingActivity: MODEL_WAITING_ACTIVITY,
+        waitingSince: now,
         error: null,
         ...(images.length > 0 ? { attachedImages: [] } : {}),
         sentImages: keepReferencedImages(
@@ -675,9 +684,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
       set((state) => ({
         streamingText: state.streamingText + text,
         streamingThinking: state.streamingThinking + thinking,
-        // The answer starting to arrive is what ends the activity line: from
-        // here on the text itself says what is happening.
-        ...(text ? { streamingActivity: null } : {})
+        // What arrives is what ends the activity line: from here on the text,
+        // or the reasoning, itself says what is happening.
+        ...(text || isModelWaitActivity(state.streamingActivity) ? { streamingActivity: null } : {})
       }));
     };
 
@@ -845,7 +854,19 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // Whether the server reported the model as not loaded and no request has
       // got an answer since. Set from the probe below, before the first request.
       let modelLoading = false;
-      const waitActivity = () => (modelLoading ? MODEL_LOADING_ACTIVITY : MODEL_WAITING_ACTIVITY);
+      // Marks a request as sent. A wait that is already running keeps its
+      // start, so the seconds count from when the user began to wait.
+      const beginWait = () =>
+        set((state) => ({
+          streamingActivity: modelLoading ? MODEL_LOADING_ACTIVITY : MODEL_WAITING_ACTIVITY,
+          waitingSince: isModelWaitActivity(state.streamingActivity) ? state.waitingSince : Date.now()
+        }));
+      // The model has answered: whatever comes next is a new wait, even when
+      // the answer came without a single chunk to show for it.
+      const endWait = () => {
+        modelLoading = false;
+        set({ waitingSince: Date.now() });
+      };
 
       /**
        * The plan tools of the "model" mode. Handled here rather than in
@@ -986,10 +1007,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
           );
 
           // A fresh step is a new request: until its first chunk the panel says
-          // it is waiting for the model (or that the model is still loading),
-          // then falls back to its idle wording until a call names something
-          // more specific.
-          set({ streamingActivity: waitActivity() });
+          // it is waiting for the model (or that the model is still loading).
+          beginWait();
 
           const step = await streamAiChatStep(
             aiSettings,
@@ -1042,14 +1061,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
                   set({ streamingActivity: name });
                 }
               },
-              // The first chunk, of whatever kind, ends the wait right away.
-              // Reasoning in particular arrives long before any text would.
+              // The line itself changes with the flush that brings the chunk
+              // on screen, so there is no gap in which neither is there.
               () => {
                 modelLoading = false;
-
-                if (isModelWaitActivity(get().streamingActivity)) {
-                  set({ streamingActivity: null });
-                }
               }
             ),
             abortController.signal
@@ -1057,7 +1072,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
           // An answer, even one that came through the non-streaming fallback
           // without a single chunk, means the model is in memory now.
-          modelLoading = false;
+          endWait();
 
           // Everything below appends the step's own text as a message; the live
           // copy has to be gone before it does.
@@ -1245,9 +1260,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         !action &&
         !noPlanModels.has(modelKey)
       ) {
-        // "Planning" only once the planner has started to answer: before that
-        // the request may be sitting in front of a model that is still loading.
-        set({ streamingActivity: waitActivity() });
+        beginWait();
 
         const outcome = await planTask(
           aiSettings,
@@ -1260,11 +1273,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
           abortController.signal,
           () => {
             modelLoading = false;
-            set({ streamingActivity: PLANNING_ACTIVITY });
-          }
+            set({ streamingActivity: PLAN_CHECK_ACTIVITY });
+          },
+          () => set({ streamingActivity: PLANNING_ACTIVITY })
         );
 
-        modelLoading = false;
+        if (outcome.kind === "unreachable") {
+          throw outcome.error;
+        }
+
+        endWait();
 
         if (outcome.kind === "steps") {
           plan = outcome.steps;
@@ -1330,13 +1348,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
           // steps still fit? Skipped after the last one, where there is nothing
           // left to revise.
           if (readPlan().some((entry) => entry.status === "pending")) {
+            beginWait();
+
             const review = await reviewPlan(
               aiSettings,
               content,
               readPlan(),
               maxPlanSteps,
-              abortController.signal
+              abortController.signal,
+              () => set({ streamingActivity: PLAN_REVIEW_ACTIVITY })
             );
+
+            endWait();
 
             if (!review.keep) {
               const settled = readPlan().filter((entry) => entry.status !== "pending");
