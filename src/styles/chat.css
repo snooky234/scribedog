@@ -251,8 +251,7 @@
 }
 
 .chat-message__bubble {
-  /* A code block never wraps, so without a limit its longest line would widen
-     the bubble past the panel instead of scrolling inside the block. */
+  /* Content that cannot wrap must not widen the bubble past the panel. */
   max-width: 100%;
   padding: 0.55rem 0.75rem;
   border-radius: 0.85rem;
@@ -367,6 +366,10 @@
   border-radius: 0.6rem;
   background: rgba(var(--overlay-rgb), 0.12);
   overflow-x: auto;
+  /* The panel is narrow and these blocks are often plain text: wrap long lines
+     instead of scrolling sideways. Line breaks and indentation are kept. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chat-message__bubble--markdown pre code {
