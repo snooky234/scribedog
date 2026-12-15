@@ -697,6 +697,7 @@
   .detail-panel__sidebar-button,
   .editor-toolbar button,
   .chat-panel__header-button,
+  .chat-panel__scroll-down,
   .details-sidebar__header button,
   .zen-exit {
     min-width: 2.75rem;

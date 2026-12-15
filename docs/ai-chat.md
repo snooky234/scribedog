@@ -34,6 +34,10 @@ The chat supports several sessions, renders the replies as Markdown, shows a
 running indicator while the model thinks, and has a request timeout so a
 stalled call never hangs the panel.
 
+The panel follows the answer while it is being written. Scroll up to start
+reading, and it stays where you are. The arrow button at the bottom, or
+scrolling back down to the end, makes it follow again.
+
 ## Nothing changes silently
 
 Every proposed edit goes through the same red and green review as the rest of

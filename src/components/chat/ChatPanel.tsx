@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowLeft,
   Bell,
   Brain,
@@ -36,6 +37,7 @@ import { ImagePreviewDialog } from "@/components/chat/ImagePreviewDialog";
 import { VoiceModelDownloadDialog } from "@/components/VoiceModelDownloadDialog";
 import { VoiceRecordingBanner } from "@/components/VoiceRecordingBanner";
 import { useDismissOnOverlayClick } from "@/hooks/useDismissOnOverlayClick";
+import { useStickToBottom } from "@/hooks/useStickToBottom";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import i18n from "@/i18n";
 import {
@@ -1087,13 +1089,12 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
     void selectFilePathFromTree(known ?? absolutePath);
   };
 
-  // Follow the conversation as it grows and as tokens stream in.
-  useEffect(() => {
-    const node = scrollRef.current;
-    if (node) {
-      node.scrollTop = node.scrollHeight;
-    }
-  }, [messages.length, streamingText, streamingThinking]);
+  // Follow the conversation as it grows and as tokens stream in, until the
+  // user scrolls up to read while the answer is still being written.
+  const { isFollowing, scrollToBottom } = useStickToBottom(scrollRef, {
+    resetKey: activeSession?.id,
+    contentKeys: [messages.length, streamingText, streamingThinking, isAnswering]
+  });
 
   // Opening the panel, starting a new chat and switching sessions all mount
   // this component fresh — so typing can begin right away without a click.
@@ -1410,6 +1411,7 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
       return;
     }
     setDraft("");
+    scrollToBottom();
     void sendMessage(text);
   };
 
@@ -1424,6 +1426,7 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
       return;
     }
 
+    scrollToBottom();
     void sendMessage(t("chat.applyToDocumentPrompt", { text: answer }), "applyToDocument");
   };
 
@@ -1482,158 +1485,174 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
         </button>
       </header>
 
-      <div className="chat-panel__messages" ref={scrollRef}>
-        {/* An untouched chat shows the history instead of an empty area; the
-            first keystroke already clears it, so the composer is never
-            competing with the list for attention. */}
-        {isEmptyChat && draft.length === 0 ? (
-          hasSessions ? (
-            <RecentSessions />
-          ) : (
-            <p className="chat-panel__empty">
-              {t("chat.empty")}
-              {/* Dropping files here is invisible until someone tries it, so
-                  the empty chat is where it gets said. */}
-              <span className="chat-panel__empty-hint">{t("chat.emptyAttachHint")}</span>
-            </p>
-          )
-        ) : null}
+      <div className="chat-panel__transcript">
+        <div className="chat-panel__messages" ref={scrollRef}>
+          {/* An untouched chat shows the history instead of an empty area; the
+              first keystroke already clears it, so the composer is never
+              competing with the list for attention. */}
+          {isEmptyChat && draft.length === 0 ? (
+            hasSessions ? (
+              <RecentSessions />
+            ) : (
+              <p className="chat-panel__empty">
+                {t("chat.empty")}
+                {/* Dropping files here is invisible until someone tries it, so
+                    the empty chat is where it gets said. */}
+                <span className="chat-panel__empty-hint">{t("chat.emptyAttachHint")}</span>
+              </p>
+            )
+          ) : null}
 
-        {messages.map((message, index) => {
-          if (message.role === "tool") {
-            // A UI-only signal, not an editor action — the "In Text
-            // einarbeiten" button on the assistant bubble above it already
-            // communicates this, so a status line here would be redundant.
-            if (message.toolName === FLAG_SUGGESTION_TOOL_NAME || hiddenStatuses.has(index)) {
+          {messages.map((message, index) => {
+            if (message.role === "tool") {
+              // A UI-only signal, not an editor action — the "In Text
+              // einarbeiten" button on the assistant bubble above it already
+              // communicates this, so a status line here would be redundant.
+              if (message.toolName === FLAG_SUGGESTION_TOOL_NAME || hiddenStatuses.has(index)) {
+                return null;
+              }
+
+              return (
+                <ToolStatusLine
+                  key={index}
+                  toolName={message.toolName}
+                  isError={message.content.startsWith("Error:")}
+                />
+              );
+            }
+
+            if (message.role === "assistant") {
+              return (
+                <AssistantMessage
+                  key={index}
+                  message={message}
+                  // suggestsEdit is the model's own verdict that this reply offers
+                  // a change nothing in the editor is waiting on — see
+                  // FLAG_SUGGESTION_TOOL_NAME. Never derived from the reply text
+                  // here: a button on every answer is what made it noise.
+                  canApplyToDocument={canEditDocument && !isStreaming && (message.suggestsEdit ?? false)}
+                  onApplyToDocument={handleApplyToDocument}
+                  canUndo={!isStreaming && checkpointByMessage.has(index)}
+                  onUndo={() => setUndoTarget(checkpointByMessage.get(index) ?? null)}
+                />
+              );
+            }
+
+            // The turn carrying an image get_image resolved is a user turn only
+            // as far as the wire format is concerned — the user never wrote it,
+            // so it stays out of the transcript. The get_image tool status line
+            // above it is what tells them the image was looked at.
+            if (message.imagePaths?.length) {
               return null;
             }
 
-            return (
-              <ToolStatusLine
-                key={index}
-                toolName={message.toolName}
-                isError={message.content.startsWith("Error:")}
-              />
-            );
-          }
+            // The instruction the agent hands itself for one step of a plan.
+            // Nobody wrote it, and the plan's own step list above already shows
+            // where the agent is — as a user bubble it would just be the same
+            // list repeated in prose, once per step.
+            if (message.action === "planStep") {
+              return null;
+            }
 
-          if (message.role === "assistant") {
-            return (
-              <AssistantMessage
-                key={index}
-                message={message}
-                // suggestsEdit is the model's own verdict that this reply offers
-                // a change nothing in the editor is waiting on — see
-                // FLAG_SUGGESTION_TOOL_NAME. Never derived from the reply text
-                // here: a button on every answer is what made it noise.
-                canApplyToDocument={canEditDocument && !isStreaming && (message.suggestsEdit ?? false)}
-                onApplyToDocument={handleApplyToDocument}
-                canUndo={!isStreaming && checkpointByMessage.has(index)}
-                onUndo={() => setUndoTarget(checkpointByMessage.get(index) ?? null)}
-              />
-            );
-          }
+            // Likewise for a turn a button generated: its content is a long
+            // instruction quoting the assistant's own answer, which as a user
+            // bubble looked like the user had pasted that answer back. Show the
+            // action that was clicked instead.
+            if (message.action === "applyToDocument") {
+              return (
+                <div key={index} className="chat-message chat-message--user">
+                  <div className="chat-tool-status">
+                    <PencilLine className="size-3.5" />
+                    <span>{t("chat.applyToDocument")}</span>
+                  </div>
+                </div>
+              );
+            }
 
-          // The turn carrying an image get_image resolved is a user turn only
-          // as far as the wire format is concerned — the user never wrote it,
-          // so it stays out of the transcript. The get_image tool status line
-          // above it is what tells them the image was looked at.
-          if (message.imagePaths?.length) {
-            return null;
-          }
-
-          // The instruction the agent hands itself for one step of a plan.
-          // Nobody wrote it, and the plan's own step list above already shows
-          // where the agent is — as a user bubble it would just be the same
-          // list repeated in prose, once per step.
-          if (message.action === "planStep") {
-            return null;
-          }
-
-          // Likewise for a turn a button generated: its content is a long
-          // instruction quoting the assistant's own answer, which as a user
-          // bubble looked like the user had pasted that answer back. Show the
-          // action that was clicked instead.
-          if (message.action === "applyToDocument") {
             return (
               <div key={index} className="chat-message chat-message--user">
-                <div className="chat-tool-status">
-                  <PencilLine className="size-3.5" />
-                  <span>{t("chat.applyToDocument")}</span>
-                </div>
+                {/* Which files were attached when this turn was sent. Same idea as
+                    the selection quote below: context the turn carried, not words
+                    the user wrote. */}
+                {message.attachedFileNames?.length ? (
+                  <div
+                    className="chat-message__attachments"
+                    title={message.attachedFileNames.join("\n")}
+                  >
+                    <Paperclip className="size-3 shrink-0" />
+                    <span>{message.attachedFileNames.map(fileNameFromPath).join(", ")}</span>
+                  </div>
+                ) : null}
+
+                {/* Likewise for the pictures. Only the names survive in the
+                    history: the payloads live in the store while the image stays
+                    attached, so a reopened transcript can say what was asked about
+                    without carrying megabytes of base64. */}
+                {message.attachedImageNames?.length ? (
+                  <div
+                    className="chat-message__attachments"
+                    title={message.attachedImageNames.join("\n")}
+                  >
+                    <ImageIcon className="size-3 shrink-0" />
+                    <span>{message.attachedImageNames.map(fileNameFromPath).join(", ")}</span>
+                  </div>
+                ) : null}
+
+                {/* The passage this turn was asked about. It is not part of the
+                    message the user typed, so it stays a quote above the bubble —
+                    the same passage the model received as context. */}
+                {message.selection ? (
+                  <div className="chat-message__selection" title={message.selection}>
+                    <TextQuote className="size-3 shrink-0" />
+                    <span>{selectionPreview(message.selection)}</span>
+                  </div>
+                ) : null}
+                <div className="chat-message__bubble">{message.content}</div>
+                <MessageMeta content={message.content} />
               </div>
             );
-          }
+          })}
 
-          return (
-            <div key={index} className="chat-message chat-message--user">
-              {/* Which files were attached when this turn was sent. Same idea as
-                  the selection quote below: context the turn carried, not words
-                  the user wrote. */}
-              {message.attachedFileNames?.length ? (
+          {activeSession?.plan?.length ? <PlanView plan={activeSession.plan} /> : null}
+
+          {isAnswering ? (
+            <div className="chat-message chat-message--assistant">
+              {streamingThinking ? (
+                <div className="chat-message__thinking">{streamingThinking}</div>
+              ) : null}
+              {streamingText ? (
+                // Rendered as markdown while it streams, the same way the
+                // finished message is: text that arrives as its own syntax and
+                // then reflows into headings and lists once the turn ends reads
+                // as two different answers.
                 <div
-                  className="chat-message__attachments"
-                  title={message.attachedFileNames.join("\n")}
-                >
-                  <Paperclip className="size-3 shrink-0" />
-                  <span>{message.attachedFileNames.map(fileNameFromPath).join(", ")}</span>
+                  className="chat-message__bubble chat-message__bubble--markdown"
+                  dangerouslySetInnerHTML={{ __html: renderChatMarkdown(streamingText) }}
+                />
+              ) : (
+                <div className="chat-message__bubble">
+                  <AgentActivity activityTool={streamingActivity} />
                 </div>
-              ) : null}
-
-              {/* Likewise for the pictures. Only the names survive in the
-                  history: the payloads live in the store while the image stays
-                  attached, so a reopened transcript can say what was asked about
-                  without carrying megabytes of base64. */}
-              {message.attachedImageNames?.length ? (
-                <div
-                  className="chat-message__attachments"
-                  title={message.attachedImageNames.join("\n")}
-                >
-                  <ImageIcon className="size-3 shrink-0" />
-                  <span>{message.attachedImageNames.map(fileNameFromPath).join(", ")}</span>
-                </div>
-              ) : null}
-
-              {/* The passage this turn was asked about. It is not part of the
-                  message the user typed, so it stays a quote above the bubble —
-                  the same passage the model received as context. */}
-              {message.selection ? (
-                <div className="chat-message__selection" title={message.selection}>
-                  <TextQuote className="size-3 shrink-0" />
-                  <span>{selectionPreview(message.selection)}</span>
-                </div>
-              ) : null}
-              <div className="chat-message__bubble">{message.content}</div>
-              <MessageMeta content={message.content} />
+              )}
             </div>
-          );
-        })}
+          ) : null}
 
-        {activeSession?.plan?.length ? <PlanView plan={activeSession.plan} /> : null}
+          {error ? <p className="chat-panel__error">{error}</p> : null}
+        </div>
 
-        {isAnswering ? (
-          <div className="chat-message chat-message--assistant">
-            {streamingThinking ? (
-              <div className="chat-message__thinking">{streamingThinking}</div>
-            ) : null}
-            {streamingText ? (
-              // Rendered as markdown while it streams, the same way the
-              // finished message is: text that arrives as its own syntax and
-              // then reflows into headings and lists once the turn ends reads
-              // as two different answers.
-              <div
-                className="chat-message__bubble chat-message__bubble--markdown"
-                dangerouslySetInnerHTML={{ __html: renderChatMarkdown(streamingText) }}
-              />
-            ) : (
-              <div className="chat-message__bubble">
-                <AgentActivity activityTool={streamingActivity} />
-              </div>
-            )}
-          </div>
+        {!isFollowing && !isEmptyChat ? (
+          <button
+            type="button"
+            className="chat-panel__scroll-down"
+            aria-label={t("chat.scrollToBottom")}
+            title={t("chat.scrollToBottom")}
+            // Keeps the caret in the composer.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={scrollToBottom}
+          >
+            <ArrowDown className="size-4" aria-hidden="true" />
+          </button>
         ) : null}
-
-        {error ? <p className="chat-panel__error">{error}</p> : null}
       </div>
 
       <footer className="chat-panel__footer">

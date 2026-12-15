@@ -1323,6 +1323,7 @@
     "openButtonTitle": "打开 AI 助手",
     "close": "关闭",
     "back": "返回列表",
+    "scrollToBottom": "滚动到底部",
     "panelLabel": "AI 聊天",
     "newChatTitle": "新聊天",
     "overviewTitle": "聊天会话",

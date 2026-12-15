@@ -1323,6 +1323,7 @@
     "openButtonTitle": "AIアシスタントを開く",
     "close": "閉じる",
     "back": "一覧に戻る",
+    "scrollToBottom": "一番下までスクロール",
     "panelLabel": "AIチャット",
     "newChatTitle": "新しいチャット",
     "overviewTitle": "チャットセッション",

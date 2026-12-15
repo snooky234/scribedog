@@ -1324,6 +1324,7 @@
     "openButtonTitle": "Ouvrir l'assistant IA",
     "close": "Fermer",
     "back": "Retour à l'aperçu",
+    "scrollToBottom": "Faire défiler vers le bas",
     "panelLabel": "Chat IA",
     "newChatTitle": "Nouveau chat",
     "overviewTitle": "Sessions de chat",

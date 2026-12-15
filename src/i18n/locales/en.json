@@ -1324,6 +1324,7 @@
     "openButtonTitle": "Open AI assistant",
     "close": "Close",
     "back": "Back to overview",
+    "scrollToBottom": "Scroll to bottom",
     "panelLabel": "AI chat",
     "newChatTitle": "New chat",
     "overviewTitle": "Chat sessions",
