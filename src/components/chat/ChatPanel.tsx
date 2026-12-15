@@ -12,6 +12,7 @@ import {
   FileText,
   Image as ImageIcon,
   Library,
+  ListEnd,
   ListChecks,
   Loader2,
   Mic,
@@ -34,6 +35,7 @@ import { join } from "@/platform/paths";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import { ContextUsageRing } from "@/components/chat/ContextUsageRing";
+import { QueuedMessages } from "@/components/chat/QueuedMessages";
 import { ImagePreviewDialog } from "@/components/chat/ImagePreviewDialog";
 import { VoiceModelDownloadDialog } from "@/components/VoiceModelDownloadDialog";
 import { VoiceRecordingBanner } from "@/components/VoiceRecordingBanner";
@@ -1062,7 +1064,7 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
   const activeSession = useChatStore(getActiveSession);
   // Two different questions, and mixing them up is what made the "working…"
   // bubble follow the user into older chats: `isStreaming` says a turn is in
-  // flight *somewhere* (only one may be, so it gates sending), while
+  // flight *somewhere* (only one may be, so a message is queued), while
   // `isAnswering` says the turn belongs to the chat on screen (so it gets the
   // bubble and the stop button).
   const isStreaming = useChatStore((state) => state.isStreaming);
@@ -1088,6 +1090,7 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
   const showOverview = useChatStore((state) => state.showOverview);
   const closePanel = useChatStore((state) => state.closePanel);
   const sendMessage = useChatStore((state) => state.sendMessage);
+  const queueMessage = useChatStore((state) => state.queueMessage);
   const cancel = useChatStore((state) => state.cancel);
 
   const settings = useAiSettingsStore((state) => state.settings);
@@ -1475,9 +1478,19 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
 
   const handleSend = () => {
     const text = draft.trim();
-    if (!text || isStreaming) {
+    if (!text) {
       return;
     }
+
+    // Only one turn runs at a time, whichever chat it belongs to. Read from the
+    // store rather than the render, so a turn that just ended is not missed.
+    if (useChatStore.getState().isStreaming) {
+      if (queueMessage(text)) {
+        setDraft("");
+      }
+      return;
+    }
+
     setDraft("");
     scrollToBottom();
     void sendMessage(text);
@@ -1747,9 +1760,9 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
           <p className="chat-panel__hint">{t("chat.noFolderHint")}</p>
         ) : null}
 
-        {/* Only one turn runs at a time, so the composer stays shut while
-            another chat is being answered. Said out loud here, because a send
-            button that silently does nothing reads as a bug. */}
+        {/* Only one turn runs at a time, so a message sent here is queued while
+            another chat is being answered. Said out loud, because nothing else
+            in this chat shows why it waits. */}
         {isStreaming && !isAnswering ? (
           <p className="chat-panel__hint">{t("chat.otherSessionBusy")}</p>
         ) : null}
@@ -1786,6 +1799,8 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
             void useStagedChangesStore.getState().discardAll();
           }}
         />
+
+        <QueuedMessages />
 
         {/* The files this chat answers from first. They stay attached until the
             user removes them or starts another chat, so they sit above the
@@ -1924,18 +1939,17 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
             >
               <Square size={12} fill="currentColor" strokeWidth={0} />
             </Button>
-          ) : (
-            <Button
-              type="button"
-              size="icon"
-              aria-label={t("chat.send")}
-              title={isStreaming ? t("chat.otherSessionBusy") : t("chat.send")}
-              disabled={!draft.trim() || isStreaming}
-              onClick={handleSend}
-            >
-              <SendHorizontal className="size-4" />
-            </Button>
-          )}
+          ) : null}
+          <Button
+            type="button"
+            size="icon"
+            aria-label={isStreaming ? t("chat.queueAdd") : t("chat.send")}
+            title={isStreaming ? t("chat.queueAdd") : t("chat.send")}
+            disabled={!draft.trim() || (isStreaming && !activeSession)}
+            onClick={handleSend}
+          >
+            {isStreaming ? <ListEnd className="size-4" /> : <SendHorizontal className="size-4" />}
+          </Button>
         </div>
 
         <div className="chat-panel__controls">

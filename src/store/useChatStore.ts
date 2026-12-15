@@ -56,6 +56,7 @@ import {
   sliceKeepingImages,
   type AttachedChatImage
 } from "@/lib/chat/imageAttachments";
+import { nextQueuedMessage, type QueuedMessage } from "@/lib/chat/messageQueue";
 import { clampSelection, inlineSelectionContext } from "@/lib/chat/selectionContext";
 import {
   MAX_SESSIONS,
@@ -129,6 +130,19 @@ type ChatState = {
   // persisted: a picture is megabytes of base64 that would end up in
   // chat-sessions.json — see src/lib/chat/imageAttachments.ts.
   sentImages: Record<string, AttachedChatImage>;
+  // Messages written while a turn was running, oldest first, across all chats:
+  // only one turn runs at a time. Never persisted (see messageQueue.ts).
+  queuedMessages: QueuedMessage[];
+  // Set when the user stops a turn or one fails: carrying on with the next
+  // message would make "stop" look broken, and run the whole queue into an
+  // endpoint that does not answer. Never set on an empty queue.
+  isQueuePaused: boolean;
+  // The message the user is rewriting in the queue; it must not be sent
+  // underneath them.
+  editingQueuedId: string | null;
+  // The message picked to be answered now, while the turn it replaces is still
+  // winding down.
+  forcedQueuedId: string | null;
 
   setUseKnowledgeBase: (value: boolean) => void;
   // Answers with how many of the offered files were actually taken on, so the
@@ -151,8 +165,20 @@ type ChatState = {
   // `action` marks a turn a chat button generated (its content is a long
   // instruction the user never typed) so the transcript can show the action
   // instead of that text.
-  sendMessage: (text: string, action?: ChatUserAction) => Promise<void>;
+  // `queued` is the queue's own way in: such a turn goes to the chat it was
+  // written in, with the context it was written with, and leaves the composer
+  // and the view alone.
+  sendMessage: (text: string, action?: ChatUserAction, queued?: QueuedMessage) => Promise<void>;
   cancel: () => void;
+  // Answers whether the message was taken on. It is not when there is no chat
+  // on screen it could belong to.
+  queueMessage: (text: string) => boolean;
+  // Stops the running turn, if there is one, and answers this message next.
+  sendQueuedNow: (id: string) => void;
+  updateQueuedMessage: (id: string, text: string) => void;
+  removeQueuedMessage: (id: string) => void;
+  setEditingQueuedMessage: (id: string | null) => void;
+  resumeQueue: () => void;
 };
 
 // A single in-flight request at a time (guarded by isStreaming). Kept out of
@@ -176,6 +202,77 @@ const IDLE_STREAM_VIEW: {
   streamingActivity: null,
   waitingSince: null
 };
+
+const EMPTY_QUEUE: Pick<
+  ChatState,
+  "queuedMessages" | "isQueuePaused" | "editingQueuedId" | "forcedQueuedId"
+> = {
+  queuedMessages: [],
+  isQueuePaused: false,
+  editingQueuedId: null,
+  forcedQueuedId: null
+};
+
+// Files the user has detached since the app started. A queued message keeps its
+// own copy of the attachments, and detaching one has to reach that copy too.
+const detachedFileIds = new Set<string>();
+
+/** Takes messages out of the queue, along with any state that refers to them. */
+function withoutQueued(
+  state: ChatState,
+  isRemoved: (message: QueuedMessage) => boolean
+): typeof EMPTY_QUEUE {
+  const queuedMessages = state.queuedMessages.filter((message) => !isRemoved(message));
+  const keepId = (id: string | null) =>
+    queuedMessages.some((message) => message.id === id) ? id : null;
+
+  return {
+    queuedMessages,
+    isQueuePaused: state.isQueuePaused && queuedMessages.length > 0,
+    editingQueuedId: keepId(state.editingQueuedId),
+    forcedQueuedId: keepId(state.forcedQueuedId)
+  };
+}
+
+function hasOpenProposal(): boolean {
+  return useStagedChangesStore.getState().changes.some((change) => change.editorProposal);
+}
+
+/**
+ * Sends the next queued message if nothing speaks against it. Called wherever
+ * one of the reasons to wait may have gone away; calling it too often is
+ * harmless.
+ */
+function pumpQueue(): void {
+  const state = useChatStore.getState();
+
+  if (state.queuedMessages.length === 0) {
+    return;
+  }
+
+  const next = nextQueuedMessage(state.queuedMessages, {
+    isStreaming: state.isStreaming,
+    isCheckingReply: state.checkingReplySessionId !== null,
+    isPaused: state.isQueuePaused,
+    hasOpenProposal: hasOpenProposal(),
+    editingId: state.editingQueuedId,
+    forcedId: state.forcedQueuedId
+  });
+
+  if (!next) {
+    return;
+  }
+
+  // Its chat can be gone without having been deleted: the oldest ones drop out
+  // once there are too many.
+  if (!state.sessions.some((session) => session.id === next.sessionId)) {
+    useChatStore.setState(withoutQueued(state, (message) => message.sessionId === next.sessionId));
+    pumpQueue();
+    return;
+  }
+
+  void state.sendMessage(next.text, undefined, next);
+}
 
 // Tokens arrive faster than a panel needs to repaint, and every store write
 // re-renders the whole transcript and re-runs its scroll effect. Collecting
@@ -360,6 +457,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   attachedFiles: [],
   attachedImages: [],
   sentImages: {},
+  ...EMPTY_QUEUE,
 
   setUseKnowledgeBase: (value) => set({ useKnowledgeBase: value }),
 
@@ -390,8 +488,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
     return added.length;
   },
 
-  removeAttachedFile: (id) =>
-    set((state) => ({ attachedFiles: state.attachedFiles.filter((file) => file.id !== id) })),
+  removeAttachedFile: (id) => {
+    detachedFileIds.add(id);
+    set((state) => ({ attachedFiles: state.attachedFiles.filter((file) => file.id !== id) }));
+  },
 
   attachImages: (images) => {
     const current = get().attachedImages;
@@ -402,12 +502,17 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // payload is already in hand here, so it costs nothing to be exact.
     const seen = new Set(current.map((image) => image.base64));
     const added: AttachedChatImage[] = [];
-    // Pictures already sent in this chat count for the name as well, since a
-    // follow-up may ask about both. Not the same picture sent again.
-    const sent = (getActiveSession(get())?.messages ?? [])
-      .flatMap((message) => (message.role === "user" ? message.attachedImageIds ?? [] : []))
-      .map((id) => get().sentImages[id])
-      .filter((image): image is AttachedChatImage => Boolean(image));
+    // Pictures already sent or queued in this chat count for the name as well,
+    // since a follow-up may ask about both. Not the same picture sent again.
+    const sent = [
+      ...(getActiveSession(get())?.messages ?? [])
+        .flatMap((message) => (message.role === "user" ? message.attachedImageIds ?? [] : []))
+        .map((id) => get().sentImages[id])
+        .filter((image): image is AttachedChatImage => Boolean(image)),
+      ...get()
+        .queuedMessages.filter((message) => message.sessionId === get().activeSessionId)
+        .flatMap((message) => message.images)
+    ];
 
     for (const image of images) {
       if (seen.has(image.base64) || current.length + added.length >= MAX_ATTACHED_IMAGES_PER_MESSAGE) {
@@ -448,8 +553,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // Always open onto a fresh chat (VS Code style) — the past sessions show up
     // as a list inside the empty chat and disappear once the user starts
     // typing. Exception: an in-flight answer keeps its session open, otherwise
-    // the running turn would stream into a chat nobody can see.
-    if (get().isStreaming) {
+    // the running turn would stream into a chat nobody can see. So does a
+    // queue that is waiting for the user, for the same reason.
+    if (get().isStreaming || get().queuedMessages.length > 0) {
       set({ isOpen: true, view: "chat", error: null });
       return;
     }
@@ -500,7 +606,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const sessions = state.sessions.filter((session) => session.id !== id);
       const activeSessionId = state.activeSessionId === id ? null : state.activeSessionId;
 
-      return { sessions, activeSessionId, sentImages: keepReferencedImages(state.sentImages, sessions) };
+      return {
+        sessions,
+        activeSessionId,
+        sentImages: keepReferencedImages(state.sentImages, sessions),
+        ...withoutQueued(state, (message) => message.sessionId === id)
+      };
     });
     persist(get());
 
@@ -532,7 +643,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         error: null,
         attachedFiles: [],
         attachedImages: [],
-        sentImages: {}
+        sentImages: {},
+        ...EMPTY_QUEUE
       });
       return;
     }
@@ -548,10 +660,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
       error: null,
       attachedFiles: [],
       attachedImages: [],
-      sentImages: {}
+      sentImages: {},
+      ...EMPTY_QUEUE
     });
   },
-  sendMessage: async (text, action) => {
+  sendMessage: async (text, action, queued) => {
     const content = text.trim();
 
     if (!content || get().isStreaming) {
@@ -571,15 +684,22 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // Only a turn the user actually typed picks up the selection: an action
     // turn's content is a generated instruction about an answer, not about the
     // passage that happens to be selected.
-    const selection = action ? "" : clampSelection(get().editorSelection);
+    const selection = queued
+      ? queued.selection
+      : action
+        ? ""
+        : clampSelection(get().editorSelection);
 
     // Only the names of the files travel with the turn: what the model gets to
     // read is assembled per request from the live attachment list, so detaching
     // a file takes effect immediately instead of being frozen into the history.
-    const attachedFileNames = get().attachedFiles.map((file) => file.path || file.name);
+    const currentQueuedFiles = () =>
+      (queued?.files ?? []).filter((file) => !detachedFileIds.has(file.id));
+    const attachedAtSend = queued ? currentQueuedFiles() : get().attachedFiles;
+    const attachedFileNames = attachedAtSend.map((file) => file.path || file.name);
     // Images move out of the composer and onto the message. An action turn was
     // not written by the user, so it leaves what is waiting there alone.
-    const images = action ? [] : get().attachedImages;
+    const images = queued ? queued.images : action ? [] : get().attachedImages;
 
     const userMessage: AiChatMessage = {
       role: "user",
@@ -596,8 +716,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
     };
 
     // Resolve the target session, creating one on the first message.
-    const existing = get().activeSessionId
-      ? get().sessions.find((session) => session.id === get().activeSessionId) ?? null
+    const targetSessionId = queued ? queued.sessionId : get().activeSessionId;
+    const existing = targetSessionId
+      ? get().sessions.find((session) => session.id === targetSessionId) ?? null
       : null;
 
     // A new turn starts without the previous turn's task list: leaving it would
@@ -621,15 +742,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
       return {
         sessions,
-        activeSessionId: session.id,
-        view: "chat",
+        // A queued turn starts by itself, so it must not pull the user out of
+        // the chat they have moved on to.
+        ...(queued
+          ? withoutQueued(state, (message) => message.id === queued.id)
+          : { activeSessionId: session.id, view: "chat" as const }),
         isStreaming: true,
         ...IDLE_STREAM_VIEW,
         streamingSessionId: session.id,
         streamingActivity: MODEL_WAITING_ACTIVITY,
         waitingSince: now,
         error: null,
-        ...(images.length > 0 ? { attachedImages: [] } : {}),
+        ...(images.length > 0 && !queued ? { attachedImages: [] } : {}),
         sentImages: keepReferencedImages(
           { ...state.sentImages, ...Object.fromEntries(images.map((image) => [image.id, image])) },
           sessions
@@ -644,10 +768,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // belong to the chat they were dropped into) and carries its own lookup
     // preference, which would silently strip the running request. Once the user
     // has navigated away, the turn keeps what it was sent with.
-    const attachedAtSend = get().attachedFiles;
-    const useKnowledgeBaseAtSend = get().useKnowledgeBase;
+    // A queued turn always goes by the files it was queued with, less the ones
+    // detached since.
+    const useKnowledgeBaseAtSend = queued ? queued.useKnowledgeBase : get().useKnowledgeBase;
     const isOnScreen = () => get().activeSessionId === session.id;
-    const currentAttachedFiles = () => (isOnScreen() ? get().attachedFiles : attachedAtSend);
+    const currentAttachedFiles = () =>
+      queued ? currentQueuedFiles() : isOnScreen() ? get().attachedFiles : attachedAtSend;
     const currentUseKnowledgeBase = () =>
       isOnScreen() ? get().useKnowledgeBase : useKnowledgeBaseAtSend;
 
@@ -1462,6 +1588,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         // then the button is the fallback, which is what it always was.
         if (verdict.kind === "insert" && proposeComposedText(verdict.text)) {
           markReplyOutcome(pending.index, { proposedEdit: true });
+          markOpenDocumentProposal(pending.index);
         } else if (verdict.kind !== "none") {
           markReplyOutcome(pending.index, { suggestsEdit: true });
         }
@@ -1484,15 +1611,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
         // document — only the loop itself needs to stop here.
         set({ isStreaming: false, ...IDLE_STREAM_VIEW, error: null });
       } else {
-        set({
+        const message = await describeAiError(error, aiSettings);
+
+        set((state) => ({
           isStreaming: false,
           ...IDLE_STREAM_VIEW,
+          isQueuePaused: state.queuedMessages.length > 0,
           // Shown in the panel, which may well be sitting on a different chat by
           // now — but an error the user never sees is worse than one that
           // arrives in the wrong place, and openSession clears it on the next
           // navigation.
-          error: await describeAiError(error, aiSettings)
-        });
+          error: message
+        }));
       }
     } finally {
       // A pending flush firing after the turn has ended would write tokens back
@@ -1510,12 +1640,86 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
 
       persist(get());
+      pumpQueue();
     }
   },
   cancel: () => {
+    set((state) => ({ isQueuePaused: state.queuedMessages.length > 0, forcedQueuedId: null }));
     activeAbortController?.abort();
+  },
+  queueMessage: (text) => {
+    const { activeSessionId, attachedFiles, attachedImages, editorSelection, useKnowledgeBase } = get();
+    const content = text.trim();
+
+    if (!content || !activeSessionId) {
+      return false;
+    }
+
+    const message: QueuedMessage = {
+      id: createId(),
+      sessionId: activeSessionId,
+      text: content,
+      selection: clampSelection(editorSelection),
+      images: attachedImages,
+      files: attachedFiles,
+      useKnowledgeBase
+    };
+
+    set((state) => ({ queuedMessages: [...state.queuedMessages, message], attachedImages: [] }));
+    // The turn may have ended between the keystroke and here.
+    pumpQueue();
+
+    return true;
+  },
+  sendQueuedNow: (id) => {
+    if (!get().queuedMessages.some((message) => message.id === id)) {
+      return;
+    }
+
+    set({ forcedQueuedId: id });
+
+    if (get().isStreaming) {
+      // Not cancel(): that is the user's "stop" and holds the queue. The
+      // message goes out once the turn has wound down (see sendMessage).
+      activeAbortController?.abort();
+    } else {
+      pumpQueue();
+    }
+  },
+  updateQueuedMessage: (id, text) => {
+    const content = text.trim();
+
+    if (content) {
+      set((state) => ({
+        queuedMessages: state.queuedMessages.map((message) =>
+          message.id === id ? { ...message, text: content } : message
+        )
+      }));
+    }
+  },
+  removeQueuedMessage: (id) => {
+    set((state) => withoutQueued(state, (message) => message.id === id));
+    pumpQueue();
+  },
+  setEditingQueuedMessage: (id) => {
+    set({ editingQueuedId: id });
+    pumpQueue();
+  },
+  resumeQueue: () => {
+    set({ isQueuePaused: false });
+    pumpQueue();
   }
 }));
+
+// Settling the proposal in the document is what a waiting queue waits for. Put
+// off to the next task, because this fires from inside the editor's own update.
+useStagedChangesStore.subscribe((state, previous) => {
+  const isOpen = (changes: typeof state.changes) => changes.some((change) => change.editorProposal);
+
+  if (isOpen(previous.changes) && !isOpen(state.changes)) {
+    setTimeout(pumpQueue, 0);
+  }
+});
 
 export function getActiveSession(state: ChatState): ChatSession | null {
   return state.activeSessionId

@@ -42,7 +42,7 @@ vi.mock("@/store/useAppStore", () => ({
   useAppStore: { getState: () => ({ folderPath: "/vault", selectedFilePath: null }) }
 }));
 vi.mock("@/store/useStagedChangesStore", () => ({
-  useStagedChangesStore: { getState: () => ({ refreshCheckpoints: vi.fn() }) }
+  useStagedChangesStore: { getState: () => ({ changes: [], refreshCheckpoints: vi.fn() }), subscribe: vi.fn() }
 }));
 vi.mock("@/store/useAiSettingsStore", () => ({
   useAiSettingsStore: { getState: () => ({ settings: {} }) }

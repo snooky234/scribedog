@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Everything the turn touches outside itself is faked here — the model, the
 // tools, the other stores — so what is left under test is the store's own
 // bookkeeping.
-const { streamAiChatStep, probeModelLoadState, executeTool } = vi.hoisted(() => ({
+const { streamAiChatStep, probeModelLoadState, executeTool, staged } = vi.hoisted(() => ({
+  staged: {
+    changes: [] as { editorProposal?: boolean }[],
+    listener: null as ((state: object, previous: object) => void) | null
+  },
   streamAiChatStep: vi.fn(),
   probeModelLoadState: vi.fn(),
   executeTool: vi.fn()
@@ -58,7 +62,14 @@ vi.mock("@/store/useAppStore", () => ({
 }));
 vi.mock("@/store/useStagedChangesStore", () => ({
   useStagedChangesStore: {
-    getState: () => ({ markEditorProposal: vi.fn(), refreshCheckpoints: vi.fn() })
+    getState: () => ({
+      changes: staged.changes,
+      markEditorProposal: vi.fn(),
+      refreshCheckpoints: vi.fn()
+    }),
+    subscribe: (listener: (state: object, previous: object) => void) => {
+      staged.listener = listener;
+    }
   }
 }));
 
@@ -371,5 +382,191 @@ describe("sendMessage activity line", () => {
     await useChatStore.getState().sendMessage("Mach etwas");
 
     expect(seen).toEqual([MODEL_WAITING_ACTIVITY]);
+  });
+});
+
+describe("message queue", () => {
+  type Reply = ReturnType<typeof step>;
+  type Call = { resolve: (reply: Reply) => void; reject: (error: Error) => void };
+
+  let calls: Call[] = [];
+  const chat = () => useChatStore.getState();
+  const queue = () => chat().queuedMessages.map((message) => message.text);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const userTexts = (id: string | null = chat().activeSessionId) =>
+    (chat().sessions.find((session) => session.id === id)?.messages ?? [])
+      .filter((message) => message.role === "user")
+      .map((message) => message.content);
+  const answer = async (text: string) => {
+    calls[calls.length - 1].resolve(step(text));
+    await settle();
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    calls = [];
+    staged.changes = [];
+    settings.agentPlanning = "off";
+    probeModelLoadState.mockResolvedValue("unknown");
+    streamAiChatStep.mockReset();
+    streamAiChatStep.mockImplementation(
+      (_settings, _request, _handlers, signal: AbortSignal) =>
+        new Promise((resolve, reject) => {
+          calls.push({ resolve, reject });
+          signal.addEventListener("abort", () => reject(new Error("aborted")));
+        })
+    );
+    useChatStore.setState({
+      sessions: [],
+      activeSessionId: null,
+      loadedFolderPath: null,
+      attachedImages: [],
+      attachedFiles: [],
+      sentImages: {},
+      editorSelection: "",
+      queuedMessages: [],
+      isQueuePaused: false,
+      editingQueuedId: null,
+      forcedQueuedId: null
+    });
+
+    void chat().sendMessage("eins");
+    await settle();
+  });
+
+  afterEach(async () => {
+    // A turn left running would keep the next test's first message from going out.
+    chat().cancel();
+    await settle();
+    settings.agentPlanning = "auto";
+    streamAiChatStep.mockReset();
+  });
+
+  it("answers queued messages in order, one at a time", async () => {
+    chat().queueMessage("zwei");
+    chat().queueMessage("drei");
+    expect(userTexts()).toEqual(["eins"]);
+
+    await answer("A1");
+    expect(userTexts()).toEqual(["eins", "zwei"]);
+    expect(queue()).toEqual(["drei"]);
+
+    await answer("A2");
+    await answer("A3");
+    expect(userTexts()).toEqual(["eins", "zwei", "drei"]);
+    expect(transcript()).toEqual(["A1", "A2", "A3"]);
+    expect(chat().isStreaming).toBe(false);
+  });
+
+  it("stops the running turn for a message picked to go next", async () => {
+    chat().queueMessage("zwei");
+    chat().queueMessage("drei");
+    chat().sendQueuedNow(chat().queuedMessages[1].id);
+    await settle();
+
+    expect(userTexts()).toEqual(["eins", "drei"]);
+    expect(queue()).toEqual(["zwei"]);
+    expect(chat().isQueuePaused).toBe(false);
+
+    await answer("A3");
+    expect(userTexts()).toEqual(["eins", "drei", "zwei"]);
+  });
+
+  it("holds the queue after a stop until it is resumed", async () => {
+    chat().queueMessage("zwei");
+    chat().cancel();
+    await settle();
+
+    expect(chat().isStreaming).toBe(false);
+    expect(queue()).toEqual(["zwei"]);
+
+    chat().resumeQueue();
+    await settle();
+    expect(userTexts()).toEqual(["eins", "zwei"]);
+  });
+
+  it("holds the queue after an error", async () => {
+    chat().queueMessage("zwei");
+    calls[0].reject(new Error("kaputt"));
+    await settle();
+
+    expect(chat().error).toBeTruthy();
+    expect(chat().isQueuePaused).toBe(true);
+    expect(queue()).toEqual(["zwei"]);
+  });
+
+  it("waits for the open proposal and carries on once it is settled", async () => {
+    chat().queueMessage("zwei");
+    const open = [{ editorProposal: true }];
+    staged.changes = open;
+    await answer("A1");
+    expect(queue()).toEqual(["zwei"]);
+
+    staged.changes = [];
+    staged.listener?.({ changes: [] }, { changes: open });
+    await settle();
+    expect(userTexts()).toEqual(["eins", "zwei"]);
+  });
+
+  it("stays with its chat and leaves the one on screen alone", async () => {
+    const first = chat().activeSessionId;
+    const other = { ...chat().sessions[0], id: "other", messages: [] };
+    useChatStore.setState((state) => ({ sessions: [...state.sessions, other] }));
+    chat().queueMessage("zwei");
+    chat().openSession("other");
+    await answer("A1");
+
+    expect(userTexts(first)).toEqual(["eins", "zwei"]);
+    expect(userTexts("other")).toEqual([]);
+    expect(chat().activeSessionId).toBe("other");
+  });
+
+  it("keeps the selection and pictures from when it was queued", async () => {
+    const picture = { id: "p1", name: "a.png", base64: "AAA", mimeType: "image/png" };
+    useChatStore.setState({ attachedImages: [picture], editorSelection: "damals" });
+    chat().queueMessage("zwei");
+    expect(chat().attachedImages).toEqual([]);
+
+    chat().setEditorSelection("jetzt");
+    await answer("A1");
+
+    const messages = chat().sessions[0].messages;
+    expect(messages[messages.length - 1]).toMatchObject({
+      selection: "damals",
+      attachedImageIds: ["p1"]
+    });
+    expect(chat().sentImages.p1).toEqual(picture);
+  });
+
+  it("does not send a file that was detached while the message waited", async () => {
+    const file = { id: "f1", name: "a.md", path: "", content: "geheim", truncated: false };
+    useChatStore.setState({ attachedFiles: [file] });
+    chat().queueMessage("zwei");
+    chat().removeAttachedFile("f1");
+    await answer("A1");
+
+    expect(JSON.stringify(streamAiChatStep.mock.calls[1][1])).not.toContain("geheim");
+  });
+
+  it("waits while the next message is being edited", async () => {
+    chat().queueMessage("zwei");
+    const { id } = chat().queuedMessages[0];
+    chat().setEditingQueuedMessage(id);
+    await answer("A1");
+    expect(queue()).toEqual(["zwei"]);
+
+    chat().updateQueuedMessage(id, "zwei neu");
+    chat().setEditingQueuedMessage(null);
+    await settle();
+    expect(userTexts()).toEqual(["eins", "zwei neu"]);
+  });
+
+  it("drops the queue of a deleted chat", async () => {
+    chat().queueMessage("zwei");
+    chat().deleteSession(chat().activeSessionId ?? "");
+    await answer("A1");
+
+    expect(queue()).toEqual([]);
+    expect(streamAiChatStep).toHaveBeenCalledTimes(1);
   });
 });

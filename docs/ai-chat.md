@@ -49,6 +49,27 @@ for, writing and reviewing a plan unfold the same way when the model reasons
 there. The reasoning is only there while the model works and is not kept in the
 chat.
 
+### Queue the next message
+
+You do not have to wait for an answer to finish. Send another message while the
+chat is still working and it is queued above the input field. As soon as the
+current request is done, the next message goes out on its own, in order.
+
+Each queued message can be edited or removed. **Answer now** stops the current
+reply and continues with that message instead. What was already written stays in
+the chat, and changes that were already made are kept.
+
+A queued message keeps the images, attached files and selected text it was
+written with, and it always belongs to the chat you wrote it in. The queue
+waits in two cases:
+
+- **You stopped a reply, or it failed.** Click **Resume** to carry on.
+- **A proposal is open in your note.** Accept or discard it first, since the
+  next message often builds on that. **Answer now** works regardless.
+
+The queue is not saved. Closing ScribeDog discards messages that were not sent
+yet.
+
 ### Show it an image
 
 With a vision-capable model you can ask about a picture: drag it onto the

@@ -251,6 +251,9 @@
 }
 
 .chat-message__bubble {
+  /* A code block never wraps, so without a limit its longest line would widen
+     the bubble past the panel instead of scrolling inside the block. */
+  max-width: 100%;
   padding: 0.55rem 0.75rem;
   border-radius: 0.85rem;
   font-size: 0.88rem;
@@ -698,6 +701,114 @@
 .chat-panel__selection-drop:hover {
   background: rgba(var(--overlay-rgb), 0.1);
   color: rgba(var(--text-rgb), 0.85);
+}
+
+/* Messages waiting for the running turn. Scrolls on its own, so a long queue
+   never pushes the transcript out of the panel. */
+.chat-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid rgba(var(--overlay-rgb), 0.14);
+  border-radius: 0.6rem;
+  background: rgba(var(--surface-rgb), 0.6);
+  font-size: 0.8rem;
+}
+
+.chat-queue__header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: rgba(var(--text-rgb), 0.7);
+}
+
+.chat-queue__resume {
+  margin-left: auto;
+}
+
+.chat-queue__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.chat-queue__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.45rem;
+  background: rgba(var(--overlay-rgb), 0.06);
+}
+
+.chat-queue__text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.chat-queue__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.chat-queue__context {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: rgba(var(--text-rgb), 0.6);
+  font-size: 0.74rem;
+}
+
+.chat-queue__now,
+.chat-queue__icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  appearance: none;
+  border: none;
+  border-radius: 0.35rem;
+  padding: 0.2rem 0.35rem;
+  background: none;
+  color: rgba(var(--text-rgb), 0.75);
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.chat-queue__now:hover:not(:disabled),
+.chat-queue__icon:hover:not(:disabled) {
+  background: rgba(var(--accent-rgb), 0.14);
+  color: rgba(var(--text-rgb), 1);
+}
+
+.chat-queue__now:focus-visible,
+.chat-queue__icon:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 1px;
+}
+
+.chat-queue__now:disabled,
+.chat-queue__icon:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Takes its height from the column, not from the composer's flex row. */
+.chat-queue__edit {
+  flex: none;
+  width: 100%;
 }
 
 /* The files this chat answers from first. They wrap rather than scroll: five is
