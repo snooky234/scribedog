@@ -4,6 +4,7 @@ import type { AiChatMessage } from "@/lib/aiClient";
 import {
   inlineAttachedImages,
   isAttachableImageName,
+  sliceKeepingImages,
   type AttachedChatImage
 } from "./imageAttachments";
 
@@ -44,105 +45,100 @@ describe("isAttachableImageName", () => {
   });
 });
 
+function payloads(...names: string[]): Record<string, AttachedChatImage> {
+  return Object.fromEntries(names.map((name) => [name, image(name)]));
+}
+
+function turn(content: string, ...names: string[]): AiChatMessage {
+  return { role: "user", content, attachedImageNames: names, attachedImageIds: names };
+}
+
+function sentPaths(messages: AiChatMessage[]): string[][] {
+  return messages.map((message) =>
+    message.role === "user" ? (message.images ?? []).map((entry) => entry.path) : []
+  );
+}
+
 describe("inlineAttachedImages", () => {
-  const question: AiChatMessage = { role: "user", content: "Was steht auf dem Bild?" };
+  it("leaves a history without images untouched", () => {
+    const messages: AiChatMessage[] = [{ role: "user", content: "Hallo" }];
 
-  it("leaves the history untouched without attachments", () => {
-    const messages = [question];
-
-    expect(inlineAttachedImages(messages, [])).toBe(messages);
+    expect(inlineAttachedImages(messages, {})).toBe(messages);
   });
 
-  it("hangs the images on the newest user turn", () => {
-    const result = inlineAttachedImages([question], [image("screenshot.png")]);
+  it("keeps a picture on the message it was sent with, for a follow-up too", () => {
+    const history: AiChatMessage[] = [
+      turn("Was ist das?", "a.png"),
+      { role: "assistant", content: "Eine Puppe." },
+      { role: "user", content: "Welche Farbe hat die Brille?" }
+    ];
 
-    expect(result[0].role).toBe("user");
-    expect(result[0].role === "user" ? result[0].images : undefined).toEqual([
-      { path: "screenshot.png", base64: "base64-of-screenshot.png", mimeType: "image/png" }
-    ]);
+    const result = inlineAttachedImages(history, payloads("a.png"));
+
+    expect(sentPaths(result)).toEqual([["a.png"], [], []]);
+    expect(result[2]).toBe(history[2]);
+    expect(sentPaths(history)).toEqual([[], [], []]);
   });
 
   it("tells the model the picture is already here", () => {
     // The transcript that prompted this: raw image blocks with nothing naming
     // them, and a small model answering "please upload the image".
-    const result = inlineAttachedImages([question], [image("screenshot.png")]);
-    const content = result[0].content;
+    const { content } = inlineAttachedImages([turn("Was steht da?", "a.png")], payloads("a.png"))[0];
 
-    expect(content).toContain("screenshot.png");
+    expect(content).toContain("a.png");
     expect(content).toContain("nothing to upload");
     expect(content).toContain("get_image does not apply here");
-    // The user's own words survive the note.
-    expect(content).toContain("Was steht auf dem Bild?");
+    expect(content).toContain("Was steht da?");
   });
 
-  it("does not touch the input", () => {
-    const messages: AiChatMessage[] = [question];
+  it("caps the images of one request, newest message first", () => {
+    const history = [turn("alt", "a", "b"), turn("mitte", "c", "d"), turn("neu", "e")];
+    const result = inlineAttachedImages(history, payloads("a", "b", "c", "d", "e"));
 
-    inlineAttachedImages(messages, [image("a.png")]);
-
-    expect(messages[0].role === "user" ? messages[0].images : undefined).toBeUndefined();
+    expect(sentPaths(result)).toEqual([["a"], ["c", "d"], ["e"]]);
+    expect(result[0].content).toContain("had attached b ");
   });
 
-  it("skips the turn that only carries an image the agent asked for", () => {
-    // That turn is model-facing text with its own image resolved from
-    // imagePaths; the user never wrote it, so the attachment does not belong
-    // there — it belongs on the question they did write.
+  it("says so when a picture did not survive a restart", () => {
     const history: AiChatMessage[] = [
-      question,
-      { role: "assistant", content: "" },
-      { role: "user", content: "Here is the image you requested", imagePaths: ["images/a.png"] }
+      { role: "user", content: "Was ist das?", attachedImageNames: ["a.png"] }
+    ];
+    const result = inlineAttachedImages(history, {});
+
+    expect(sentPaths(result)).toEqual([[]]);
+    expect(result[0].content).toContain("no longer included");
+  });
+
+  it("leaves room for an image the agent asked for afterwards", () => {
+    const history: AiChatMessage[] = [
+      turn("Frage", "a", "b", "c", "d"),
+      { role: "user", content: "Here is the image you requested", imagePaths: ["images/doc.png"] }
     ];
 
-    const result = inlineAttachedImages(history, [image("screenshot.png")]);
-
-    expect(result[0].role === "user" ? result[0].images?.length : 0).toBe(1);
-    expect(result[2].role === "user" ? result[2].images : undefined).toBeUndefined();
+    expect(sentPaths(inlineAttachedImages(history, payloads("a", "b", "c", "d")))[0]).toHaveLength(3);
   });
+});
 
-  it("puts the attachments before an image the same turn already carries", () => {
-    const history: AiChatMessage[] = [
-      {
-        role: "user",
-        content: "Und dieses hier?",
-        images: [{ path: "images/doc.png", base64: "doc", mimeType: "image/png" }]
-      }
-    ];
+describe("sliceKeepingImages", () => {
+  it("moves the pictures from before the cut onto the first turn", () => {
+    const history: AiChatMessage[] = [turn("Plane das", "a.png"), { role: "user", content: "Schritt 1" }];
+    const sliced = sliceKeepingImages(history, 1, payloads("a.png"));
 
-    const result = inlineAttachedImages(history, [image("screenshot.png")]);
-
-    expect(result[0].role === "user" ? result[0].images?.map((entry) => entry.path) : []).toEqual([
-      "screenshot.png",
-      "images/doc.png"
-    ]);
-  });
-
-  it("caps how many images one request carries", () => {
-    const many = ["a", "b", "c", "d", "e", "f"].map((name) => image(`${name}.png`));
-
-    const result = inlineAttachedImages([question], many);
-
-    expect(result[0].role === "user" ? result[0].images?.length : 0).toBe(4);
+    expect(sentPaths(inlineAttachedImages(sliced, payloads("a.png")))).toEqual([["a.png"]]);
   });
 });
 
 describe("attachImageData beside the attachments", () => {
-  it("keeps the attached images and charges them against the shared cap", async () => {
+  it("keeps the attached images", async () => {
     const { attachImageData } = await import("./imageAttachments");
-
     // The document image cannot resolve (no folder is open in this mock), so
-    // what survives is exactly what inlineAttachedImages put there — the point
-    // being that attachImageData appends rather than assigns.
+    // what survives is what inlineAttachedImages put there.
     const history: AiChatMessage[] = [
       { role: "user", content: "Frage", imagePaths: ["images/doc.png"] },
-      { role: "assistant", content: "" },
-      { role: "user", content: "Und das?" }
+      turn("Und das?", "a.png")
     ];
+    const result = await attachImageData(inlineAttachedImages(history, payloads("a.png")));
 
-    const withAttachment = inlineAttachedImages(history, [image("screenshot.png")]);
-    const result = await attachImageData(withAttachment);
-
-    expect(result[2].role === "user" ? result[2].images?.map((entry) => entry.path) : []).toEqual([
-      "screenshot.png"
-    ]);
+    expect(sentPaths(result)).toEqual([[], ["a.png"]]);
   });
 });

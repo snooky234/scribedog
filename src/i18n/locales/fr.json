@@ -1357,7 +1357,7 @@
     "imageAttachmentsLabel": "Images jointes",
     "imageAttachmentView": "Afficher {{name}}",
     "imageAttachmentDetach": "Retirer {{name}}",
-    "imageAttachmentLimit": "Au maximum {{max}} images par discussion.",
+    "imageAttachmentLimit": "Au maximum {{max}} images par message.",
     "imageAttachmentRejected": "Illisible : {{files}}. Les images PNG, JPEG, GIF, WebP et BMP peuvent être jointes.",
     "imageAttachmentTooLarge": "Trop volumineux : {{files}}. Les images peuvent aller jusqu'à 20 Mo.",
     "imageAttachmentUnnamed": "Image du presse-papiers",

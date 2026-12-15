@@ -42,6 +42,20 @@ While a model reasons before it answers, the chat shows a single "Thinking…"
 line. Click it to unfold the reasoning and read along. The reasoning is only
 there while the answer is being written and is not kept in the chat.
 
+### Show it an image
+
+With a vision-capable model you can ask about a picture: drag it onto the
+panel, paste it from the clipboard, or use the image button below the input
+field. Up to four images fit into one message.
+
+The images are sent with that message and leave the input field, so the next
+message can come with another picture or none. Click an image above your
+message to see it full size. Follow-up questions still work, because the
+newest four images of the chat are sent along with them.
+
+Images are not saved with the chat. After restarting ScribeDog only their
+names are left. Attach an image again to ask more about it.
+
 ## Nothing changes silently
 
 Every proposed edit goes through the same red and green review as the rest of

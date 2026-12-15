@@ -1369,7 +1369,7 @@
     "imageAttachmentsLabel": "Прикріплені зображення",
     "imageAttachmentView": "Переглянути {{name}}",
     "imageAttachmentDetach": "Видалити {{name}}",
-    "imageAttachmentLimit": "Не більше {{max}} зображень на чат.",
+    "imageAttachmentLimit": "Не більше {{max}} зображень на повідомлення.",
     "imageAttachmentRejected": "Не вдалося прочитати: {{files}}. Прикріпити можна зображення PNG, JPEG, GIF, WebP і BMP.",
     "imageAttachmentTooLarge": "Занадто великий розмір: {{files}}. Зображення — до 20 МБ.",
     "imageAttachmentUnnamed": "Зображення з буфера обміну",

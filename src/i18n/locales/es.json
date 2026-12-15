@@ -1357,7 +1357,7 @@
     "imageAttachmentsLabel": "Imágenes adjuntas",
     "imageAttachmentView": "Ver {{name}}",
     "imageAttachmentDetach": "Quitar {{name}}",
-    "imageAttachmentLimit": "Como máximo {{max}} imágenes por chat.",
+    "imageAttachmentLimit": "Como máximo {{max}} imágenes por mensaje.",
     "imageAttachmentRejected": "No se pudo leer: {{files}}. Se pueden adjuntar imágenes PNG, JPEG, GIF, WebP y BMP.",
     "imageAttachmentTooLarge": "Demasiado grande: {{files}}. Las imágenes pueden pesar hasta 20 MB.",
     "imageAttachmentUnnamed": "Imagen del portapapeles",

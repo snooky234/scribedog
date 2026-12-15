@@ -1357,7 +1357,7 @@
     "imageAttachmentsLabel": "Attached images",
     "imageAttachmentView": "View {{name}}",
     "imageAttachmentDetach": "Remove {{name}}",
-    "imageAttachmentLimit": "At most {{max}} images per chat.",
+    "imageAttachmentLimit": "At most {{max}} images per message.",
     "imageAttachmentRejected": "Could not be read: {{files}}. Attachable are PNG, JPEG, GIF, WebP and BMP images.",
     "imageAttachmentTooLarge": "Too large: {{files}}. Images may be up to 20 MB.",
     "imageAttachmentUnnamed": "Image from clipboard",

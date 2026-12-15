@@ -1356,7 +1356,7 @@
     "imageAttachmentsLabel": "添付画像",
     "imageAttachmentView": "{{name}} を表示",
     "imageAttachmentDetach": "{{name}} を削除",
-    "imageAttachmentLimit": "1 つのチャットに添付できる画像は最大 {{max}} 件です。",
+    "imageAttachmentLimit": "1 件のメッセージに添付できる画像は最大 {{max}} 件です。",
     "imageAttachmentRejected": "読み込めません: {{files}}。添付できるのは PNG、JPEG、GIF、WebP、BMP 画像です。",
     "imageAttachmentTooLarge": "大きすぎます: {{files}}。画像は 20 MB までです。",
     "imageAttachmentUnnamed": "クリップボードの画像",

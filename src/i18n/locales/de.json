@@ -1357,7 +1357,7 @@
     "imageAttachmentsLabel": "Angehängte Bilder",
     "imageAttachmentView": "{{name}} ansehen",
     "imageAttachmentDetach": "{{name}} entfernen",
-    "imageAttachmentLimit": "Höchstens {{max}} Bilder pro Chat.",
+    "imageAttachmentLimit": "Höchstens {{max}} Bilder pro Nachricht.",
     "imageAttachmentRejected": "Nicht lesbar: {{files}}. Anhängen lassen sich PNG-, JPEG-, GIF-, WebP- und BMP-Bilder.",
     "imageAttachmentTooLarge": "Zu groß: {{files}}. Bilder dürfen bis zu 20 MB haben.",
     "imageAttachmentUnnamed": "Bild aus der Zwischenablage",

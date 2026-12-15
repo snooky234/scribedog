@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The reported bug lives in the turn, not in a pure helper: the store used to
 // mark every plan step done the moment its loop came back, so a model that
@@ -48,10 +48,9 @@ vi.mock("@/lib/ragSearch", () => ({ isKnowledgeBaseReady: () => false }));
 vi.mock("@/lib/chat/pendingSuggestion", () => ({
   resolveUnflaggedReply: async () => ({ kind: "none" })
 }));
-vi.mock("@/lib/chat/imageAttachments", () => ({
-  attachImageData: async (messages: unknown) => messages,
-  inlineAttachedImages: (messages: unknown) => messages,
-  MAX_ATTACHED_IMAGES_PER_CHAT: 4
+vi.mock("@/lib/chat/imageAttachments", async () => ({
+  ...(await vi.importActual<typeof import("@/lib/chat/imageAttachments")>("@/lib/chat/imageAttachments")),
+  attachImageData: async (messages: unknown) => messages
 }));
 
 // No note is open, so the turn never reaches the editor-proposal bookkeeping.
@@ -188,6 +187,58 @@ describe("sendMessage with a plan", () => {
 
     expect(activePlan().map((entry) => entry.status)).toEqual(["failed", "failed"]);
     expect(lastReply()).toContain("Links einsetzen");
+  });
+});
+
+describe("sendMessage with an image", () => {
+  const picture = { id: "p1", name: "a.png", base64: "AAA", mimeType: "image/png" };
+  const requestImages = (call: number) =>
+    streamAiChatStep.mock.calls[call][1].messages.map(
+      (message: { images?: { path: string }[] }) => message.images?.map((entry) => entry.path) ?? []
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    streamAiChatStep.mockReset();
+    streamAiChatStep.mockResolvedValue(step("Eine Puppe."));
+    probeModelLoadState.mockResolvedValue("unknown");
+    settings.agentPlanning = "off";
+    useChatStore.setState({
+      sessions: [],
+      activeSessionId: null,
+      loadedFolderPath: null,
+      attachedImages: [picture],
+      sentImages: {}
+    });
+  });
+
+  afterEach(() => {
+    settings.agentPlanning = "auto";
+    streamAiChatStep.mockReset();
+  });
+
+  it("empties the composer and still sends the picture with a follow-up", async () => {
+    await useChatStore.getState().sendMessage("Was ist das?");
+    expect(useChatStore.getState().attachedImages).toEqual([]);
+
+    await useChatStore.getState().sendMessage("Welche Farbe?");
+    expect(requestImages(0)).toEqual([["a.png"]]);
+    expect(requestImages(1)).toEqual([["a.png"], [], []]);
+  });
+
+  it("leaves the composer alone when a button sends the turn", async () => {
+    await useChatStore.getState().sendMessage("Übernimm das", "applyToDocument");
+
+    expect(useChatStore.getState().attachedImages).toEqual([picture]);
+    expect(requestImages(0)).toEqual([[]]);
+  });
+
+  it("forgets the picture together with its chat", async () => {
+    await useChatStore.getState().sendMessage("Was ist das?");
+    expect(Object.keys(useChatStore.getState().sentImages)).toEqual(["p1"]);
+
+    useChatStore.getState().deleteSession(useChatStore.getState().activeSessionId ?? "");
+    expect(useChatStore.getState().sentImages).toEqual({});
   });
 });
 

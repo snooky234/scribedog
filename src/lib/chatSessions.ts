@@ -69,6 +69,7 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
     toolName?: unknown;
     imagePaths?: unknown;
     attachedFileNames?: unknown;
+    attachedImageNames?: unknown;
     action?: unknown;
     selection?: unknown;
     suggestsEdit?: unknown;
@@ -138,6 +139,12 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
     ? candidate.attachedFileNames.filter((name): name is string => typeof name === "string" && name.length > 0)
     : undefined;
 
+  // And of its images. Their ids are left out on purpose: the payloads they
+  // pointed at are gone with the app run that held them.
+  const attachedImageNames = Array.isArray(candidate.attachedImageNames)
+    ? candidate.attachedImageNames.filter((name): name is string => typeof name === "string" && name.length > 0)
+    : undefined;
+
   // A session written before action turns existed simply has no flag — those
   // turns keep rendering as the plain user bubble they were saved as.
   const action = (CHAT_USER_ACTIONS as string[]).includes(candidate.action as string)
@@ -155,7 +162,8 @@ function normalizeMessage(raw: unknown): AiChatMessage | null {
     ...(action ? { action } : {}),
     ...(selection ? { selection } : {}),
     ...(imagePaths && imagePaths.length > 0 ? { imagePaths } : {}),
-    ...(attachedFileNames && attachedFileNames.length > 0 ? { attachedFileNames } : {})
+    ...(attachedFileNames && attachedFileNames.length > 0 ? { attachedFileNames } : {}),
+    ...(attachedImageNames && attachedImageNames.length > 0 ? { attachedImageNames } : {})
   };
 }
 

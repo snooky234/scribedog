@@ -888,6 +888,30 @@
   text-overflow: ellipsis;
 }
 
+.chat-message__images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+  max-width: 100%;
+}
+
+.chat-message__image {
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.chat-message__image:hover {
+  background: rgba(var(--accent-rgb), 0.2);
+  color: rgba(var(--text-rgb), 0.9);
+}
+
+.chat-message__image:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.6);
+  outline-offset: 2px;
+}
+
 .chat-panel__input-row {
   display: flex;
   align-items: flex-end;

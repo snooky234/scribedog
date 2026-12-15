@@ -1357,7 +1357,7 @@
     "imageAttachmentsLabel": "Imagens anexadas",
     "imageAttachmentView": "Ver {{name}}",
     "imageAttachmentDetach": "Remover {{name}}",
-    "imageAttachmentLimit": "No máximo {{max}} imagens por conversa.",
+    "imageAttachmentLimit": "No máximo {{max}} imagens por mensagem.",
     "imageAttachmentRejected": "Não foi possível ler: {{files}}. Podem ser anexadas imagens PNG, JPEG, GIF, WebP e BMP.",
     "imageAttachmentTooLarge": "Demasiado grande: {{files}}. As imagens podem ter até 20 MB.",
     "imageAttachmentUnnamed": "Imagem da área de transferência",

@@ -1531,6 +1531,10 @@ export type AiChatMessage =
       // squared: the payloads are megabytes of base64 that live in the chat
       // store only — see inlineAttachedImages.
       attachedImageNames?: string[];
+      // Keys of those images in the chat store's sentImages, in the order of
+      // the names. Dropped when a session is read back: the payloads do not
+      // outlive the app.
+      attachedImageIds?: string[];
       // The images with their payload, filled in per request: by
       // inlineAttachedImages for what the user attached, and by attachImageData
       // for what get_image resolved from imagePaths. Absent in the stored

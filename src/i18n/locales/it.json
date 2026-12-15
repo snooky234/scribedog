@@ -1357,7 +1357,7 @@
     "imageAttachmentsLabel": "Immagini allegate",
     "imageAttachmentView": "Visualizza {{name}}",
     "imageAttachmentDetach": "Rimuovi {{name}}",
-    "imageAttachmentLimit": "Al massimo {{max}} immagini per chat.",
+    "imageAttachmentLimit": "Al massimo {{max}} immagini per messaggio.",
     "imageAttachmentRejected": "Non leggibile: {{files}}. Si possono allegare immagini PNG, JPEG, GIF, WebP e BMP.",
     "imageAttachmentTooLarge": "Troppo grande: {{files}}. Le immagini possono arrivare a 20 MB.",
     "imageAttachmentUnnamed": "Immagine dagli appunti",

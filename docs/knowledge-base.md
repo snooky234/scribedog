@@ -109,8 +109,9 @@ result.
 
 ### Good to know
 
-- Attached files show as chips above the input field. Remove one with a
-  click.
+- Attached files show as chips above the input field and stay there for the
+  whole chat. Remove one with a click. Images are different: they go out with
+  [one message](ai-chat.md#show-it-an-image).
 - Of a very long file only the beginning is sent, and the chip says so.
 - It works independently of the knowledge base. Dragging a file in is the
   permission to read it, so no setting has to be on.

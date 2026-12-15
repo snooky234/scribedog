@@ -208,9 +208,8 @@ export async function attachImageData(messages: AiChatMessage[]): Promise<AiChat
 // pasted from the clipboard has no path at all — the webview hands over bytes
 // and nothing else — and one dropped from the Explorer sits outside the vault,
 // where the fs capability does not reach. So these carry their payload with
-// them, live in the chat store for as long as they stay attached (same
-// lifetime as the attached files next door) and are folded into the outgoing
-// request from there.
+// them: in the composer until the message is sent, then in the chat store's
+// sentImages, where the message finds them by id until the app is closed.
 //
 // Consequently nothing here is written to disk: not into the vault, and not
 // into chat-sessions.json. The history keeps the *names* so a reopened
@@ -219,8 +218,8 @@ export async function attachImageData(messages: AiChatMessage[]): Promise<AiChat
 
 /** An image attached to the chat, already encoded for a vision request. */
 export type AttachedChatImage = {
-  // Stable per attachment so the chip's remove button addresses one entry even
-  // when two folders hold a picture of the same name.
+  // Stable per attachment: the chip's remove button addresses one entry by it
+  // even when two pictures share a name, and a sent message refers to it.
   id: string;
   name: string;
   // Already through encodeImageForVision, so what the chip previews is byte for
@@ -231,12 +230,12 @@ export type AttachedChatImage = {
 };
 
 /**
- * How many images one chat can carry. Deliberately the same number as
+ * How many images one message can carry. Deliberately the same number as
  * MAX_ATTACHED_IMAGES above, and charged against the same budget: both kinds
  * end up as vision payloads in one request, and it is the total that makes a
  * local model crawl.
  */
-export const MAX_ATTACHED_IMAGES_PER_CHAT = MAX_ATTACHED_IMAGES;
+export const MAX_ATTACHED_IMAGES_PER_MESSAGE = MAX_ATTACHED_IMAGES;
 
 // Refused before decoding. encodeImageForVision scales everything down to
 // 1568px, so a file this large is not a picture someone means to ask about, and
@@ -356,56 +355,125 @@ function buildImageAttachmentNote(images: readonly AttachedChatImage[]): string 
   );
 }
 
+// The opposite case: the turn was asked about a picture this request does not
+// carry, because newer ones used up the cap or the app was restarted since.
+// Unsaid, the model would find a question about an image and make one up.
+function buildMissingImageNote(names: readonly string[]): string {
+  return (
+    `[The user had attached ${names.join(", ")} to this message. It is no longer included, so do not ` +
+    "describe it beyond what this conversation already says; ask the user to attach it again if you " +
+    "need to look at it.]"
+  );
+}
+
 /**
- * Derived view of the history with the attached images hung on the newest user
- * turn, mirroring inlineAttachedFiles.
+ * Derived view of the history in which every turn carries the images it was
+ * sent with, so a follow-up question can still be about an earlier picture.
  *
- * Only that one turn carries them: they are the same pictures for every turn of
- * the conversation, so repeating them per turn would spend the whole context
- * window — and several megabytes of base64 — on the same image. Never
- * persisted: detaching an image in the composer is enough to make the next
- * request go out without it.
+ * Newest first and capped, like attachImageData. Turns whose images get_image
+ * will resolve (imagePaths) are charged here already: the pictures of a chat
+ * stay in its history for good, and would otherwise keep the budget filled so
+ * that an image the agent has just asked for never reaches it.
  *
- * Runs before attachImageData, which then tops the turn up with whatever
- * get_image resolved, up to the shared cap.
+ * Runs before the window is trimmed, so the notes count against the budget, and
+ * before attachImageData, which spends what is left of the cap.
  */
 export function inlineAttachedImages(
   messages: AiChatMessage[],
-  images: readonly AttachedChatImage[]
+  payloads: Readonly<Record<string, AttachedChatImage>>
 ): AiChatMessage[] {
-  if (images.length === 0) {
-    return messages;
-  }
+  const result = [...messages];
+  let remaining = MAX_ATTACHED_IMAGES;
+  let changed = false;
 
-  const taken = images.slice(0, MAX_ATTACHED_IMAGES_PER_CHAT);
-  const attached: AiChatImage[] = taken.map((image) => ({
-    path: image.name,
-    base64: image.base64,
-    mimeType: image.mimeType
-  }));
-  const note = buildImageAttachmentNote(taken);
+  for (let i = result.length - 1; i >= 0; i -= 1) {
+    const message = result[i];
 
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const message = messages[i];
-
-    // Never the turn that only exists to carry an image the agent asked for:
-    // the user did not write it, and its own images are resolved from
-    // imagePaths. Same guard as inlineAttachedFiles.
-    if (message.role !== "user" || message.imagePaths?.length) {
+    if (message.role !== "user") {
       continue;
     }
 
-    const expanded = [...messages];
-    expanded[i] = {
+    remaining = Math.max(0, remaining - (message.imagePaths?.length ?? 0));
+
+    const names = message.attachedImageNames ?? [];
+
+    if (names.length === 0) {
+      continue;
+    }
+
+    const taken: AttachedChatImage[] = [];
+    const missing: string[] = [];
+
+    names.forEach((name, index) => {
+      const image = payloads[message.attachedImageIds?.[index] ?? ""];
+
+      if (image && taken.length < remaining) {
+        taken.push(image);
+      } else {
+        missing.push(name);
+      }
+    });
+
+    remaining -= taken.length;
+    changed = true;
+
+    const notes = [
+      ...(taken.length > 0 ? [buildImageAttachmentNote(taken)] : []),
+      ...(missing.length > 0 ? [buildMissingImageNote(missing)] : [])
+    ];
+    const images: AiChatImage[] = [
+      ...taken.map((image) => ({ path: image.name, base64: image.base64, mimeType: image.mimeType })),
+      ...(message.images ?? [])
+    ];
+
+    result[i] = {
       ...message,
-      content: `${note}
-
-${message.content}`,
-      images: [...attached, ...(message.images ?? [])]
+      content: [...notes, message.content].join("\n\n"),
+      ...(images.length > 0 ? { images } : {})
     };
-
-    return expanded;
   }
 
-  return messages;
+  return changed ? result : messages;
+}
+
+/**
+ * The history from `from` on, with the images of everything before it moved
+ * onto its first turn.
+ *
+ * For a plan step with compact context, whose request starts at the step's own
+ * instruction: the cut is meant to drop old text, not the picture the whole
+ * plan is about.
+ */
+export function sliceKeepingImages(
+  messages: AiChatMessage[],
+  from: number,
+  payloads: Readonly<Record<string, AttachedChatImage>>
+): AiChatMessage[] {
+  if (from <= 0) {
+    return messages;
+  }
+
+  const sliced = messages.slice(from);
+  const first = sliced[0];
+
+  if (first?.role !== "user") {
+    return sliced;
+  }
+
+  const carried = messages
+    .slice(0, from)
+    .flatMap((message) => (message.role === "user" ? message.attachedImageIds ?? [] : []))
+    .map((id) => payloads[id])
+    .filter((image): image is AttachedChatImage => Boolean(image))
+    .slice(-MAX_ATTACHED_IMAGES);
+
+  if (carried.length > 0) {
+    sliced[0] = {
+      ...first,
+      attachedImageIds: carried.map((image) => image.id),
+      attachedImageNames: carried.map((image) => image.name)
+    };
+  }
+
+  return sliced;
 }

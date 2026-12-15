@@ -52,7 +52,8 @@ import { selectMessagesForModel } from "@/lib/chat/contextWindow";
 import {
   attachImageData,
   inlineAttachedImages,
-  MAX_ATTACHED_IMAGES_PER_CHAT,
+  MAX_ATTACHED_IMAGES_PER_MESSAGE,
+  sliceKeepingImages,
   type AttachedChatImage
 } from "@/lib/chat/imageAttachments";
 import { clampSelection, inlineSelectionContext } from "@/lib/chat/selectionContext";
@@ -118,11 +119,14 @@ type ChatState = {
   // written into chat-sessions.json once per turn, and the turn itself already
   // records which files it was asked with.
   attachedFiles: AttachedChatFile[];
-  // Images the user dropped, pasted or picked in the composer. Same lifetime as
-  // attachedFiles, and never persisted for the same reason squared: a picture is
-  // megabytes of base64 that would be written into chat-sessions.json once per
-  // turn — see src/lib/chat/imageAttachments.ts.
+  // Images waiting in the composer for the next message. Unlike attachedFiles
+  // they leave with it: a picture belongs to the question it was sent with, and
+  // the next one may be about another picture or none.
   attachedImages: AttachedChatImage[];
+  // The images of every message sent since the app started, by id. Never
+  // persisted: a picture is megabytes of base64 that would end up in
+  // chat-sessions.json — see src/lib/chat/imageAttachments.ts.
+  sentImages: Record<string, AttachedChatImage>;
 
   setUseKnowledgeBase: (value: boolean) => void;
   // Answers with how many of the offered files were actually taken on, so the
@@ -293,6 +297,22 @@ function nextFreeName(name: string, existing: readonly { name: string }[]): stri
   return name;
 }
 
+/** Drops the payloads no remaining session refers to. */
+function keepReferencedImages(
+  images: Record<string, AttachedChatImage>,
+  sessions: ChatSession[]
+): Record<string, AttachedChatImage> {
+  const referenced = new Set(
+    sessions.flatMap((session) =>
+      session.messages.flatMap((message) =>
+        message.role === "user" ? message.attachedImageIds ?? [] : []
+      )
+    )
+  );
+
+  return Object.fromEntries(Object.entries(images).filter(([id]) => referenced.has(id)));
+}
+
 function persist(state: ChatState): void {
   if (!state.loadedFolderPath) {
     return;
@@ -327,6 +347,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
   useKnowledgeBase: true,
   attachedFiles: [],
   attachedImages: [],
+  sentImages: {},
 
   setUseKnowledgeBase: (value) => set({ useKnowledgeBase: value }),
 
@@ -369,9 +390,15 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // payload is already in hand here, so it costs nothing to be exact.
     const seen = new Set(current.map((image) => image.base64));
     const added: AttachedChatImage[] = [];
+    // Pictures already sent in this chat count for the name as well, since a
+    // follow-up may ask about both. Not the same picture sent again.
+    const sent = (getActiveSession(get())?.messages ?? [])
+      .flatMap((message) => (message.role === "user" ? message.attachedImageIds ?? [] : []))
+      .map((id) => get().sentImages[id])
+      .filter((image): image is AttachedChatImage => Boolean(image));
 
     for (const image of images) {
-      if (seen.has(image.base64) || current.length + added.length >= MAX_ATTACHED_IMAGES_PER_CHAT) {
+      if (seen.has(image.base64) || current.length + added.length >= MAX_ATTACHED_IMAGES_PER_MESSAGE) {
         continue;
       }
 
@@ -380,11 +407,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       // the chip shows AND what the model is told the picture is called (see
       // buildImageAttachmentNote). Two attachments the user cannot tell apart —
       // and cannot refer to in a question — are worse than a numbered name.
-      const clashes = [...current, ...added].some(
+      const others = [...sent.filter((entry) => entry.base64 !== image.base64), ...current, ...added];
+      const clashes = others.some(
         (existing) => existing.name.toLowerCase() === image.name.toLowerCase()
       );
 
-      added.push(clashes ? { ...image, name: nextFreeName(image.name, [...current, ...added]) } : image);
+      added.push(clashes ? { ...image, name: nextFreeName(image.name, others) } : image);
     }
 
     if (added.length > 0) {
@@ -460,7 +488,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       const sessions = state.sessions.filter((session) => session.id !== id);
       const activeSessionId = state.activeSessionId === id ? null : state.activeSessionId;
 
-      return { sessions, activeSessionId };
+      return { sessions, activeSessionId, sentImages: keepReferencedImages(state.sentImages, sessions) };
     });
     persist(get());
 
@@ -491,7 +519,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
         ...IDLE_STREAM_VIEW,
         error: null,
         attachedFiles: [],
-        attachedImages: []
+        attachedImages: [],
+        sentImages: {}
       });
       return;
     }
@@ -506,7 +535,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
       ...IDLE_STREAM_VIEW,
       error: null,
       attachedFiles: [],
-      attachedImages: []
+      attachedImages: [],
+      sentImages: {}
     });
   },
   sendMessage: async (text, action) => {
@@ -531,11 +561,13 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // passage that happens to be selected.
     const selection = action ? "" : clampSelection(get().editorSelection);
 
-    // Only the names travel with the turn: what the model gets to read is
-    // assembled per request from the live attachment list, so detaching a file
-    // takes effect immediately instead of being frozen into the history.
+    // Only the names of the files travel with the turn: what the model gets to
+    // read is assembled per request from the live attachment list, so detaching
+    // a file takes effect immediately instead of being frozen into the history.
     const attachedFileNames = get().attachedFiles.map((file) => file.path || file.name);
-    const attachedImageNames = get().attachedImages.map((image) => image.name);
+    // Images move out of the composer and onto the message. An action turn was
+    // not written by the user, so it leaves what is waiting there alone.
+    const images = action ? [] : get().attachedImages;
 
     const userMessage: AiChatMessage = {
       role: "user",
@@ -543,7 +575,12 @@ export const useChatStore = create<ChatState>((set, get) => ({
       ...(action ? { action } : {}),
       ...(selection ? { selection } : {}),
       ...(attachedFileNames.length > 0 ? { attachedFileNames } : {}),
-      ...(attachedImageNames.length > 0 ? { attachedImageNames } : {})
+      ...(images.length > 0
+        ? {
+            attachedImageNames: images.map((image) => image.name),
+            attachedImageIds: images.map((image) => image.id)
+          }
+        : {})
     };
 
     // Resolve the target session, creating one on the first message.
@@ -565,19 +602,28 @@ export const useChatStore = create<ChatState>((set, get) => ({
           messages: [userMessage]
         };
 
-    set((state) => ({
-      sessions: existing
+    set((state) => {
+      const sessions = existing
         ? state.sessions.map((entry) => (entry.id === session.id ? session : entry))
-        : orderAndCapSessions([session, ...state.sessions]),
-      activeSessionId: session.id,
-      view: "chat",
-      isStreaming: true,
-      ...IDLE_STREAM_VIEW,
-      streamingSessionId: session.id,
-      error: null
-    }));
+        : orderAndCapSessions([session, ...state.sessions]);
 
-    // The attachment list and the knowledge-base switch are re-read on every
+      return {
+        sessions,
+        activeSessionId: session.id,
+        view: "chat",
+        isStreaming: true,
+        ...IDLE_STREAM_VIEW,
+        streamingSessionId: session.id,
+        error: null,
+        ...(images.length > 0 ? { attachedImages: [] } : {}),
+        sentImages: keepReferencedImages(
+          { ...state.sentImages, ...Object.fromEntries(images.map((image) => [image.id, image])) },
+          sessions
+        )
+      };
+    });
+
+    // The attached files and the knowledge-base switch are re-read on every
     // step below, so detaching a file or switching the lookup off takes effect
     // from the next step on. That only makes sense while this turn's chat is
     // the one on screen: opening another session clears the attachments (they
@@ -585,12 +631,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
     // preference, which would silently strip the running request. Once the user
     // has navigated away, the turn keeps what it was sent with.
     const attachedAtSend = get().attachedFiles;
-    const attachedImagesAtSend = get().attachedImages;
     const useKnowledgeBaseAtSend = get().useKnowledgeBase;
     const isOnScreen = () => get().activeSessionId === session.id;
     const currentAttachedFiles = () => (isOnScreen() ? get().attachedFiles : attachedAtSend);
-    const currentAttachedImages = () =>
-      isOnScreen() ? get().attachedImages : attachedImagesAtSend;
     const currentUseKnowledgeBase = () =>
       isOnScreen() ? get().useKnowledgeBase : useKnowledgeBaseAtSend;
 
@@ -919,7 +962,8 @@ export const useChatStore = create<ChatState>((set, get) => ({
             break;
           }
 
-          const history = historyFrom > 0 ? current.messages.slice(historyFrom) : current.messages;
+          const { sentImages } = get();
+          const history = sliceKeepingImages(current.messages, historyFrom, sentImages);
 
           const modelMessages = withPendingProposalNote(
             selectMessagesForModel(
@@ -934,7 +978,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
                   currentAttachedFiles(),
                   aiSettings.contextLength
                 ),
-                currentAttachedImages()
+                sentImages
               ),
               systemEstimate,
               aiSettings.contextLength

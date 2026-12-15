@@ -60,7 +60,7 @@ import {
 import {
   imagePreviewUrl,
   isAttachableImageName,
-  MAX_ATTACHED_IMAGES_PER_CHAT,
+  MAX_ATTACHED_IMAGES_PER_MESSAGE,
   readAttachedImageFile,
   type AttachedChatImage,
   type ImageAttachmentError
@@ -1073,6 +1073,7 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
   const attachFiles = useChatStore((state) => state.attachFiles);
   const removeAttachedFile = useChatStore((state) => state.removeAttachedFile);
   const attachedImages = useChatStore((state) => state.attachedImages);
+  const sentImages = useChatStore((state) => state.sentImages);
   const attachImages = useChatStore((state) => state.attachImages);
   const removeAttachedImage = useChatStore((state) => state.removeAttachedImage);
   const vaultFolderPath = useAppStore((state) => state.folderPath);
@@ -1252,8 +1253,8 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
     // attached, which needs no warning — only a full list does.
     setAttachError(
       added < images.length &&
-        useChatStore.getState().attachedImages.length >= MAX_ATTACHED_IMAGES_PER_CHAT
-        ? t("chat.imageAttachmentLimit", { max: MAX_ATTACHED_IMAGES_PER_CHAT })
+        useChatStore.getState().attachedImages.length >= MAX_ATTACHED_IMAGES_PER_MESSAGE
+        ? t("chat.imageAttachmentLimit", { max: MAX_ATTACHED_IMAGES_PER_MESSAGE })
         : null
     );
   };
@@ -1624,17 +1625,33 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
                   </div>
                 ) : null}
 
-                {/* Likewise for the pictures. Only the names survive in the
-                    history: the payloads live in the store while the image stays
-                    attached, so a reopened transcript can say what was asked about
-                    without carrying megabytes of base64. */}
+                {/* The pictures the turn was sent with, each opening full size.
+                    Only the names are stored with the chat, so after a restart
+                    what is left is a plain label. */}
                 {message.attachedImageNames?.length ? (
-                  <div
-                    className="chat-message__attachments"
-                    title={message.attachedImageNames.join("\n")}
-                  >
-                    <ImageIcon className="size-3 shrink-0" />
-                    <span>{message.attachedImageNames.map(fileNameFromPath).join(", ")}</span>
+                  <div className="chat-message__images">
+                    {message.attachedImageNames.map((name, imageIndex) => {
+                      const image = sentImages[message.attachedImageIds?.[imageIndex] ?? ""];
+
+                      return image ? (
+                        <button
+                          key={imageIndex}
+                          type="button"
+                          className="chat-message__attachments chat-message__image"
+                          title={t("chat.imageAttachmentView", { name })}
+                          aria-label={t("chat.imageAttachmentView", { name })}
+                          onClick={() => setPreviewImage(image)}
+                        >
+                          <img className="chat-panel__attachment-thumb" src={imagePreviewUrl(image)} alt="" />
+                          <span>{name}</span>
+                        </button>
+                      ) : (
+                        <div key={imageIndex} className="chat-message__attachments" title={name}>
+                          <ImageIcon className="size-3 shrink-0" />
+                          <span>{name}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : null}
 
@@ -1772,9 +1789,9 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
           </div>
         ) : null}
 
-        {/* The pictures this chat is asked about. Same row and same lifetime as
-            the file chips above, with a thumbnail instead of an icon: what the
-            chip shows is byte for byte what the model is sent. */}
+        {/* The pictures the next message will carry. They leave the composer
+            with it, unlike the file chips above. A thumbnail instead of an icon:
+            what the chip shows is byte for byte what the model is sent. */}
         {attachedImages.length > 0 ? (
           <div
             className="chat-panel__attachments"

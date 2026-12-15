@@ -1356,7 +1356,7 @@
     "imageAttachmentsLabel": "已附加的图片",
     "imageAttachmentView": "查看 {{name}}",
     "imageAttachmentDetach": "移除 {{name}}",
-    "imageAttachmentLimit": "每个对话最多 {{max}} 张图片。",
+    "imageAttachmentLimit": "每条消息最多 {{max}} 张图片。",
     "imageAttachmentRejected": "无法读取：{{files}}。可附加 PNG、JPEG、GIF、WebP 和 BMP 图片。",
     "imageAttachmentTooLarge": "文件过大：{{files}}。图片最大 20 MB。",
     "imageAttachmentUnnamed": "剪贴板中的图片",

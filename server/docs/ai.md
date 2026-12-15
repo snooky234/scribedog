@@ -65,10 +65,12 @@ You can hand the chat files and images: drag them onto the panel, paste an
 image from the clipboard, or use the image button below the input field. Files
 become the chat's primary source, images are shown to the model itself, so a
 model with vision support can read a screenshot and write what it says into a
-note. Both belong to the one chat you attached them to and are kept in the
-browser tab only, not in the vault: they are gone when you reload the page or
-switch to another chat, while the conversation itself stays. The turn keeps the
-names, so an older chat still shows what it was asked about.
+note. Files stay attached until you remove them or switch to another chat.
+Images go out with one message; click one above the message to see it full
+size, and follow-up questions can still refer to it. Both are kept in the
+browser tab only, not in the vault: they are gone when you reload the page,
+while the conversation itself stays. The turn keeps the names, so an older chat
+still shows what it was asked about.
 
 Each step of an agent run is one request through the server to the provider,
 and each note the agent reads is one request to the server, so a long run
