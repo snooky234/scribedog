@@ -86,6 +86,7 @@ import { useChatStore } from "@/store/useChatStore";
 import { useRagEmbeddingStore } from "@/store/useRagEmbeddingStore";
 import { useRagSettingsStore } from "@/store/useRagSettingsStore";
 import { useRemindersStore } from "@/store/useRemindersStore";
+import { openAiTextVault } from "@/lib/aiTextStore";
 import { useCustomFontsStore } from "@/store/useCustomFontsStore";
 import { useEditorSettingsStore } from "@/store/useEditorSettingsStore";
 import { useNavigationHistoryStore } from "@/store/useNavigationHistoryStore";
@@ -566,6 +567,7 @@ function App() {
   // was while a vault without them is open, and comes back with them.
   useEffect(() => {
     void useCustomFontsStore.getState().load(folderPath);
+    openAiTextVault(folderPath);
   }, [folderPath]);
 
   // So are the chat assistants. Changes from another device are not pushed

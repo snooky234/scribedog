@@ -88,6 +88,9 @@
     "descriptionMultiple_other": "{{count}} itens (com todo o seu conteúdo, no caso de pastas) serão excluídos permanentemente do disco."
   },
   "exportDialog": {
+    "aiNotice": "Adicionar um aviso visível de IA",
+    "aiNoticeHint": "Aparece no fim se o texto tiver passagens de IA: «{{text}}»",
+    "aiNoticeText": "Este texto contém passagens criadas com IA.",
     "eyebrowFile": "Exportar arquivo",
     "eyebrowFolder": "Exportar pasta",
     "eyebrowMultiple": "Exportar itens",

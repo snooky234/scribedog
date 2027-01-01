@@ -88,6 +88,9 @@
     "descriptionMultiple_other": "{{count}} éléments (avec tout leur contenu, pour les dossiers) seront définitivement supprimés du disque."
   },
   "exportDialog": {
+    "aiNotice": "Ajouter une mention visible de l'IA",
+    "aiNoticeHint": "Placée à la fin si le texte contient des passages d'IA : « {{text}} »",
+    "aiNoticeText": "Ce texte contient des passages créés avec l'IA.",
     "eyebrowFile": "Exporter le fichier",
     "eyebrowFolder": "Exporter le dossier",
     "eyebrowMultiple": "Exporter les éléments",

@@ -11,6 +11,7 @@ import {
   type Checkpoint,
   type CheckpointSource
 } from "@/lib/chat/checkpoints";
+import { recordAiText } from "@/lib/aiTextStore";
 import { readStagedChanges, writeStagedChanges } from "@/lib/chat/stagedChangesFile";
 import {
   findStagedChange,
@@ -371,9 +372,9 @@ async function applyBatch(
 
   try {
     const ops = resolveApplyOrder(batch);
+    const sources: CheckpointSource[] = [];
 
     if (ops.length > 0) {
-      const sources: CheckpointSource[] = [];
       const seen = new Set<string>();
 
       for (const change of batch) {
@@ -399,6 +400,10 @@ async function applyBatch(
       });
     }
 
+    // What the batch's notes said before. All of them together, since a batch
+    // may move a passage of the user's from one note to another.
+    const previousText = sources.map((source) => source.content ?? "").join("\n\n");
+
     for (const op of ops) {
       const appStore = useAppStore.getState();
       const absolute = await toAbsolutePath(folderPath, op.path);
@@ -416,6 +421,10 @@ async function applyBatch(
 
       if (ok) {
         applied += 1;
+
+        if (op.kind === "create" || op.kind === "write") {
+          recordAiText(op.content, previousText);
+        }
       } else {
         failed.push(op.path);
       }

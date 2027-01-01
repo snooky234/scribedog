@@ -82,6 +82,7 @@ import {
 } from "@/lib/chat/vaultStaging";
 import { formatTokensPerSecond, type GenerationSpeed } from "@/lib/chat/generationSpeed";
 import { renderChatMarkdown } from "@/lib/chat/renderMarkdown";
+import { recordAiText } from "@/lib/aiTextStore";
 import { writeClipboardText } from "@/lib/editor/selectionClipboard";
 import {
   FILE_LINK_DRAG_MIME,
@@ -467,7 +468,27 @@ type AssistantChatMessage = Extract<AiChatMessage, { role: "assistant" }>;
  * reply that is its markdown source, not the rendered HTML: pasted into a
  * note it turns back into the same headings and lists.
  */
-function MessageMeta({ content, speed }: { content: string; speed?: GenerationSpeed }) {
+/**
+ * A copied reply usually ends up in a note, past every accept button. What the
+ * chat was shown (messages, tool results with the user's notes) is the user's
+ * own wording, so a reply quoting it does not claim it.
+ */
+function recordCopiedReply(content: string): void {
+  const messages = getActiveSession(useChatStore.getState())?.messages ?? [];
+  const shown = messages.filter((message) => message.role !== "assistant").map((message) => message.content);
+
+  recordAiText(content, shown.join("\n\n"));
+}
+
+function MessageMeta({
+  content,
+  speed,
+  onCopied
+}: {
+  content: string;
+  speed?: GenerationSpeed;
+  onCopied?: () => void;
+}) {
   const { t, i18n: i18nInstance } = useTranslation();
   const [copied, setCopied] = useState(false);
 
@@ -482,6 +503,7 @@ function MessageMeta({ content, speed }: { content: string; speed?: GenerationSp
 
   const copy = async () => {
     if (await writeClipboardText(content)) {
+      onCopied?.();
       setCopied(true);
     }
   };
@@ -624,7 +646,11 @@ function AssistantMessage({
         dangerouslySetInnerHTML={{ __html: renderChatMarkdown(message.content) }}
       />
 
-      <MessageMeta content={message.content} speed={message.speed} />
+      <MessageMeta
+        content={message.content}
+        speed={message.speed}
+        onCopied={() => recordCopiedReply(message.content)}
+      />
 
       {/* The reply was text the user had asked to have written, and it went
           into the document as a proposal once the turn had ended — without a

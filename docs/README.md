@@ -35,6 +35,8 @@ it front to back. Pick the page for the thing you want to do.
   vault, plans, and your own assistants.
 - [Knowledge base](knowledge-base.md): let the AI answer from your own notes,
   and attach single files as context.
+- [AI transparency](ai-transparency.md): where AI is used, how you can tell,
+  and what to keep in mind when you publish AI text.
 
 ## Sync, privacy and the server
 

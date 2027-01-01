@@ -12,9 +12,11 @@ import {
   exportMergedNotes,
   exportMultipleNotes,
   exportSingleNote,
+  getAiNoticeEnabled,
   getLastExportDirectory,
   getLastExportFormat,
   isMergedOnlyFormat,
+  setAiNoticeEnabled,
   type ConflictResolution,
   type ExportDestination,
   type ExportFormat,
@@ -108,6 +110,7 @@ export function ExportDialog({
   const [name, setName] = useState("");
   const [targetDirectory, setTargetDirectory] = useState<string | null>(null);
   const [mergeIntoOneFile, setMergeIntoOneFile] = useState(false);
+  const [showAiNotice, setShowAiNotice] = useState(false);
   const [manuscriptOptions, setManuscriptOptions] = useState<ManuscriptOptions>(
     DEFAULT_MANUSCRIPT_OPTIONS
   );
@@ -154,6 +157,7 @@ export function ExportDialog({
     setName(target.defaultName);
     setTargetDirectory(getLastExportDirectory());
     setMergeIntoOneFile(false);
+    setShowAiNotice(getAiNoticeEnabled());
     setPhase("form");
     setProgress(null);
     setConflict(null);
@@ -265,6 +269,7 @@ export function ExportDialog({
     }
 
     const baseName = name.trim();
+    const aiNotice = showAiNotice ? t("exportDialog.aiNoticeText") : undefined;
 
     // One document out: the manuscript compiler drives it either way. The
     // plain merge is the same call with every manuscript option switched off.
@@ -282,6 +287,7 @@ export function ExportDialog({
         manuscriptOptions: isManuscript
           ? manuscriptOptions
           : { ...MERGE_ONLY_OPTIONS, title: baseName },
+        aiNotice,
         style: documentStyle,
         language: i18n.resolvedLanguage ?? i18n.language
       });
@@ -310,6 +316,7 @@ export function ExportDialog({
           manuscriptOptions: isManuscript
             ? manuscriptOptions
             : { ...MERGE_ONLY_OPTIONS, title: baseName },
+          aiNotice,
           style: documentStyle,
           language: i18n.resolvedLanguage ?? i18n.language
         });
@@ -328,6 +335,7 @@ export function ExportDialog({
         baseName,
         readMarkdown,
         onConflict: resolveConflict,
+        aiNotice,
         style: documentStyle
       });
     }
@@ -341,6 +349,7 @@ export function ExportDialog({
         readMarkdown,
         onConflict: resolveConflict,
         onProgress: setProgress,
+        aiNotice,
         style: documentStyle
       });
     }
@@ -353,6 +362,7 @@ export function ExportDialog({
       readMarkdown,
       onConflict: resolveConflict,
       onProgress: setProgress,
+      aiNotice,
       style: documentStyle
     });
   };
@@ -582,6 +592,24 @@ export function ExportDialog({
                     </span>
                   </label>
                 ) : null}
+
+                <label className="export-dialog__switch export-dialog__field--full">
+                  <input
+                    type="checkbox"
+                    checked={showAiNotice}
+                    disabled={isExporting}
+                    onChange={(event) => {
+                      setShowAiNotice(event.target.checked);
+                      setAiNoticeEnabled(event.target.checked);
+                    }}
+                  />
+                  <span>
+                    {t("exportDialog.aiNotice")}
+                    <span className="export-dialog__hint">
+                      {t("exportDialog.aiNoticeHint", { text: t("exportDialog.aiNoticeText") })}
+                    </span>
+                  </span>
+                </label>
               </div>
 
               {isManuscript ? (

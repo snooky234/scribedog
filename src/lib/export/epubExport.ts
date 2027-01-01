@@ -8,6 +8,7 @@ import {
   type DocumentStyle
 } from "@/lib/fonts";
 
+import { AI_CONTENT_KEYWORD, AI_DIGITAL_SOURCE_TYPE, DIGITAL_SOURCE_TYPE_NAME } from "./aiMarker";
 import { expandDetails, type BlockAlign, type ExportBlock, type InlineRun } from "./markdownModel";
 import type { CompiledManuscript } from "./manuscript";
 
@@ -27,6 +28,8 @@ const EPUB_MIMETYPE = "application/epub+zip";
 const CONTENT_DIR = "OEBPS";
 
 export type EpubMetadata = {
+  /** The text holds AI-generated passages; written as machine-readable metadata. */
+  containsAi?: boolean;
   title: string;
   author: string;
   /** BCP 47 tag for dc:language, e.g. "de". */
@@ -276,13 +279,21 @@ function buildPackageOpf(
     .join("\n    ");
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id"${
+    metadata.containsAi ? ' prefix="Iptc4xmpExt: http://iptc.org/std/Iptc4xmpExt/2008-02-29/"' : ""
+  }>
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="book-id">${escapeXml(metadata.identifier)}</dc:identifier>
     <dc:title>${escapeXml(metadata.title)}</dc:title>
     <dc:language>${escapeXml(metadata.language)}</dc:language>
     ${metadata.author ? `<dc:creator>${escapeXml(metadata.author)}</dc:creator>` : ""}
     <meta property="dcterms:modified">${new Date().toISOString().replace(/\.\d{3}Z$/, "Z")}</meta>
+    ${
+      metadata.containsAi
+        ? `<dc:subject>${AI_CONTENT_KEYWORD}</dc:subject>
+    <meta property="Iptc4xmpExt:${DIGITAL_SOURCE_TYPE_NAME}">${AI_DIGITAL_SOURCE_TYPE}</meta>`
+        : ""
+    }
   </metadata>
   <manifest>
     ${manifestItems}
@@ -359,6 +370,7 @@ export function renderEpubDocument(
     title: metadata.title.trim() || "Untitled",
     author: metadata.author.trim(),
     language: metadata.language || "en",
+    containsAi: metadata.containsAi ?? false,
     identifier: metadata.identifier ?? generateIdentifier()
   };
 

@@ -6,6 +6,7 @@ import {
   type TableWidth
 } from "@/lib/fonts";
 
+import { AI_CONTENT_KEYWORD, AI_DIGITAL_SOURCE_TYPE, DIGITAL_SOURCE_TYPE_NAME } from "./aiMarker";
 import { expandDetails, type BlockAlign, type ExportBlock, type InlineRun } from "./markdownModel";
 import type { ExportImageMap } from "./imageAssets";
 import { computePagedImageSize } from "./imageSize";
@@ -322,7 +323,8 @@ export function renderHtmlDocument(
   title: string,
   blocks: ExportBlock[],
   images: ExportImageMap,
-  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE
+  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE,
+  containsAi = false
 ): string {
   return [
     "<!doctype html>",
@@ -331,6 +333,12 @@ export function renderHtmlDocument(
     '<meta charset="utf-8" />',
     '<meta name="viewport" content="width=device-width, initial-scale=1" />',
     `<title>${escapeHtml(title)}</title>`,
+    ...(containsAi
+      ? [
+          `<meta name="keywords" content="${AI_CONTENT_KEYWORD}" />`,
+          `<meta name="${DIGITAL_SOURCE_TYPE_NAME}" content="${AI_DIGITAL_SOURCE_TYPE}" />`
+        ]
+      : []),
     `<style>${documentCss(
       getDocumentFontStack(style.fontId),
       Math.round(16 * getFontScale(style.fontSizePt) * 100) / 100,

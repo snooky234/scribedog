@@ -53,6 +53,10 @@ Right-click a file or a folder in the sidebar and choose **Export**. Formats:
 - Existing files are never silently overwritten. You are asked per file, with
   an "apply to all" option. The last export destination is remembered.
 
+Exports of notes with AI text carry a hidden mark, and **Add a visible AI note**
+also puts a sentence at the end. See
+[AI transparency](ai-transparency.md#exports-are-marked).
+
 ## Page setup
 
 Under **Settings, Appearance** you choose the paper: A4, US Letter, A5 or US

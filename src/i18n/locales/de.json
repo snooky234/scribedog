@@ -88,6 +88,9 @@
     "descriptionMultiple_other": "{{count}} Elemente (bei Ordnern samt Inhalt) werden unwiderruflich von der Festplatte gelöscht."
   },
   "exportDialog": {
+    "aiNotice": "Sichtbaren KI-Hinweis anfügen",
+    "aiNoticeHint": "Steht am Ende, wenn der Text KI-Passagen enthält: „{{text}}“",
+    "aiNoticeText": "Dieser Text enthält Passagen, die mit KI erstellt wurden.",
     "eyebrowFile": "Datei exportieren",
     "eyebrowFolder": "Ordner exportieren",
     "eyebrowMultiple": "Elemente exportieren",

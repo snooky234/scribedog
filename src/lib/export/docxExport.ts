@@ -28,6 +28,7 @@ import {
 } from "@/lib/fonts";
 import { getPageLayout, ptToPx, ptToTwips } from "@/lib/pageSetup";
 
+import { AI_CONTENT_KEYWORD, AI_DIGITAL_SOURCE_TYPE, DIGITAL_SOURCE_TYPE_NAME } from "./aiMarker";
 import {
   expandDetails,
   type BlockAlign,
@@ -339,7 +340,8 @@ export async function renderDocxDocument(
   title: string,
   blocks: ExportBlock[],
   images: ExportImageMap,
-  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE
+  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE,
+  containsAi = false
 ): Promise<Uint8Array> {
   const bodyFont = getReferencedFontName(style.fontId);
   const scale = getFontScale(style.fontSizePt);
@@ -353,6 +355,12 @@ export async function renderDocxDocument(
 
   const document = new Document({
     title,
+    ...(containsAi
+      ? {
+          keywords: AI_CONTENT_KEYWORD,
+          customProperties: [{ name: DIGITAL_SOURCE_TYPE_NAME, value: AI_DIGITAL_SOURCE_TYPE }]
+        }
+      : {}),
     styles: {
       // Body default: the chosen family everywhere unless a run overrides the
       // font (code runs / mono still opt into Consolas explicitly).

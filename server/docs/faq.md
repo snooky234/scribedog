@@ -315,6 +315,10 @@ Yes: Settings → Application → Show AI features. It hides the toolbar
 buttons, the chat and the AI settings pages in that browser; your AI
 configuration is kept. See [AI](ai.md#hiding-the-ai-features).
 
+**Do I have to label text the AI wrote?**
+That depends on what you publish and where. Exported files carry a hidden mark
+when they contain AI text, `.md` files and copied text do not. See [AI transparency](../../docs/ai-transparency.md).
+
 **Where are my API keys?**
 Encrypted on the server, under a key derived from your password. The browser
 sees a placeholder that says "stored". A password reset (not a change) makes

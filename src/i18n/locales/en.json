@@ -88,6 +88,9 @@
     "descriptionMultiple_other": "{{count}} items (and everything they contain, for folders) will be permanently deleted from disk."
   },
   "exportDialog": {
+    "aiNotice": "Add a visible AI note",
+    "aiNoticeHint": "Placed at the end if the text has AI passages: “{{text}}”",
+    "aiNoticeText": "This text contains passages created with AI.",
     "eyebrowFile": "Export file",
     "eyebrowFolder": "Export folder",
     "eyebrowMultiple": "Export items",

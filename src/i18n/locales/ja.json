@@ -88,6 +88,9 @@
     "descriptionMultiple_other": "{{count}} 件の項目（フォルダーの場合はその中身もすべて）がディスクから完全に削除されます。"
   },
   "exportDialog": {
+    "aiNotice": "AI使用の表示を追加する",
+    "aiNoticeHint": "AIが書いた箇所がある場合、末尾に表示されます：「{{text}}」",
+    "aiNoticeText": "この文章には、AIを使って作成された箇所が含まれています。",
     "eyebrowFile": "ファイルをエクスポート",
     "eyebrowFolder": "フォルダーをエクスポート",
     "eyebrowMultiple": "項目をエクスポート",

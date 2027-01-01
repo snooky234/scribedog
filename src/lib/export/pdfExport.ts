@@ -11,6 +11,7 @@ import {
 } from "@/lib/fonts";
 import { getPageLayout } from "@/lib/pageSetup";
 
+import { AI_CONTENT_KEYWORD, AI_DIGITAL_SOURCE_TYPE, DIGITAL_SOURCE_TYPE_NAME } from "./aiMarker";
 import { expandDetails, type ExportBlock, type InlineRun } from "./markdownModel";
 import type { ExportImageMap } from "./imageAssets";
 import { computePagedImageSize } from "./imageSize";
@@ -619,7 +620,8 @@ export function buildPdfDocumentDefinition(
   images: ExportImageMap,
   style: DocumentStyle,
   bodyFont: string,
-  iconFonts: PdfIconFont[] = []
+  iconFonts: PdfIconFont[] = [],
+  containsAi = false
 ): TDocumentDefinitions {
   const { page, layout, base } = documentSetup(style, bodyFont, iconFonts);
   const content = blocksToPdfContent(blocks, images, layout, (blockIndex, items) =>
@@ -633,7 +635,17 @@ export function buildPdfDocumentDefinition(
 
   return {
     ...base,
-    info: { title },
+    // The keywords carry both values: some PDF readers show only the standard
+    // fields and leave a custom one out.
+    info: {
+      title,
+      ...(containsAi
+        ? {
+            keywords: `${AI_CONTENT_KEYWORD}; ${AI_DIGITAL_SOURCE_TYPE}`,
+            [DIGITAL_SOURCE_TYPE_NAME]: AI_DIGITAL_SOURCE_TYPE
+          }
+        : {})
+    },
     pageSize: { width: page.widthPt, height: page.heightPt },
     content
   };
@@ -1026,7 +1038,8 @@ export async function renderPdfDocument(
   title: string,
   blocks: ExportBlock[],
   images: ExportImageMap,
-  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE
+  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE,
+  containsAi = false
 ): Promise<Uint8Array> {
   const { pdfMake, bodyFont, iconFonts } = await loadRegisteredPdfMake(style);
   const flow = buildFlowDefinition(blocks, images, style, bodyFont, iconFonts);
@@ -1035,7 +1048,7 @@ export async function renderPdfDocument(
 
   const paged = planFromFlow(blocks, flow.recording);
   const buffer = await pdfMake
-    .createPdf(buildPdfDocumentDefinition(title, paged.blocks, images, style, bodyFont, iconFonts))
+    .createPdf(buildPdfDocumentDefinition(title, paged.blocks, images, style, bodyFont, iconFonts, containsAi))
     .getBuffer();
 
   return new Uint8Array(buffer);

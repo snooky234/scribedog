@@ -6,9 +6,10 @@ import type { Editor as TipTapEditor } from "@tiptap/react";
 import { checkGrammar, streamAiMarkdown, type AiActionMode, type AiCheckIssue } from "@/lib/aiClient";
 import { updateAiDiffWidget } from "@/lib/aiDiffWidget";
 import { updateAiStreamWidget } from "@/lib/aiStreamWidget";
+import { recordAiText } from "@/lib/aiTextStore";
 import { describeAiError } from "@/lib/localEndpointHint";
 import { normalizeEscapedCheckboxes } from "@/lib/editor/markdownNormalize";
-import { getSelectionMarkdown } from "@/lib/editor/markdownStorage";
+import { getEditorMarkdown, getSelectionMarkdown } from "@/lib/editor/markdownStorage";
 import { completeMarkdownForContext, insertMarkdownStructured } from "@/lib/editor/structuredInsert";
 import { findTextRange } from "@/lib/editor/textSearch";
 import { useAiSettingsStore } from "@/store/useAiSettingsStore";
@@ -209,6 +210,7 @@ export function useAiEditorActions({
     // clearing after the edit would leave it pointing at stale positions in
     // the changed document for one dispatch.
     clearAiDiff(currentEditor);
+    recordAiText(resultMarkdown, getEditorMarkdown(currentEditor, ""));
     // Structure-aware for the same reason as the chat agent's proposals: a
     // rewritten table row or list item has to replace the row/item, not the
     // text range inside it (see structuredInsert.ts).

@@ -88,6 +88,9 @@
     "descriptionMultiple_one": "{{count}} 个项目（如果是文件夹，则包含其全部内容）将从磁盘中永久删除。"
   },
   "exportDialog": {
+    "aiNotice": "添加可见的 AI 说明",
+    "aiNoticeHint": "如果文本包含 AI 段落，会显示在末尾：“{{text}}”",
+    "aiNoticeText": "本文包含使用 AI 创作的段落。",
     "eyebrowFile": "导出文件",
     "eyebrowFolder": "导出文件夹",
     "eyebrowMultiple": "导出项目",

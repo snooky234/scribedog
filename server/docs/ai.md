@@ -85,6 +85,10 @@ question takes a moment on a local model, and the chat says "Checking the
 reply" while it runs, so a proposal that appears a little later is not
 something going wrong.
 
+A line below the input field always says that you are chatting with an AI.
+What that means for text you publish is on the page
+[AI transparency](../../docs/ai-transparency.md).
+
 ## A model on your own device
 
 Ollama, Jan.ai and LM Studio work too, with one difference to the desktop

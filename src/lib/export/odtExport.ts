@@ -11,6 +11,7 @@ import {
 } from "@/lib/fonts";
 import { formatCm, getPageLayout, ptToPx, type PageLayout } from "@/lib/pageSetup";
 
+import { AI_CONTENT_KEYWORD, AI_DIGITAL_SOURCE_TYPE, DIGITAL_SOURCE_TYPE_NAME } from "./aiMarker";
 import { expandDetails, type ExportBlock, type InlineRun } from "./markdownModel";
 import { computeExportImageSize, type ExportImageMap } from "./imageAssets";
 
@@ -479,7 +480,20 @@ function buildStylesXml(bodyFont: string, genericFamily: string, scale: number, 
   );
 }
 
-function buildManifestXml(picturePaths: Iterable<string>): string {
+// Only written when there is something to say: the file is optional in ODF.
+function buildAiMetaXml(): string {
+  return (
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<office:document-meta xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" ' +
+    'xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.2"><office:meta>' +
+    `<meta:keyword>${AI_CONTENT_KEYWORD}</meta:keyword>` +
+    `<meta:user-defined meta:name="${DIGITAL_SOURCE_TYPE_NAME}" meta:value-type="string">` +
+    `${AI_DIGITAL_SOURCE_TYPE}</meta:user-defined>` +
+    "</office:meta></office:document-meta>"
+  );
+}
+
+function buildManifestXml(picturePaths: Iterable<string>, hasMeta: boolean): string {
   const pictureEntries = [...picturePaths]
     .map(
       (path) =>
@@ -493,6 +507,7 @@ function buildManifestXml(picturePaths: Iterable<string>): string {
     `<manifest:file-entry manifest:full-path="/" manifest:media-type="${ODT_MIMETYPE}"/>` +
     '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>' +
     '<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>' +
+    (hasMeta ? '<manifest:file-entry manifest:full-path="meta.xml" manifest:media-type="text/xml"/>' : "") +
     pictureEntries +
     "</manifest:manifest>"
   );
@@ -501,7 +516,8 @@ function buildManifestXml(picturePaths: Iterable<string>): string {
 export function renderOdtDocument(
   blocks: ExportBlock[],
   images: ExportImageMap,
-  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE
+  style: DocumentStyle = DEFAULT_DOCUMENT_STYLE,
+  containsAi = false
 ): Uint8Array {
   const bodyFont = getReferencedFontName(style.fontId);
   const genericFamily = odfGenericFamily(style.fontId);
@@ -529,9 +545,10 @@ export function renderOdtDocument(
   const archive: Zippable = {
     // Per ODF spec the mimetype entry must come first and stay uncompressed.
     mimetype: [strToU8(ODT_MIMETYPE), { level: 0 }],
-    "META-INF/manifest.xml": strToU8(buildManifestXml(picturePaths.values())),
+    "META-INF/manifest.xml": strToU8(buildManifestXml(picturePaths.values(), containsAi)),
     "content.xml": strToU8(buildContentXml(blocks, state, bodyFont, genericFamily, scale)),
     "styles.xml": strToU8(buildStylesXml(bodyFont, genericFamily, scale, page)),
+    ...(containsAi ? { "meta.xml": strToU8(buildAiMetaXml()) } : {}),
     ...pictureFiles
   };
 

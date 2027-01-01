@@ -336,6 +336,7 @@ Control.
 - Cloud AI is bring-your-own-key. The key lives in the credential store of your operating system, and there is no ScribeDog server in between.
 - The knowledge base is off until you switch it on, and you pick the folders.
 - File access is limited to the folder you open.
+- The chat always says that you are talking to an AI. [AI transparency](docs/ai-transparency.md) covers the details, including publishing AI text.
 
 [Read more →](docs/privacy.md)
 

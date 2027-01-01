@@ -7,6 +7,7 @@ import { getNoteDisplayName } from "@/lib/folderNotes";
 import { DEFAULT_DOCUMENT_STYLE, type DocumentStyle } from "@/lib/fonts";
 import type { ManualOrderMap, SortMode } from "@/lib/vaultMeta";
 
+import { createAiTextCheck } from "@/lib/aiTextStore";
 import { numberExportBlockLists, numberExportBlocks } from "./headingNumbers";
 import { embedDiagrams } from "./diagramAssets";
 import { collectImageSrcs, loadExportImages, type ExportImageMap } from "./imageAssets";
@@ -111,6 +112,25 @@ export function setLastExportFormat(format: ExportFormat): void {
   }
 }
 
+const AI_NOTICE_STORAGE_KEY = "scribedog:exportAiNotice";
+
+/** Whether the last export asked for the visible AI note; off until chosen. */
+export function getAiNoticeEnabled(): boolean {
+  try {
+    return window.localStorage.getItem(AI_NOTICE_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function setAiNoticeEnabled(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(AI_NOTICE_STORAGE_KEY, String(enabled));
+  } catch {
+    // Optional convenience only.
+  }
+}
+
 // Windows-reserved characters; keeps the name usable on all platforms.
 export function sanitizeExportName(name: string): string {
   const sanitized = name
@@ -119,6 +139,24 @@ export function sanitizeExportName(name: string): string {
     .trim();
 
   return sanitized || "export";
+}
+
+/**
+ * Whether the exported text holds AI passages, and the sentence that says so on
+ * the page if the user wants one. The hidden mark (aiMarker.ts) depends on the
+ * first alone.
+ */
+type AiDisclosure = { containsAi: boolean; notice?: string };
+
+/** The visible note, set off from the text by a rule, or the blocks as they are. */
+function withAiNotice(blocks: ExportBlock[], { containsAi, notice }: AiDisclosure): ExportBlock[] {
+  if (!containsAi || !notice) {
+    return blocks;
+  }
+
+  const [paragraph] = parseMarkdownToBlocks(`*${notice}*`);
+
+  return [...blocks, { kind: "hr" }, paragraph];
 }
 
 type RenderedExport = { bytes?: Uint8Array; text?: string };
@@ -130,33 +168,37 @@ async function renderBlocksAs(
   title: string,
   sourceBlocks: ExportBlock[],
   images: ExportImageMap,
-  style: DocumentStyle
+  style: DocumentStyle,
+  ai: AiDisclosure
 ): Promise<RenderedExport> {
   // Numbered once here, so every format below — and a merged manuscript,
   // whose chapters share one sequence — gets the same numbers as the editor.
   // Page breaks are tidied on the final list, where a manuscript's chapter
   // breaks and the notes' own breaks meet.
   const blocks = plainTableHeaders(
-    numberExportBlocks(normalizePageBreaks(sourceBlocks), style.headingNumbering),
+    numberExportBlocks(
+      withAiNotice(normalizePageBreaks(sourceBlocks), ai),
+      style.headingNumbering
+    ),
     style.plainTableHeader
   );
 
   switch (format) {
     case "html": {
       const { renderHtmlDocument } = await import("./htmlExport");
-      return { text: renderHtmlDocument(title, blocks, images, style) };
+      return { text: renderHtmlDocument(title, blocks, images, style, ai.containsAi) };
     }
     case "pdf": {
       const { renderPdfDocument } = await import("./pdfExport");
-      return { bytes: await renderPdfDocument(title, blocks, images, style) };
+      return { bytes: await renderPdfDocument(title, blocks, images, style, ai.containsAi) };
     }
     case "docx": {
       const { renderDocxDocument } = await import("./docxExport");
-      return { bytes: await renderDocxDocument(title, blocks, images, style) };
+      return { bytes: await renderDocxDocument(title, blocks, images, style, ai.containsAi) };
     }
     case "odt": {
       const { renderOdtDocument } = await import("./odtExport");
-      return { bytes: renderOdtDocument(blocks, images, style) };
+      return { bytes: renderOdtDocument(blocks, images, style, ai.containsAi) };
     }
     case "epub":
       // Guarded by the dialog, which only offers EPUB in merged mode; a single
@@ -170,13 +212,14 @@ async function renderExportBytes(
   title: string,
   markdown: string,
   markdownFilePath: string,
-  style: DocumentStyle
+  style: DocumentStyle,
+  ai: AiDisclosure
 ): Promise<RenderedExport> {
   const parsed = parseMarkdownToBlocks(markdown);
   const images = await loadExportImages(markdownFilePath, collectImageSrcs(parsed));
   const blocks = await embedDiagrams(parsed, images);
 
-  return renderBlocksAs(format, title, blocks, images, style);
+  return renderBlocksAs(format, title, blocks, images, style, ai);
 }
 
 async function writeExportFile(
@@ -264,6 +307,8 @@ export type SingleExportInput = {
   readMarkdown: MarkdownReader;
   onConflict: ConflictResolver;
   style?: DocumentStyle;
+  /** Sentence to put at the end of a document that contains AI text; absent for none. */
+  aiNotice?: string;
 };
 
 export async function exportSingleNote(input: SingleExportInput): Promise<ExportOutcome> {
@@ -274,6 +319,7 @@ export async function exportSingleNote(input: SingleExportInput): Promise<Export
     baseName,
     readMarkdown,
     onConflict,
+    aiNotice,
     style = DEFAULT_DOCUMENT_STYLE
   } = input;
 
@@ -291,12 +337,14 @@ export async function exportSingleNote(input: SingleExportInput): Promise<Export
   }
 
   const markdown = await readMarkdown(markdownFilePath);
+  const containsAiText = await createAiTextCheck();
   const rendered = await renderExportBytes(
     format,
     sanitizeExportName(baseName),
     markdown,
     markdownFilePath,
-    style
+    style,
+    { containsAi: containsAiText(markdown), notice: aiNotice }
   );
 
   if (targetPath !== null) {
@@ -319,6 +367,8 @@ export type FolderExportInput = {
   onConflict: ConflictResolver;
   onProgress?: (progress: ExportProgress) => void;
   style?: DocumentStyle;
+  /** Sentence to put at the end of a document that contains AI text; absent for none. */
+  aiNotice?: string;
 };
 
 /**
@@ -408,13 +458,15 @@ type ExportRecordsInput = {
   readMarkdown: MarkdownReader;
   onProgress?: (progress: ExportProgress) => void;
   style: DocumentStyle;
+  aiNotice?: string;
 };
 
 // Shared render/conflict/progress core for exporting a resolved list of notes
 // (each with a relativePath under the export root) — used by both the
 // single-folder export and the multi-selection export.
 async function writeExportRecords(input: ExportRecordsInput): Promise<ExportOutcome> {
-  const { records, format, sink, readMarkdown, onProgress, style } = input;
+  const { records, format, sink, readMarkdown, onProgress, style, aiNotice } = input;
+  const containsAiText = await createAiTextCheck();
 
   let exportedCount = 0;
   let skippedCount = 0;
@@ -445,7 +497,14 @@ async function writeExportRecords(input: ExportRecordsInput): Promise<ExportOutc
     }
 
     const markdown = await readMarkdown(record.filePath);
-    const rendered = await renderExportBytes(format, baseName, markdown, record.filePath, style);
+    const rendered = await renderExportBytes(
+      format,
+      baseName,
+      markdown,
+      record.filePath,
+      style,
+      { containsAi: containsAiText(markdown), notice: aiNotice }
+    );
     await sink.write(relativeSegments, targetFileName, rendered);
     exportedCount += 1;
   }
@@ -492,6 +551,7 @@ export async function exportFolderNotes(input: FolderExportInput): Promise<Expor
     readMarkdown,
     onConflict,
     onProgress,
+    aiNotice,
     style = DEFAULT_DOCUMENT_STYLE
   } = input;
 
@@ -504,6 +564,7 @@ export async function exportFolderNotes(input: FolderExportInput): Promise<Expor
     sink,
     readMarkdown,
     onProgress,
+    aiNotice,
     style
   });
 
@@ -525,6 +586,8 @@ export type MultipleExportInput = {
   onConflict: ConflictResolver;
   onProgress?: (progress: ExportProgress) => void;
   style?: DocumentStyle;
+  /** Sentence to put at the end of a document that contains AI text; absent for none. */
+  aiNotice?: string;
 };
 
 // Exports an arbitrary multi-selection (files and/or folders) into a single
@@ -540,6 +603,7 @@ export async function exportMultipleNotes(input: MultipleExportInput): Promise<E
     readMarkdown,
     onConflict,
     onProgress,
+    aiNotice,
     style = DEFAULT_DOCUMENT_STYLE
   } = input;
 
@@ -570,6 +634,7 @@ export async function exportMultipleNotes(input: MultipleExportInput): Promise<E
     sink,
     readMarkdown,
     onProgress,
+    aiNotice,
     style
   });
 
@@ -638,6 +703,8 @@ export type MergedExportInput = {
   onProgress?: (progress: ExportProgress) => void;
   manuscriptOptions: ManuscriptOptions;
   style?: DocumentStyle;
+  /** Sentence to put at the end of a document that contains AI text; absent for none. */
+  aiNotice?: string;
   /** BCP 47 tag for the EPUB's dc:language. */
   language?: string;
 };
@@ -657,6 +724,7 @@ export async function exportMergedNotes(input: MergedExportInput): Promise<Expor
     onConflict,
     onProgress,
     manuscriptOptions,
+    aiNotice,
     style = DEFAULT_DOCUMENT_STYLE,
     language = "en"
   } = input;
@@ -690,6 +758,11 @@ export async function exportMergedNotes(input: MergedExportInput): Promise<Expor
     });
   }
 
+  const containsAiText = await createAiTextCheck();
+  const ai: AiDisclosure = {
+    containsAi: sources.some((source) => containsAiText(source.markdown)),
+    notice: aiNotice
+  };
   const manuscript = await compileManuscript(sources, manuscriptOptions);
   const documentTitle = manuscriptOptions.title.trim() || sanitizeExportName(baseName);
 
@@ -704,7 +777,10 @@ export async function exportMergedNotes(input: MergedExportInput): Promise<Expor
           // Each chapter is its own XHTML file, so a break at a chapter's
           // start or end would only be an empty page in the reader.
           const chapterBlocks = numberExportBlockLists(
-            manuscript.chapters.map((chapter) => normalizePageBreaks(chapter.blocks)),
+            manuscript.chapters.map((chapter, index) => {
+              const blocks = normalizePageBreaks(chapter.blocks);
+              return index === manuscript.chapters.length - 1 ? withAiNotice(blocks, ai) : blocks;
+            }),
             style.headingNumbering
           );
           const numberedManuscript: CompiledManuscript = {
@@ -720,13 +796,14 @@ export async function exportMergedNotes(input: MergedExportInput): Promise<Expor
               {
                 title: documentTitle,
                 author: manuscriptOptions.author.trim(),
-                language
+                language,
+                containsAi: ai.containsAi
               },
               style
             )
           };
         })()
-      : await renderBlocksAs(format, documentTitle, manuscript.blocks, manuscript.images, style);
+      : await renderBlocksAs(format, documentTitle, manuscript.blocks, manuscript.images, style, ai);
 
   if (targetPath !== null) {
     await writeExportFile(targetPath, rendered);

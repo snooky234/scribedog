@@ -88,6 +88,9 @@
     "descriptionMultiple_other": "{{count}} elementi (con tutto il loro contenuto, per le cartelle) verranno eliminati definitivamente dal disco."
   },
   "exportDialog": {
+    "aiNotice": "Aggiungi un avviso visibile sull'IA",
+    "aiNoticeHint": "Compare alla fine se il testo contiene passaggi IA: «{{text}}»",
+    "aiNoticeText": "Questo testo contiene passaggi creati con l'IA.",
     "eyebrowFile": "Esporta file",
     "eyebrowFolder": "Esporta cartella",
     "eyebrowMultiple": "Esporta elementi",

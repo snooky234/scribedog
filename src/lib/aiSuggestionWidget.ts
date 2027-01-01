@@ -7,6 +7,8 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Editor } from "@tiptap/react";
 
 import { AiDiffResultView } from "@/components/AiDiffResultView";
+import { recordAiText } from "@/lib/aiTextStore";
+import { getEditorMarkdown } from "@/lib/editor/markdownStorage";
 import { completeMarkdownForContext, insertMarkdownStructured } from "@/lib/editor/structuredInsert";
 
 // Pending edits proposed by the chat agent. Same visual language as the
@@ -401,6 +403,7 @@ export function acceptAiSuggestion(editor: Editor, id: string): void {
   // change the document, so the range stays valid for the edit below and the
   // replacement remains a single undo step.
   removeAiSuggestion(editor, id);
+  recordAiText(suggestion.replacement, getEditorMarkdown(editor, ""));
   // Not a plain insertContentAt: a proposal that describes table rows or list
   // items has to replace those rows/items, not the text range inside the one
   // cell or item it happened to be located in (see structuredInsert.ts).
