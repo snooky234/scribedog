@@ -9,7 +9,7 @@ const { fetchMock } = vi.hoisted(() => ({ fetchMock: vi.fn() }));
 
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: fetchMock }));
 
-const { streamAiChatStep, WRITE_TOOL_NAMES } = await import("./aiClient");
+const { generateAiChatStep, streamAiChat, streamAiChatStep, WRITE_TOOL_NAMES } = await import("./aiClient");
 
 /**
  * A streaming Response whose body arrives in exactly these pieces.
@@ -505,6 +505,95 @@ describe("streamAiChatStep — reasoning-effort/tool conflict", () => {
 
     await expect(streamAiChatStep(OPENAI, REQUEST, recorder().handlers)).rejects.toThrow("invalid tool schema");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Mistral 5 refuses any temperature but its own and, while it thinks, sends
+// `content` as a list of chunks instead of a string.
+describe("Mistral reasoning models", () => {
+  const mistral = (model: string): AiSettings => ({
+    ...OPENAI,
+    provider: "mistral",
+    apiUrl: "https://api.mistral.ai",
+    model
+  });
+  const REJECTION = {
+    message: "temperature is controlled by reasoning_effort for this model; omit it or use 1.0"
+  };
+  const ANSWER = ['data: {"choices":[{"delta":{"content":"hi"}}]}\n'];
+  const THINKING_ANSWER = [
+    'data: {"choices":[{"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"Let me "}]}]}}]}\n',
+    'data: {"choices":[{"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"think"}]},{"type":"text","text":"Hel"}]}}]}\n',
+    'data: {"choices":[{"delta":{"content":"lo"}}]}\n'
+  ];
+
+  it("retries without temperature and remembers the model", async () => {
+    fetchMock
+      .mockResolvedValueOnce(errorResponse(REJECTION))
+      .mockResolvedValueOnce(streamResponse(ANSWER))
+      .mockResolvedValueOnce(streamResponse(ANSWER));
+
+    const settings = mistral("mistral-5-flash");
+    const step = await streamAiChatStep(settings, REQUEST, recorder().handlers);
+    await streamAiChatStep(settings, REQUEST, recorder().handlers);
+
+    expect(step.text).toBe("hi");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(requestBodyOf(0).temperature).toBe(0.2);
+    expect(requestBodyOf(1)).not.toHaveProperty("temperature");
+    expect(requestBodyOf(2)).not.toHaveProperty("temperature");
+  });
+
+  it("keeps the temperature for models that accept it", async () => {
+    fetchMock.mockResolvedValueOnce(streamResponse(ANSWER));
+
+    await streamAiChatStep(mistral("mistral-small-latest"), REQUEST, recorder().handlers);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(requestBodyOf(0).temperature).toBe(0.2);
+  });
+
+  it("separates thinking chunks from the answer in an agent step", async () => {
+    fetchMock.mockResolvedValueOnce(streamResponse(THINKING_ANSWER));
+
+    const seen = recorder();
+    const step = await streamAiChatStep(mistral("chunks"), REQUEST, seen.handlers);
+
+    expect(step.text).toBe("Hello");
+    expect(seen.text.join("")).toBe("Hello");
+    expect(seen.thinking.join("")).toBe("Let me think");
+  });
+
+  it("does the same in the plain chat stream, retry included", async () => {
+    fetchMock.mockResolvedValueOnce(errorResponse(REJECTION)).mockResolvedValueOnce(streamResponse(THINKING_ANSWER));
+
+    const thinking: string[] = [];
+    const answer = await streamAiChat(mistral("plain"), REQUEST, {
+      onChunk: () => {},
+      onThinking: (chunk) => thinking.push(chunk)
+    });
+
+    expect(answer).toBe("Hello");
+    expect(thinking.join("")).toBe("Let me think");
+  });
+
+  it("reads chunked content without streaming", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        choices: [
+          {
+            message: {
+              content: [
+                { type: "thinking", thinking: [{ type: "text", text: "hmm" }] },
+                { type: "text", text: "Hello" }
+              ]
+            }
+          }
+        ]
+      })
+    );
+
+    expect((await generateAiChatStep(mistral("whole"), REQUEST)).text).toBe("Hello");
   });
 });
 

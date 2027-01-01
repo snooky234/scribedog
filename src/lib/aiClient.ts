@@ -392,6 +392,61 @@ function buildUserPrompt(request: AiContentRequest): string {
   return contextSections.join("\n\n");
 }
 
+/**
+ * Answer and reasoning of an OpenAI-shaped `content` field. Usually that is a
+ * plain string, but Mistral's reasoning models send a list of chunks while they
+ * think: {"type":"thinking","thinking":[{"type":"text","text":"..."}]} next to
+ * {"type":"text","text":"..."}. One stream mixes both shapes.
+ */
+export function readOpenAiContent(content: unknown): { text: string; thinking: string } {
+  if (typeof content === "string") {
+    return { text: content, thinking: "" };
+  }
+
+  const result = { text: "", thinking: "" };
+
+  if (!Array.isArray(content)) {
+    return result;
+  }
+
+  for (const chunk of content as Array<{ type?: string; text?: unknown; thinking?: unknown } | null>) {
+    if (chunk?.type === "thinking") {
+      result.thinking += readOpenAiContent(chunk.thinking).text;
+    } else if (chunk?.type === "text" && typeof chunk.text === "string") {
+      result.text += chunk.text;
+    }
+  }
+
+  return result;
+}
+
+// One chunk of an OpenAI-compatible stream. Backends with a field of their own
+// for the reasoning trace (Jan, llama.cpp, ...) call it either
+// "reasoning_content" or "reasoning".
+function extractOpenAiStreamChunk(payload: Record<string, unknown>): AiStreamChunk {
+  const choice = (
+    payload.choices as
+      | Array<{
+          delta?: { content?: unknown; reasoning_content?: string | null; reasoning?: string | null };
+          message?: { content?: unknown };
+        }>
+      | undefined
+  )?.[0];
+  const { text, thinking } = readOpenAiContent(choice?.delta?.content ?? choice?.message?.content);
+
+  return {
+    content: text || null,
+    thinking: choice?.delta?.reasoning_content ?? choice?.delta?.reasoning ?? (thinking || null)
+  };
+}
+
+function extractOpenAiDoneContent(payload: Record<string, unknown>): string | null {
+  const choices = payload.choices as Array<{ message?: { content?: unknown } }> | undefined;
+  const content = choices?.[0]?.message?.content;
+
+  return content === undefined || content === null ? null : readOpenAiContent(content).text;
+}
+
 export function extractResponseContent(payload: unknown, isOllamaShape: boolean): string {
   if (typeof payload !== "object" || payload === null) {
     throw new Error(i18n.t("aiClient.invalidResponse"));
@@ -408,10 +463,10 @@ export function extractResponseContent(payload: unknown, isOllamaShape: boolean)
   }
 
   const typedPayload = payload as {
-    choices?: Array<{ message?: { content?: string } }>;
+    choices?: Array<{ message?: { content?: unknown } }>;
   };
 
-  return typedPayload.choices?.[0]?.message?.content ?? "";
+  return readOpenAiContent(typedPayload.choices?.[0]?.message?.content).text;
 }
 
 export function extractAnthropicContent(payload: unknown): string {
@@ -575,6 +630,67 @@ function abortableResponse(request: Promise<Response>, signal: AbortSignal | und
   });
 }
 
+// Reasoning models increasingly refuse a temperature of the caller's choosing
+// (Mistral 5: "temperature is controlled by reasoning_effort for this model;
+// omit it or use 1.0"). Which models do is not in any list the app could ask
+// for, and aliases like "-latest" hide it, so the endpoint's own answer decides.
+export function isTemperatureRejection(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+
+  return (
+    /temperature/i.test(message) &&
+    /omit|controlled by|not supported|unsupported|does not support|only the default|deprecated/i.test(message)
+  );
+}
+
+// Models that refused it, so only the first request of a session pays for the
+// second attempt.
+const modelsWithoutTemperature = new Set<string>();
+
+/**
+ * POSTs to a model endpoint and returns its response, or throws the endpoint's
+ * own error text. A request refused because of its temperature is sent once
+ * more without it; nothing has been generated at that point, so the retry
+ * cannot duplicate output.
+ */
+async function postToModel(
+  url: string,
+  body: unknown,
+  extraHeaders: Record<string, string> | undefined,
+  signal: AbortSignal | undefined
+): Promise<Response> {
+  const send = (payload: unknown) =>
+    httpFetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...extraHeaders },
+      body: JSON.stringify(payload),
+      signal
+    });
+
+  const { temperature, ...withoutTemperature } = body as Record<string, unknown>;
+  const modelKey = `${url} ${String(withoutTemperature.model)}`;
+  const sendsTemperature = temperature !== undefined && !modelsWithoutTemperature.has(modelKey);
+
+  let response = await send(sendsTemperature ? body : withoutTemperature);
+
+  if (!response.ok) {
+    const error = new Error(await extractResponseErrorMessage(response));
+
+    if (!sendsTemperature || !isTemperatureRejection(error)) {
+      throw error;
+    }
+
+    modelsWithoutTemperature.add(modelKey);
+    response = await send(withoutTemperature);
+
+    if (!response.ok) {
+      throw new Error(await extractResponseErrorMessage(response));
+    }
+  }
+
+  return response;
+}
+
 async function postJson(url: string, body: unknown, extraHeaders?: Record<string, string>, signal?: AbortSignal) {
   // Own controller so the deadline and the user's cancel button can both stop
   // the request while staying distinguishable: only the timeout gets rewritten
@@ -591,19 +707,7 @@ async function postJson(url: string, body: unknown, extraHeaders?: Record<string
   signal?.addEventListener("abort", forwardAbort);
 
   try {
-    const response = await httpFetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...extraHeaders
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
-
-    if (!response.ok) {
-      throw new Error(await extractResponseErrorMessage(response));
-    }
+    const response = await postToModel(url, body, extraHeaders, controller.signal);
 
     return await response.json();
   } catch (error) {
@@ -970,18 +1074,10 @@ async function streamJsonLines(
   signal?: AbortSignal,
   extraHeaders?: Record<string, string>
 ) {
-  const response = await httpFetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...extraHeaders
-    },
-    body: JSON.stringify(body),
-    signal
-  });
+  const response = await postToModel(url, body, extraHeaders, signal);
 
-  if (!response.ok || !response.body) {
-    throw new Error(i18n.t("aiClient.endpointStatus", { status: response.status }));
+  if (!response.body) {
+    throw new Error(i18n.t("aiClient.invalidResponse"));
   }
 
   const splitter = createThinkingSplitter(handlers);
@@ -1251,25 +1347,8 @@ export async function streamOpenAiCompatibleMarkdown(
     new URL("/v1/chat/completions", settings.apiUrl).toString(),
     withOpenAiParamCompat(settings, requestBody),
     handlers,
-    (payload) => {
-      // OpenAI-compatible endpoints (Jan, llama.cpp, …) return the reasoning
-      // trace as either "reasoning_content" or "reasoning", depending on backend.
-      const choices = payload.choices as Array<{
-        delta?: { content?: string | null; reasoning_content?: string | null; reasoning?: string | null };
-        message?: { content?: string | null };
-      }> | undefined;
-      const choice = choices?.[0];
-      return {
-        content: choice?.delta?.content ?? choice?.message?.content ?? null,
-        thinking: choice?.delta?.reasoning_content ?? choice?.delta?.reasoning ?? null
-      };
-    },
-    (payload) => {
-      const choices = payload.choices as Array<{
-        message?: { content?: string | null };
-      }> | undefined;
-      return choices?.[0]?.message?.content ?? null;
-    },
+    extractOpenAiStreamChunk,
+    extractOpenAiDoneContent,
     signal,
     buildOpenAiCompatibleAuthHeaders(settings)
   );
@@ -3245,7 +3324,7 @@ async function generateAiChatStepRaw(
 
   let payload: {
     choices?: Array<{
-      message?: { content?: string; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> };
+      message?: { content?: unknown; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> };
     }>;
   };
 
@@ -3271,7 +3350,7 @@ async function generateAiChatStepRaw(
     arguments: safeParseJson(toolCall.function.arguments)
   }));
 
-  return { text: stripThinkingBlocks(message?.content ?? ""), toolCalls };
+  return { text: stripThinkingBlocks(readOpenAiContent(message?.content).text), toolCalls };
 }
 
 export type AiChatStepHandlers = {
@@ -3385,16 +3464,7 @@ async function consumeChatStepStream(
   armDeadline();
 
   try {
-    const response = await httpFetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...extraHeaders },
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
-
-    if (!response.ok) {
-      throw new Error(await extractResponseErrorMessage(response));
-    }
+    const response = await postToModel(url, body, extraHeaders, controller.signal);
 
     if (!response.body) {
       throw new Error(i18n.t("aiClient.invalidResponse"));
@@ -3658,7 +3728,7 @@ async function streamOpenAiCompatibleChatStep(
     // objects rather than deltas; both carry the same fields, so either does.
     const delta = (choice?.delta ?? choice?.message) as
       | {
-          content?: string | null;
+          content?: unknown;
           reasoning_content?: string | null;
           reasoning?: string | null;
           tool_calls?: Array<{
@@ -3669,7 +3739,8 @@ async function streamOpenAiCompatibleChatStep(
         }
       | undefined;
 
-    const thinking = delta?.reasoning_content ?? delta?.reasoning;
+    const content = readOpenAiContent(delta?.content);
+    const thinking = delta?.reasoning_content ?? delta?.reasoning ?? content.thinking;
 
     if (thinking) {
       meter.output(thinking);
@@ -3677,10 +3748,10 @@ async function streamOpenAiCompatibleChatStep(
       handlers.onThinking(thinking);
     }
 
-    if (delta?.content) {
-      meter.output(delta.content);
-      context.output(delta.content);
-      splitter.push(delta.content);
+    if (content.text) {
+      meter.output(content.text);
+      context.output(content.text);
+      splitter.push(content.text);
     }
 
     (delta?.tool_calls ?? []).forEach((call, position) => {
@@ -3923,23 +3994,8 @@ async function streamOpenAiCompatibleChat(
     new URL("/v1/chat/completions", settings.apiUrl).toString(),
     withOpenAiParamCompat(settings, requestBody),
     handlers,
-    (payload) => {
-      const choices = payload.choices as Array<{
-        delta?: { content?: string | null; reasoning_content?: string | null; reasoning?: string | null };
-        message?: { content?: string | null };
-      }> | undefined;
-      const choice = choices?.[0];
-      return {
-        content: choice?.delta?.content ?? choice?.message?.content ?? null,
-        thinking: choice?.delta?.reasoning_content ?? choice?.delta?.reasoning ?? null
-      };
-    },
-    (payload) => {
-      const choices = payload.choices as Array<{
-        message?: { content?: string | null };
-      }> | undefined;
-      return choices?.[0]?.message?.content ?? null;
-    },
+    extractOpenAiStreamChunk,
+    extractOpenAiDoneContent,
     signal,
     buildOpenAiCompatibleAuthHeaders(settings)
   );
