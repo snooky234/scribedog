@@ -662,6 +662,12 @@
 /* The standing "this is an AI" line below the composer. Smaller than the other
    hints but not fainter: it has to keep a contrast of 4.5:1 in every theme. */
 .chat-panel__hint--notice {
+  /* Out to the panel's edges, past the footer's side padding, so the rule
+     matches the one above the composer. The negative bottom margin takes back
+     part of the footer's padding, so the text sits centered below the rule. */
+  margin: 0.1rem -0.75rem -0.25rem;
+  padding: 0.5rem 0.75rem 0;
+  border-top: 1px solid rgba(var(--overlay-rgb), 0.1);
   text-align: center;
   font-size: 0.6875rem;
   color: rgba(var(--text-rgb), 0.65);
