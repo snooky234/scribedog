@@ -3,6 +3,15 @@
 All notable changes to ScribeDog are documented here. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.30.0] - 2027-01-01
+
+### Highlights
+- The chat now says below the input field that you are talking to an AI, and every assistant is instructed to say so when asked
+- PDF, Word, ODT, HTML and EPUB exports of notes with AI text carry a machine-readable mark, with an optional visible notice
+
+### Bug Fixes
+- Support Mistral 5 reasoning models
+
 ## [0.29.2] - 2026-12-16
 
 ### Highlights
