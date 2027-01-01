@@ -1371,7 +1371,7 @@
     "attachmentRejected": "No se pudo leer: {{files}}. Se pueden adjuntar archivos de texto, PDF y Word.",
     "attachmentLimit": "Como máximo {{max}} archivos por chat.",
     "dropFilesHint": "Suelta archivos o imágenes: los archivos serán la base de conocimiento prioritaria de este chat, las imágenes las ve el modelo",
-    "aiNotice": "Estás chateando con una IA. Las respuestas pueden ser incorrectas.",
+    "aiNotice": "Estás chateando con una IA. Comprueba las respuestas.",
     "emptyAttachHint": "Consejo: arrastra archivos o imágenes aquí; el chat responderá primero a partir de ellos.",
     "toolReadDocument": "Documento leído",
     "toolReadSelection": "Selección leída",

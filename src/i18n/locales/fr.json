@@ -1371,7 +1371,7 @@
     "attachmentRejected": "Illisible : {{files}}. Les fichiers texte, PDF et Word peuvent être joints.",
     "attachmentLimit": "Au maximum {{max}} fichiers par discussion.",
     "dropFilesHint": "Déposez des fichiers ou des images : les fichiers deviennent la base de connaissances prioritaire de cette discussion, les images sont montrées au modèle",
-    "aiNotice": "Vous discutez avec une IA. Les réponses peuvent être erronées.",
+    "aiNotice": "Vous discutez avec une IA. Vérifiez les réponses.",
     "emptyAttachHint": "Astuce : glissez des fichiers ou des images ici, la discussion répondra d'abord à partir d'eux.",
     "toolReadDocument": "Document lu",
     "toolReadSelection": "Sélection lue",

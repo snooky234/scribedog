@@ -1371,7 +1371,7 @@
     "attachmentRejected": "Nicht lesbar: {{files}}. Anhängen lassen sich Text-, PDF- und Word-Dateien.",
     "attachmentLimit": "Höchstens {{max}} Dateien pro Chat.",
     "dropFilesHint": "Dateien oder Bilder ablegen – Dateien werden zur vorrangigen Wissensbasis dieses Chats, Bilder sieht das Modell an",
-    "aiNotice": "Du chattest mit einer KI. Antworten können falsch sein.",
+    "aiNotice": "Du chattest mit einer KI. Prüfe die Antworten.",
     "emptyAttachHint": "Tipp: Dateien oder Bilder hierher ziehen – der Chat antwortet dann vorrangig aus ihnen.",
     "toolReadDocument": "Dokument gelesen",
     "toolReadSelection": "Auswahl gelesen",

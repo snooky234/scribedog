@@ -659,11 +659,12 @@
   color: rgba(var(--text-rgb), 0.55);
 }
 
-/* The standing "this is an AI" line below the composer. Stronger than the other
-   hints, since it has to stay readable in every theme. */
+/* The standing "this is an AI" line below the composer. Smaller than the other
+   hints but not fainter: it has to keep a contrast of 4.5:1 in every theme. */
 .chat-panel__hint--notice {
   text-align: center;
-  color: rgba(var(--text-rgb), 0.72);
+  font-size: 0.6875rem;
+  color: rgba(var(--text-rgb), 0.65);
 }
 
 /* The variant carrying a spinner: something is still running, even though the
