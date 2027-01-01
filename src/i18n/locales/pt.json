@@ -1368,6 +1368,7 @@
     "attachmentRejected": "Não foi possível ler: {{files}}. Podem ser anexados ficheiros de texto, PDF e Word.",
     "attachmentLimit": "No máximo {{max}} arquivos por conversa.",
     "dropFilesHint": "Solte ficheiros ou imagens — os ficheiros tornam-se a base de conhecimento prioritária desta conversa, as imagens são mostradas ao modelo",
+    "aiNotice": "Está a conversar com uma IA. As respostas podem estar erradas.",
     "emptyAttachHint": "Dica: arraste ficheiros ou imagens para cá — a conversa responderá primeiro a partir deles.",
     "toolReadDocument": "Documento lido",
     "toolReadSelection": "Seleção lida",

@@ -2021,6 +2021,11 @@ export function ChatPanel({ canEditDocument, onAssistantSettingsRequest }: ChatP
               costs, and out of the way of the input it reports on. */}
           <ContextUsageRing />
         </div>
+
+        {/* Always visible, not only in an empty chat: a chat with a history
+            opens on the session list, and an assistant can carry any name, so
+            nothing else here reliably says that the other side is an AI. */}
+        <p className="chat-panel__hint chat-panel__hint--notice">{t("chat.aiNotice")}</p>
       </footer>
 
       <UndoTurnDialog

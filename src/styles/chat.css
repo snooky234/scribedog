@@ -659,6 +659,13 @@
   color: rgba(var(--text-rgb), 0.55);
 }
 
+/* The standing "this is an AI" line below the composer. Stronger than the other
+   hints, since it has to stay readable in every theme. */
+.chat-panel__hint--notice {
+  text-align: center;
+  color: rgba(var(--text-rgb), 0.72);
+}
+
 /* The variant carrying a spinner: something is still running, even though the
    turn itself is over and the composer is free. */
 .chat-panel__hint--working {

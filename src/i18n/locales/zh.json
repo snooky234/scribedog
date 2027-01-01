@@ -1367,6 +1367,7 @@
     "attachmentRejected": "无法读取：{{files}}。可附加文本、PDF 和 Word 文件。",
     "attachmentLimit": "每个对话最多 {{max}} 个文件。",
     "dropFilesHint": "放下文件或图片 — 文件将成为此对话的优先知识库，图片由模型查看",
+    "aiNotice": "你正在与 AI 对话。回答可能有误。",
     "emptyAttachHint": "提示：把文件或图片拖到这里，对话会优先根据它们回答。",
     "toolReadDocument": "已读取文档",
     "toolReadSelection": "已读取所选内容",

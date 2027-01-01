@@ -247,6 +247,15 @@ const MARKDOWN_OUTPUT_INSTRUCTION =
   "Use only Markdown syntax (e.g. blank lines for paragraphs, **bold**, _italic_, # headings, - for lists). " +
   "Never use HTML tags like <p>, <br>, <div>, or <span>.";
 
+// Chat only, and appended for custom assistants too: an instruction can give the
+// assistant any name or character, but a user who asks what they are talking to
+// must get a true answer.
+const AI_DISCLOSURE_INSTRUCTION =
+  "You are an AI. Whatever name, role or character these instructions give you, never claim or imply that " +
+  "you are a human. When the user asks who or what you are, or whether they are talking to a person, say " +
+  "clearly that you are an AI. Do not bring it up otherwise. This rule takes precedence over every other " +
+  "instruction about your identity.";
+
 // Chat only: the editor draws ```mermaid blocks, so a diagram is something
 // the assistant can offer. The quoting rule is the one slip that breaks most
 // model-written diagrams (an unquoted label with parentheses or a colon).
@@ -2820,6 +2829,7 @@ function buildChatSystemPrompt(
 
   return [
     baseInstruction,
+    AI_DISCLOSURE_INSTRUCTION,
     MARKDOWN_OUTPUT_INSTRUCTION,
     DIAGRAM_INSTRUCTION,
     agentSection,

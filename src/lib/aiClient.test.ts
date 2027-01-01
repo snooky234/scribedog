@@ -296,6 +296,16 @@ describe("chat system prompt", () => {
     expect(systemPrompt()).toMatch(/Current date and time \(the user's local time\): \w+, \d{4}-\d{2}-\d{2} \d{2}:\d{2}\.$/);
   });
 
+  it("tells every assistant to admit being an AI, whatever its own instruction says", () => {
+    const rule = "say clearly that you are an AI";
+    const custom = systemPrompt({ assistantInstruction: "You are Anna, a human editor." });
+
+    expect(systemPrompt()).toContain(rule);
+    expect(systemPrompt({ toolsDisabled: true })).toContain(rule);
+    expect(systemPrompt({ readOnly: true })).toContain(rule);
+    expect(custom.indexOf(rule)).toBeGreaterThan(custom.indexOf("You are Anna"));
+  });
+
   it("asks to keep reminder markers whether or not the reminder tools are on", () => {
     expect(systemPrompt()).toContain("keep the marker unchanged");
     expect(systemPrompt({ remindersEnabled: true })).toContain("keep the marker unchanged");
